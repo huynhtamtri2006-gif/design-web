@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -9,9 +9,9 @@ import {
   ShoppingBag,
   Truck,
 } from 'lucide-react';
-import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { CoffeeImage } from '../components/ui/CoffeeImage';
+import { PageBanner } from '../components/ui/PageBanner';
 import { useCart } from '../context/CartContext';
 import {
   EMPTY_CHECKOUT_FORM,
@@ -134,50 +134,32 @@ export function CheckoutPage() {
 
   return (
     <div className="flex-1 bg-[var(--color-bg)]">
-      {/* Phần đầu trang biên tập */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-10 lg:py-14">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <Breadcrumb
-            items={[
-              { label: 'Trang chủ', to: '/' },
-              { label: 'Giỏ hàng', to: '/cart' },
-              { label: 'Đặt hàng mô phỏng' },
-            ]}
-          />
-
-          <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="font-display text-[30px] leading-[1.18] font-semibold text-[var(--color-text)] sm:text-[40px]">
-                Đặt hàng mô phỏng
-              </h1>
-              <p className="mt-2.5 max-w-[62ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-                Hoàn tất thông tin nhận hàng giả lập và kiểm tra tóm tắt đơn để tạo mã đơn hàng
-                demo.
-              </p>
-            </div>
-
-            <Link
-              to="/cart"
-              className="tnx-inline-link inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-bright)] lg:min-h-0"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span>Quay lại giỏ hàng</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Banner mở đầu nền Espresso Đậm */}
+      <PageBanner
+        breadcrumbs={[
+          { label: 'Trang chủ', to: '/' },
+          { label: 'Giỏ hàng', to: '/cart' },
+          { label: 'Đặt hàng mô phỏng' },
+        ]}
+        title="Đặt hàng mô phỏng"
+        description="Hoàn tất thông tin nhận hàng giả lập và kiểm tra tóm tắt đơn để tạo mã đơn hàng demo."
+        aside={
+          <ButtonLink to="/cart" variant="outline-dark" size="sm">
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            <span>Quay lại giỏ hàng</span>
+          </ButtonLink>
+        }
+      />
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           {/* Không cho đặt hàng khi giỏ hàng trống */}
           {items.length === 0 ? (
-            <div className="tnx-soft-fade flex flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
-              <ShoppingBag
-                className="h-9 w-9 text-[var(--color-text-muted)]"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <h2 className="mt-4 font-display text-[24px] font-medium text-[var(--color-text)]">
+            <div className="tnx-soft-fade mx-auto flex max-w-[680px] flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center sm:px-10">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
+                <ShoppingBag className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <h2 className="mt-5 font-display text-[26px] font-medium text-[var(--color-text)]">
                 Giỏ hàng đang trống — chưa thể đặt hàng
               </h2>
               <p className="mt-2.5 max-w-[48ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
@@ -238,14 +220,19 @@ export function CheckoutPage() {
                 )}
 
                 {/* Biểu mẫu thông tin nhận hàng */}
-                <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 sm:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
+                <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-6 sm:p-8">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-5">
                     <div>
-                      <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                      <p className="text-[12px] font-medium text-[var(--color-highlight)]">
+                        Bước 01
+                      </p>
+                      <h2 className="mt-1 font-display text-[23px] font-medium text-[var(--color-text)]">
                         Thông tin nhận hàng
                       </h2>
                       <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                        Các mục có dấu <span className="font-semibold text-[var(--color-error)]">*</span> là bắt buộc.
+                        Các mục có dấu{' '}
+                        <span className="font-semibold text-[var(--color-error)]">*</span> là bắt
+                        buộc.
                       </p>
                     </div>
                     <Button
@@ -266,7 +253,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-fullName"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Họ và tên <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
+                        Họ và tên{' '}
+                        <span className="text-[var(--color-error)]" aria-hidden="true">
+                          *
+                        </span>
                       </label>
                       <input
                         ref={fullNameRef}
@@ -292,7 +282,11 @@ export function CheckoutPage() {
                           id="checkout-fullName-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.fullName}</span>
                         </p>
                       )}
@@ -304,7 +298,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-phone"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Số điện thoại <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
+                        Số điện thoại{' '}
+                        <span className="text-[var(--color-error)]" aria-hidden="true">
+                          *
+                        </span>
                       </label>
                       <input
                         ref={phoneRef}
@@ -331,7 +328,11 @@ export function CheckoutPage() {
                           id="checkout-phone-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.phone}</span>
                         </p>
                       )}
@@ -343,7 +344,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-email"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Email <span className="text-[12.5px] font-normal text-[var(--color-text-muted)]">(không bắt buộc)</span>
+                        Email{' '}
+                        <span className="text-[12.5px] font-normal text-[var(--color-text-muted)]">
+                          (không bắt buộc)
+                        </span>
                       </label>
                       <input
                         ref={emailRef}
@@ -368,7 +372,11 @@ export function CheckoutPage() {
                           id="checkout-email-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.email}</span>
                         </p>
                       )}
@@ -380,7 +388,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-province"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Tỉnh / Thành phố <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
+                        Tỉnh / Thành phố{' '}
+                        <span className="text-[var(--color-error)]" aria-hidden="true">
+                          *
+                        </span>
                       </label>
                       <input
                         ref={provinceRef}
@@ -406,7 +417,11 @@ export function CheckoutPage() {
                           id="checkout-province-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.province}</span>
                         </p>
                       )}
@@ -418,7 +433,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-address"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Địa chỉ giao hàng <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
+                        Địa chỉ giao hàng{' '}
+                        <span className="text-[var(--color-error)]" aria-hidden="true">
+                          *
+                        </span>
                       </label>
                       <input
                         ref={addressRef}
@@ -444,7 +462,11 @@ export function CheckoutPage() {
                           id="checkout-address-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.address}</span>
                         </p>
                       )}
@@ -456,7 +478,10 @@ export function CheckoutPage() {
                         htmlFor="checkout-note"
                         className="mb-1.5 block text-[14px] font-medium text-[var(--color-text)]"
                       >
-                        Ghi chú đơn hàng <span className="text-[12.5px] font-normal text-[var(--color-text-muted)]">(không bắt buộc)</span>
+                        Ghi chú đơn hàng{' '}
+                        <span className="text-[12.5px] font-normal text-[var(--color-text-muted)]">
+                          (không bắt buộc)
+                        </span>
                       </label>
                       <textarea
                         ref={noteRef}
@@ -480,7 +505,11 @@ export function CheckoutPage() {
                           id="checkout-note-error"
                           className="mt-1.5 flex items-start gap-1.5 text-[13px] text-[var(--color-error)]"
                         >
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>{errors.note}</span>
                         </p>
                       )}
@@ -489,10 +518,12 @@ export function CheckoutPage() {
                 </div>
 
                 {/* Phương thức thanh toán — Chỉ COD mô phỏng */}
-                <fieldset className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 sm:p-8">
-                  <legend className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                <fieldset className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-6 sm:p-8">
+                  <legend className="sr-only">Phương thức thanh toán</legend>
+                  <p className="text-[12px] font-medium text-[var(--color-highlight)]">Bước 02</p>
+                  <h2 className="mt-1 font-display text-[23px] font-medium text-[var(--color-text)]">
                     Phương thức thanh toán
-                  </legend>
+                  </h2>
 
                   <label className="mt-4 flex cursor-pointer items-start gap-3.5 rounded-[var(--tnx-radius-sm)] border border-[var(--color-primary)] bg-[var(--color-primary-soft)] p-4">
                     <input
@@ -505,7 +536,11 @@ export function CheckoutPage() {
                     />
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Truck className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.5} aria-hidden="true" />
+                        <Truck
+                          className="h-4 w-4 text-[var(--color-primary)]"
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
                         <span className="text-[14.5px] font-semibold text-[var(--color-text)]">
                           COD — Thanh toán khi nhận hàng (mô phỏng)
                         </span>
@@ -521,7 +556,7 @@ export function CheckoutPage() {
 
               {/* Khu vực 2 — Tóm tắt đơn hàng (5/12) */}
               <aside aria-label="Tóm tắt đơn hàng" className="lg:col-span-5">
-                <div className="sticky top-[96px] rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="sticky top-[96px] rounded-[var(--card-radius)] border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-[var(--color-surface)] p-6 sm:p-7">
                   <div className="flex items-baseline justify-between gap-2 border-b border-[var(--color-border)] pb-4">
                     <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
                       Tóm tắt đơn hàng
@@ -534,7 +569,7 @@ export function CheckoutPage() {
                   <ul className="divide-y divide-[var(--color-border)] border-b border-[var(--color-border)]">
                     {items.map((item) => (
                       <li key={item.key} className="flex gap-3.5 py-4">
-                        <div className="w-16 shrink-0 overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+                        <div className="w-16 shrink-0 overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--tnx-lacquer-ink)]/10 bg-[var(--color-bg)]">
                           <CoffeeImage
                             src={item.imageUrl}
                             alt={item.imageAlt}
@@ -589,13 +624,17 @@ export function CheckoutPage() {
                     <span className="text-[15px] font-semibold text-[var(--color-text)]">
                       Tổng tiền hàng
                     </span>
-                    <span className="font-display text-[24px] font-semibold text-[var(--color-primary)] tabular-nums">
+                    <span className="font-display text-[26px] font-semibold text-[var(--color-primary)] tabular-nums">
                       {formatVnd(totalAmount)}
                     </span>
                   </div>
 
                   <p className="mt-3 flex items-start gap-2 text-[12px] leading-[1.6] text-[var(--color-text-muted)]">
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <Info
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                     <span>
                       Đơn hàng được tính theo giá tham khảo mẫu, chưa bao gồm phí vận chuyển và
                       không áp dụng mã giảm giá.
@@ -612,7 +651,11 @@ export function CheckoutPage() {
                     >
                       {isSubmitting ? (
                         <>
-                          <Loader2 className="h-4 w-4 motion-safe:animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                          <Loader2
+                            className="h-4 w-4 motion-safe:animate-spin"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>Đang tạo đơn mô phỏng...</span>
                         </>
                       ) : (

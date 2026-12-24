@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Minus,
   Plus,
@@ -10,9 +11,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { ButtonLink } from '../components/ui/Button';
 import { CoffeeImage } from '../components/ui/CoffeeImage';
+import { PageBanner } from '../components/ui/PageBanner';
 import { useCart } from '../context/CartContext';
 import { formatVnd } from '../services/productService';
 import type { CartActionResult } from '../types/cart';
@@ -63,32 +64,24 @@ export function CartPage() {
 
   return (
     <div className="flex-1 bg-[var(--color-bg)]">
-      {/* Phần đầu trang biên tập */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-10 lg:py-14">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Giỏ hàng' }]} />
-
-          <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="font-display text-[30px] leading-[1.18] font-semibold text-[var(--color-text)] sm:text-[40px]">
-                Giỏ hàng của bạn
-              </h1>
-              <p className="mt-2.5 max-w-[58ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-                Kiểm tra lại khối lượng, độ xay và số lượng trước khi chuyển sang bước đặt hàng.
-              </p>
-            </div>
-
-            <p
-              aria-live="polite"
-              className="text-[14px] text-[var(--color-text-muted)] tabular-nums"
-            >
-              Tổng cộng:{' '}
-              <strong className="font-semibold text-[var(--color-text)]">{totalItems}</strong> sản
-              phẩm
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* Banner mở đầu nền Espresso Đậm đồng bộ phong cách Dark Cinematic Luxury */}
+      <PageBanner
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Giỏ hàng' }]}
+        title="Giỏ hàng của bạn"
+        description="Kiểm tra lại khối lượng, độ xay và số lượng từng gói cà phê trước khi chuyển sang bước đặt hàng mô phỏng."
+        aside={
+          <p
+            aria-live="polite"
+            className="text-[14px] text-[var(--color-text-on-dark-muted)] tabular-nums"
+          >
+            Hiện có{' '}
+            <strong className="font-semibold text-[var(--color-highlight-on-dark)]">
+              {totalItems}
+            </strong>{' '}
+            sản phẩm trong giỏ
+          </p>
+        }
+      />
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
@@ -163,21 +156,25 @@ export function CartPage() {
 
           {/* Trạng thái Giỏ hàng trống */}
           {items.length === 0 ? (
-            <div className="tnx-soft-fade flex flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
-              <ShoppingBag
-                className="h-9 w-9 text-[var(--color-text-muted)]"
-                strokeWidth={1.5}
+            <div className="tnx-soft-fade mx-auto flex max-w-[680px] flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center sm:px-10">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
+                <ShoppingBag className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <div
                 aria-hidden="true"
+                className="mt-5 h-[1.5px] w-9 bg-[var(--color-highlight)]/60"
               />
-              <h2 className="mt-4 font-display text-[24px] font-medium text-[var(--color-text)]">
+              <h2 className="mt-4 font-display text-[26px] font-medium text-[var(--color-text)]">
                 Giỏ hàng của bạn đang trống
               </h2>
               <p className="mt-2.5 max-w-[46ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-                Chọn một gói cà phê hạt nguyên chất hoặc rang xay đúng kiểu pha để bắt đầu nhé.
+                Hãy chọn một gói cà phê hạt nguyên chất hoặc rang xay theo đúng kiểu pha quen thuộc
+                để bắt đầu trải nghiệm đặt hàng tại TIỆM NGÀY XƯA.
               </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <ButtonLink to="/products" variant="primary" size="md">
-                  Tiếp tục mua sắm
+                  <span>Tiếp tục mua sắm</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </ButtonLink>
                 <ButtonLink to="/" variant="outline" size="md">
                   Quay về Trang chủ
@@ -186,7 +183,7 @@ export function CartPage() {
             </div>
           ) : (
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-              {/* Cột trái (8/12): Danh sách sản phẩm trong giỏ */}
+              {/* Cột trái (8/12): Danh sách sản phẩm trong giỏ tinh giản */}
               <div className="lg:col-span-8">
                 <ul className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
                   {items.map((item) => {
@@ -197,12 +194,12 @@ export function CartPage() {
                     const maxForLine = Math.max(1, item.stockQuantity - otherLinesSameVariant);
 
                     return (
-                      <li key={item.key} className="py-6">
+                      <li key={item.key} className="py-6 sm:py-7">
                         <div className="flex flex-col gap-5 sm:flex-row">
-                          {/* Ảnh sản phẩm */}
+                          {/* Ảnh sản phẩm đồng bộ khung 4:5 viền mảnh */}
                           <Link
                             to={`/products/${item.productSlug}`}
-                            className="group block w-24 shrink-0 overflow-hidden rounded-[var(--tnx-radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] sm:w-28"
+                            className="group block w-24 shrink-0 overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--tnx-lacquer-ink)]/10 bg-[var(--color-surface)] sm:w-28"
                             aria-label={`Xem chi tiết ${item.productName}`}
                           >
                             <CoffeeImage
@@ -222,7 +219,10 @@ export function CartPage() {
                           <div className="flex flex-1 flex-col justify-between gap-4">
                             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
                               <div>
-                                <h2 className="font-display text-[20px] leading-[1.3] font-medium text-[var(--color-text)]">
+                                <p className="text-[12px] text-[var(--color-highlight)]">
+                                  {item.origin}
+                                </p>
+                                <h2 className="mt-0.5 font-display text-[21px] leading-[1.28] font-medium text-[var(--color-text)]">
                                   <Link
                                     to={`/products/${item.productSlug}`}
                                     className="transition-colors duration-[var(--tnx-duration-hover)] hover:text-[var(--color-primary-bright)]"
@@ -230,21 +230,13 @@ export function CartPage() {
                                     {item.productName}
                                   </Link>
                                 </h2>
-                                <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                                  {item.origin} · Mã {item.sku}
+                                <p className="mt-1.5 text-[13px] text-[var(--color-text-muted)] tabular-nums">
+                                  Gói {item.weightGrams}g · {item.grindLabel} · Mã {item.sku}
                                 </p>
-                                <div className="mt-2.5 flex flex-wrap gap-2 text-[12.5px]">
-                                  <span className="rounded-[var(--badge-radius)] bg-[var(--color-surface)] px-2.5 py-0.5 font-medium text-[var(--color-text)] tabular-nums">
-                                    Gói {item.weightGrams}g
-                                  </span>
-                                  <span className="rounded-[var(--badge-radius)] bg-[var(--color-primary-soft)] px-2.5 py-0.5 font-medium text-[var(--color-primary)]">
-                                    {item.grindLabel}
-                                  </span>
-                                </div>
                               </div>
 
                               <div className="sm:text-right">
-                                <p className="text-[12.5px] text-[var(--color-text-muted)]">
+                                <p className="text-[12px] text-[var(--color-text-muted)]">
                                   Đơn giá
                                 </p>
                                 <p className="text-[15px] font-medium text-[var(--color-text)] tabular-nums">
@@ -266,7 +258,11 @@ export function CartPage() {
                                     aria-label={`Giảm số lượng ${item.productName} ${item.weightGrams}g`}
                                     className="inline-flex h-11 w-11 cursor-pointer items-center justify-center text-[var(--color-text)] transition-colors duration-[var(--tnx-duration-fast)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:w-9"
                                   >
-                                    <Minus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                    <Minus
+                                      className="h-4 w-4"
+                                      strokeWidth={1.5}
+                                      aria-hidden="true"
+                                    />
                                   </button>
                                   <output
                                     aria-label={`Số lượng ${item.productName} ${item.weightGrams}g`}
@@ -283,7 +279,11 @@ export function CartPage() {
                                     aria-label={`Tăng số lượng ${item.productName} ${item.weightGrams}g`}
                                     className="inline-flex h-11 w-11 cursor-pointer items-center justify-center text-[var(--color-text)] transition-colors duration-[var(--tnx-duration-fast)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40 lg:h-9 lg:w-9"
                                   >
-                                    <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                    <Plus
+                                      className="h-4 w-4"
+                                      strokeWidth={1.5}
+                                      aria-hidden="true"
+                                    />
                                   </button>
                                 </div>
 
@@ -293,7 +293,11 @@ export function CartPage() {
                                   aria-label={`Xóa ${item.productName} (${item.weightGrams}g · ${item.grindLabel}) khỏi giỏ hàng`}
                                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--btn-radius)] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-[background-color,color,transform,translate,scale] duration-[var(--tnx-duration-fast)] hover:bg-[var(--color-error-soft)] hover:text-[var(--color-error)] motion-safe:active:scale-[0.98] lg:min-h-[36px]"
                                 >
-                                  <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                  <Trash2
+                                    className="h-4 w-4"
+                                    strokeWidth={1.5}
+                                    aria-hidden="true"
+                                  />
                                   <span>Xóa</span>
                                 </button>
                               </div>
@@ -305,7 +309,7 @@ export function CartPage() {
                                 </p>
                                 <p
                                   key={`${item.key}-${item.lineTotal}`}
-                                  className="tnx-soft-fade text-[17px] font-semibold text-[var(--color-text)] tabular-nums"
+                                  className="tnx-soft-fade font-display text-[19px] font-semibold text-[var(--color-text)] tabular-nums"
                                 >
                                   {formatVnd(item.lineTotal)}
                                 </p>
@@ -367,9 +371,9 @@ export function CartPage() {
                 </div>
               </div>
 
-              {/* Cột phải (4/12): Khối tóm tắt đơn hàng */}
+              {/* Cột phải (4/12): Khối tóm tắt đơn hàng nổi bật trên nền Be ấm */}
               <aside aria-label="Tóm tắt giỏ hàng" className="lg:col-span-4">
-                <div className="sticky top-[96px] rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                <div className="sticky top-[96px] rounded-[var(--card-radius)] border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-[var(--color-surface)] p-6 sm:p-7">
                   <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
                     Tóm tắt giỏ hàng
                   </h2>
@@ -390,16 +394,22 @@ export function CartPage() {
                         {formatVnd(totalAmount)}
                       </dd>
                     </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-[var(--color-text-muted)]">Phí vận chuyển</dt>
+                      <dd className="text-[13px] text-[var(--color-text-muted)]">
+                        Chưa áp dụng (mô phỏng)
+                      </dd>
+                    </div>
                   </dl>
 
                   <div className="mt-5 flex items-baseline justify-between gap-3">
                     <span className="text-[15px] font-semibold text-[var(--color-text)]">
-                      Tổng tiền
+                      Tổng tiền hàng
                     </span>
                     <span
                       key={`total-${totalAmount}`}
                       aria-live="polite"
-                      className="tnx-soft-fade font-display text-[24px] font-semibold text-[var(--color-primary)] tabular-nums"
+                      className="tnx-soft-fade font-display text-[28px] font-semibold text-[var(--color-primary)] tabular-nums"
                     >
                       {formatVnd(totalAmount)}
                     </span>
@@ -412,7 +422,8 @@ export function CartPage() {
 
                   <div className="mt-6 flex flex-col gap-3">
                     <ButtonLink to="/checkout" variant="primary" size="lg" className="w-full">
-                      Tiến hành đặt hàng
+                      <span>Tiến hành đặt hàng</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     </ButtonLink>
                     <ButtonLink to="/products" variant="outline" size="md" className="w-full">
                       Tiếp tục mua sắm

@@ -1,29 +1,33 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, Info, MapPin } from 'lucide-react';
-import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { ButtonLink } from '../components/ui/Button';
 import { CoffeeImage } from '../components/ui/CoffeeImage';
+import { PageBanner } from '../components/ui/PageBanner';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { getOriginRegions } from '../services/productService';
 
 const CORE_VALUES = [
   {
+    index: '01',
     title: 'Mộc mạc',
     description:
       'Tập trung vào hương vị tự nhiên của hạt cà phê rang mộc, không tẩm bơ hay hương liệu, trình bày thông tin giản dị và rõ ràng.',
   },
   {
+    index: '02',
     title: 'Chậm rãi',
     description:
       'Gìn giữ nhịp thưởng thức thong thả quen thuộc của ly cà phê Việt — từ cách chờ giọt phin rơi đến cách đọc thông số từng dòng hạt.',
   },
   {
+    index: '03',
     title: 'Am hiểu',
     description:
       'Diễn giải vùng trồng, mức rang, hồ sơ hương vị và cỡ xay bằng tiếng Việt dễ hiểu để cả người mới lẫn người uống lâu năm dễ chọn đúng gu.',
   },
   {
+    index: '04',
     title: 'Chỉn chu',
     description:
       'Minh bạch từng quy cách đóng gói, nguồn ảnh và trạng thái hoàn thiện của dự án — không phóng đại, không dùng số liệu hay lịch sử giả lập.',
@@ -35,24 +39,32 @@ export function AboutPage() {
 
   return (
     <div className="flex-1 bg-[var(--color-bg)]">
-      {/* Mở đầu biên tập */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-10 lg:py-16">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Về TIỆM NGÀY XƯA' }]} />
+      {/* Banner mở đầu nền Espresso Đậm đồng bộ phong cách Dark Cinematic Luxury */}
+      <PageBanner
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Về TIỆM NGÀY XƯA' }]}
+        eyebrow="“Một chút xưa, một chút thơm.”"
+        title="Giữ lại nhịp chậm và hương thơm mộc của cà phê Việt Nam."
+        description="TIỆM NGÀY XƯA (Tiem Ngay Xua Coffee) là dự án thương hiệu cà phê rang mộc tập trung vào hai dòng sản phẩm cốt lõi: cà phê hạt nguyên chất và cà phê rang xay theo từng kiểu pha quen thuộc."
+      />
 
-          <div className="mt-6 grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+      {/* Phần mở đầu biên tập trên nền Kem cổ điển */}
+      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-12 lg:py-16">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-6">
-              <p className="font-display text-[17px] italic text-[var(--color-primary)]">
-                &ldquo;Một chút xưa, một chút thơm.&rdquo;
-              </p>
-              <h1 className="mt-3 font-display text-[32px] leading-[1.16] font-semibold text-[var(--color-text)] sm:text-[44px]">
-                Giữ lại nhịp chậm và hương thơm mộc của cà phê Việt Nam.
-              </h1>
-              <p className="mt-5 max-w-[58ch] text-[15.5px] leading-[1.75] text-[var(--color-text-muted)]">
-                <strong className="font-medium text-[var(--color-text)]">TIỆM NGÀY XƯA</strong>{' '}
-                (<em>Tiem Ngay Xua Coffee</em>) là dự án thương hiệu cà phê rang mộc tập trung vào
-                hai dòng sản phẩm cốt lõi: cà phê hạt nguyên chất và cà phê rang xay theo từng kiểu
-                pha phổ biến của người Việt.
+              <div
+                aria-hidden="true"
+                className="mb-4 h-[1.5px] w-9 bg-[var(--color-highlight)]"
+              />
+              <h2 className="font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text)] sm:text-[34px]">
+                Một dự án học tập đặt sự trung thực lên trước
+              </h2>
+              <p className="mt-4 max-w-[58ch] text-[15.5px] leading-[1.8] text-[var(--color-text-muted)]">
+                Thay vì dựng nên câu chuyện gia truyền hay những con số khó kiểm chứng,{' '}
+                <strong className="font-medium text-[var(--color-text)]">TIỆM NGÀY XƯA</strong> chọn
+                cách bắt đầu gọn gàng từ việc tôn trọng đặc trưng thật của hạt cà phê Việt Nam —
+                minh bạch từ vùng trồng, giống hạt, sơ chế, mức rang cho đến nguồn gốc từng bức ảnh
+                minh họa.
               </p>
 
               <div
@@ -74,7 +86,7 @@ export function AboutPage() {
 
             <div className="lg:col-span-6">
               <figure className="m-0">
-                <div className="overflow-hidden rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+                <div className="overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--tnx-lacquer-ink)]/10 bg-[var(--color-surface)]">
                   <CoffeeImage
                     src="/images/story-roast.webp"
                     alt="Hạt cà phê rang mộc đang làm nguội trên khay cùng muỗng đồng và tách gốm"
@@ -104,27 +116,36 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Ý nghĩa tên thương hiệu & Slogan */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-surface)] py-14 lg:py-20">
+      {/* Ý nghĩa tên thương hiệu & Slogan — Nền Xanh Cửa Chớp đồng bộ nhịp Trang chủ */}
+      <section
+        data-surface="dark"
+        className="border-b border-[var(--color-border-dark)] bg-[var(--color-primary)] py-14 text-[var(--color-text-on-dark)] lg:py-20"
+      >
         <ScrollReveal>
           <div className="mx-auto grid max-w-[1280px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
             <div className="lg:col-span-4">
-              <h2 className="font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text)] sm:text-[34px]">
+              <div
+                aria-hidden="true"
+                className="mb-4 h-[1.5px] w-9 bg-[var(--color-highlight-on-dark)]"
+              />
+              <h2 className="font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text-on-dark)] sm:text-[34px]">
                 Ý nghĩa tên gọi &amp; lời nhắn gửi
               </h2>
             </div>
 
             <div className="space-y-6 lg:col-span-8">
-              <div className="max-w-[66ch] space-y-4 text-[15.5px] leading-[1.8] text-[var(--color-text-muted)]">
+              <div className="max-w-[66ch] space-y-4 text-[15.5px] leading-[1.82] text-[var(--color-text-on-dark-muted)]">
                 <p>
-                  <strong className="font-medium text-[var(--color-text)]">TIỆM NGÀY XƯA</strong>{' '}
+                  <strong className="font-medium text-[var(--color-text-on-dark)]">
+                    TIỆM NGÀY XƯA
+                  </strong>{' '}
                   không tìm cách kể một quá khứ giả lập hay mượn danh truyền thống lâu đời. Tên gọi
                   này xuất phát từ cảm giác thân thuộc của khoảnh khắc ngồi bên tách cà phê sáng —
                   khi mọi thứ lắng lại đủ lâu để nghe mùi thơm tự nhiên của hạt rang.
                 </p>
                 <p>
                   Lời nhắn{' '}
-                  <strong className="font-medium text-[var(--color-text)]">
+                  <strong className="font-medium italic text-[var(--color-highlight-on-dark)]">
                     &ldquo;Một chút xưa, một chút thơm.&rdquo;
                   </strong>{' '}
                   gói gọn hai điều dự án hướng đến: <em>một chút xưa</em> trong sự điềm đạm, gọn
@@ -133,12 +154,12 @@ export function AboutPage() {
                 </p>
               </div>
 
-              <div className="grid gap-6 border-t border-[var(--color-border)] pt-6 sm:grid-cols-2">
+              <div className="grid gap-6 border-t border-[var(--color-border-dark)] pt-6 sm:grid-cols-2">
                 <div>
-                  <h3 className="font-display text-[20px] font-medium text-[var(--color-text)]">
+                  <h3 className="font-display text-[20px] font-medium text-[var(--color-text-on-dark)]">
                     Tinh thần cà phê Việt Nam
                   </h3>
-                  <p className="mt-2 text-[14.5px] leading-[1.7] text-[var(--color-text-muted)]">
+                  <p className="mt-2 text-[14.5px] leading-[1.72] text-[var(--color-text-on-dark-muted)]">
                     Trân trọng cả hai sắc thái quen thuộc của hạt cà phê trồng tại Việt Nam: vị đậm
                     đà, hậu ngọt thanh của Robusta cho ly phin truyền thống và hương trái cây thanh
                     sáng của Arabica vùng cao cho pha giấy lọc hay ủ lạnh.
@@ -146,10 +167,10 @@ export function AboutPage() {
                 </div>
 
                 <div>
-                  <h3 className="font-display text-[20px] font-medium text-[var(--color-text)]">
+                  <h3 className="font-display text-[20px] font-medium text-[var(--color-text-on-dark)]">
                     Định hướng phát triển
                   </h3>
-                  <p className="mt-2 text-[14.5px] leading-[1.7] text-[var(--color-text-muted)]">
+                  <p className="mt-2 text-[14.5px] leading-[1.72] text-[var(--color-text-on-dark-muted)]">
                     Bắt đầu tinh gọn từ cà phê hạt nguyên chất và cà phê rang xay với thông số minh
                     bạch (vùng trồng, giống hạt, sơ chế, mức rang, hồ sơ hương vị), xây dựng cấu trúc
                     dữ liệu sạch để sẵn sàng mở rộng hệ thống đặt hàng và phân tích dữ liệu ở các
@@ -162,10 +183,14 @@ export function AboutPage() {
         </ScrollReveal>
       </section>
 
-      {/* 4 Giá trị cốt lõi */}
+      {/* 4 Giá trị cốt lõi trên nền Kem */}
       <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-14 lg:py-20">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-[58ch]">
+            <div
+              aria-hidden="true"
+              className="mb-4 h-[1.5px] w-9 bg-[var(--color-highlight)]"
+            />
             <h2 className="font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text)] sm:text-[34px]">
               Giá trị cốt lõi
             </h2>
@@ -178,10 +203,13 @@ export function AboutPage() {
           <dl className="mt-10 grid gap-8 border-t border-[var(--color-border)] pt-8 sm:grid-cols-2 lg:grid-cols-4">
             {CORE_VALUES.map((item) => (
               <div key={item.title} className="space-y-2.5">
-                <dt className="font-display text-[21px] font-medium text-[var(--color-primary)]">
+                <p className="text-[12px] font-medium text-[var(--color-highlight)] tabular-nums">
+                  {item.index}
+                </p>
+                <dt className="font-display text-[22px] font-medium text-[var(--color-primary)]">
                   {item.title}
                 </dt>
-                <dd className="text-[14px] leading-[1.7] text-[var(--color-text-muted)]">
+                <dd className="text-[14px] leading-[1.72] text-[var(--color-text-muted)]">
                   {item.description}
                 </dd>
               </div>
@@ -190,11 +218,15 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Các vùng trồng cà phê tham chiếu */}
+      {/* Các vùng trồng cà phê tham chiếu trên nền Be ấm */}
       <section className="border-b border-[var(--color-border)] bg-[var(--color-surface)] py-14 lg:py-20">
         <ScrollReveal>
           <div className="mx-auto grid max-w-[1280px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
             <div className="lg:col-span-4">
+              <div
+                aria-hidden="true"
+                className="mb-4 h-[1.5px] w-9 bg-[var(--color-highlight)]"
+              />
               <h2 className="font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text)] sm:text-[34px]">
                 Bốn vùng trồng cà phê Việt Nam
               </h2>
@@ -204,7 +236,7 @@ export function AboutPage() {
               </p>
 
               <figure className="mt-6 m-0">
-                <div className="overflow-hidden rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+                <div className="overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--tnx-lacquer-ink)]/10 bg-[var(--color-bg)]">
                   <CoffeeImage
                     src="/images/hero-phin.webp"
                     alt="Phin cà phê nhỏ giọt chậm trên bàn gỗ trong ánh nắng sớm"
@@ -224,19 +256,39 @@ export function AboutPage() {
               <ol className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
                 {regions.map((region) => (
                   <li key={region.id} className="py-6">
-                    <div className="grid gap-4 sm:grid-cols-12 sm:gap-8">
+                    <div className="grid gap-5 sm:grid-cols-12 sm:items-start sm:gap-7">
                       <div className="sm:col-span-4">
-                        <h3 className="font-display text-[21px] font-medium text-[var(--color-text)]">
-                          {region.regionName}
-                        </h3>
-                        <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-primary)]">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                          <span>{region.province}</span>
-                        </p>
+                        <div className="overflow-hidden rounded-[var(--tnx-radius-xs)] border border-[var(--tnx-lacquer-ink)]/10 bg-[var(--color-bg)]">
+                          <CoffeeImage
+                            src={region.imageUrl}
+                            alt={region.imageAlt}
+                            width={region.imageWidth}
+                            height={region.imageHeight}
+                            loading="lazy"
+                            decoding="async"
+                            compactFallback
+                            className="aspect-[16/10] w-full object-cover"
+                            fallbackClassName="aspect-[16/10] w-full"
+                          />
+                        </div>
                       </div>
 
                       <div className="sm:col-span-8">
-                        <p className="text-[13px] font-medium text-[var(--color-highlight)]">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3 className="font-display text-[21px] font-medium text-[var(--color-text)]">
+                            {region.regionName}
+                          </h3>
+                          <p className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--color-primary)]">
+                            <MapPin
+                              className="h-3.5 w-3.5 shrink-0"
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                            />
+                            <span>{region.province}</span>
+                          </p>
+                        </div>
+
+                        <p className="mt-1.5 text-[13px] font-medium text-[var(--color-highlight)]">
                           {region.signatureBeans}
                         </p>
                         <p className="mt-2 text-[14px] leading-[1.7] text-[var(--color-text-muted)]">
@@ -265,7 +317,7 @@ export function AboutPage() {
         </ScrollReveal>
       </section>
 
-      {/* Lối dẫn sang Cửa hàng & Liên hệ */}
+      {/* Lối dẫn sang Cửa hàng & Chọn gu */}
       <section className="bg-[var(--color-bg)] py-14 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div className="max-w-[58ch]">

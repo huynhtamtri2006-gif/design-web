@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { ButtonLink } from '../components/ui/Button';
+import { PageBanner } from '../components/ui/PageBanner';
 
 interface ImageAttributionItem {
   id: string;
@@ -97,7 +98,8 @@ const REGION_LANDSCAPE_ATTRIBUTIONS: ImageAttributionItem[] = [
     usage: 'Cảnh quan địa phương — Buôn Ma Thuột (Đắk Lắk)',
     fileName: 'region-bmt.webp',
     sourceLabel: 'Wikimedia Commons — File:Trên cao nguyên Đắk Lắk.JPG',
-    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tr%C3%AAn_cao_nguy%C3%AAn_%C4%90%E1%BA%AFk_L%E1%BA%AFk.JPG',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Tr%C3%AAn_cao_nguy%C3%AAn_%C4%90%E1%BA%AFk_L%E1%BA%AFk.JPG',
     author: 'vi:User:ASM~viwiki',
     licenseLabel: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
@@ -177,10 +179,12 @@ function AttributionList({ items }: { items: ImageAttributionItem[] }) {
             <h3 className="font-display text-[20px] font-medium text-[var(--color-text)]">
               {item.usage}
             </h3>
-            <span className="text-[12px] text-[var(--color-text-muted)]">{item.fileName}</span>
+            <span className="rounded-[var(--badge-radius)] bg-[var(--color-surface)] px-2.5 py-0.5 text-[12px] text-[var(--color-text-muted)]">
+              {item.fileName}
+            </span>
           </div>
 
-          <dl className="mt-3 grid gap-2 text-[14px] sm:grid-cols-[150px_1fr]">
+          <dl className="mt-3.5 grid gap-2 text-[14px] sm:grid-cols-[150px_1fr]">
             <dt className="font-medium text-[var(--color-text)]">Nguồn gốc</dt>
             <dd className="text-[var(--color-text-muted)]">
               {item.sourceUrl ? (
@@ -188,7 +192,7 @@ function AttributionList({ items }: { items: ImageAttributionItem[] }) {
                   href={item.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                  className="inline-flex items-center gap-1 text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-bright)]"
                 >
                   <span>{item.sourceLabel}</span>
                   <ExternalLink
@@ -212,7 +216,7 @@ function AttributionList({ items }: { items: ImageAttributionItem[] }) {
                   href={item.licenseUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                  className="inline-flex items-center gap-1 text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-bright)]"
                 >
                   <span>{item.licenseLabel}</span>
                   <ExternalLink
@@ -245,54 +249,61 @@ function AttributionList({ items }: { items: ImageAttributionItem[] }) {
 
 export function ImageSourcesPage() {
   return (
-    <div className="flex-1 py-14 lg:py-20">
-      <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8">
-        <h1 className="font-display text-[30px] leading-[1.2] font-medium text-[var(--color-text)] sm:text-[38px]">
-          Nguồn ảnh &amp; ghi công bản quyền
-        </h1>
-        <p className="mt-4 max-w-[66ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-          Trang này ghi nhận đầy đủ tác giả, nguồn gốc, giấy phép sử dụng, điều khoản chia sẻ bản
-          phái sinh (CC BY / CC BY-SA) và các chỉnh sửa kỹ thuật cho toàn bộ hình ảnh trên giao diện
-          TIỆM NGÀY XƯA. Ảnh hạt cà phê và ảnh cảnh quan địa phương đều được dùng với mục đích minh
-          họa cho dự án học tập — không đại diện cho lô hàng hay nông trại thương mại thực tế.
-        </p>
+    <div className="flex-1 bg-[var(--color-bg)]">
+      <PageBanner
+        maxWidth="reading"
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Nguồn ảnh & bản quyền' }]}
+        title="Nguồn ảnh & ghi công bản quyền"
+        description="Ghi nhận đầy đủ tác giả, nguồn gốc, giấy phép sử dụng, điều khoản chia sẻ bản phái sinh (CC BY / CC BY-SA) và các chỉnh sửa kỹ thuật cho toàn bộ hình ảnh trên giao diện TIỆM NGÀY XƯA."
+      />
 
-        <section className="mt-10" aria-labelledby="heading-product-images">
-          <h2
-            id="heading-product-images"
-            className="font-display text-[23px] font-medium text-[var(--color-text)]"
-          >
-            1. Ảnh chụp hạt cà phê thật (minh họa sản phẩm mẫu)
-          </h2>
-          <AttributionList items={PRODUCT_IMAGE_ATTRIBUTIONS} />
-        </section>
+      <section className="py-10 lg:py-16">
+        <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8">
+          <p className="max-w-[68ch] text-[15px] leading-[1.75] text-[var(--color-text-muted)]">
+            Ảnh hạt cà phê và ảnh cảnh quan địa phương đều được dùng với mục đích minh họa cho dự án
+            học tập — không đại diện cho lô hàng hay nông trại thương mại thực tế.
+          </p>
 
-        <section className="mt-12" aria-labelledby="heading-region-images">
-          <h2
-            id="heading-region-images"
-            className="font-display text-[23px] font-medium text-[var(--color-text)]"
-          >
-            2. Ảnh cảnh quan địa phương 4 vùng trồng
-          </h2>
-          <AttributionList items={REGION_LANDSCAPE_ATTRIBUTIONS} />
-        </section>
+          <section className="mt-10" aria-labelledby="heading-product-images">
+            <h2
+              id="heading-product-images"
+              className="font-display text-[23px] font-medium text-[var(--color-text)]"
+            >
+              1. Ảnh chụp hạt cà phê thật (minh họa sản phẩm mẫu)
+            </h2>
+            <AttributionList items={PRODUCT_IMAGE_ATTRIBUTIONS} />
+          </section>
 
-        <section className="mt-12" aria-labelledby="heading-editorial-images">
-          <h2
-            id="heading-editorial-images"
-            className="font-display text-[23px] font-medium text-[var(--color-text)]"
-          >
-            3. Ảnh biên tập demo
-          </h2>
-          <AttributionList items={EDITORIAL_DEMO_ATTRIBUTIONS} />
-        </section>
+          <section className="mt-12" aria-labelledby="heading-region-images">
+            <h2
+              id="heading-region-images"
+              className="font-display text-[23px] font-medium text-[var(--color-text)]"
+            >
+              2. Ảnh cảnh quan địa phương 4 vùng trồng
+            </h2>
+            <AttributionList items={REGION_LANDSCAPE_ATTRIBUTIONS} />
+          </section>
 
-        <div className="mt-10">
-          <ButtonLink to="/" variant="outline" size="md">
-            Quay về Trang chủ
-          </ButtonLink>
+          <section className="mt-12" aria-labelledby="heading-editorial-images">
+            <h2
+              id="heading-editorial-images"
+              className="font-display text-[23px] font-medium text-[var(--color-text)]"
+            >
+              3. Ảnh biên tập demo
+            </h2>
+            <AttributionList items={EDITORIAL_DEMO_ATTRIBUTIONS} />
+          </section>
+
+          <div className="mt-10 flex flex-wrap gap-3">
+            <ButtonLink to="/" variant="outline" size="md">
+              Quay về Trang chủ
+            </ButtonLink>
+            <ButtonLink to="/products" variant="primary" size="md">
+              Xem cửa hàng cà phê
+            </ButtonLink>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

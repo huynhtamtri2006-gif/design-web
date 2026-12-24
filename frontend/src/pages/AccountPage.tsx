@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -14,8 +15,8 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { Button, ButtonLink } from '../components/ui/Button';
+import { PageBanner } from '../components/ui/PageBanner';
 import {
   DEMO_ORDERS_STORAGE_KEY,
   DEMO_ORDER_STATUS_LABELS,
@@ -105,35 +106,22 @@ export function AccountPage() {
 
   return (
     <div className="flex-1 bg-[var(--color-bg)]">
-      {/* Phần đầu trang biên tập */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-10 lg:py-14">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <Breadcrumb
-            items={[{ label: 'Trang chủ', to: '/' }, { label: 'Tài khoản khách hàng' }]}
-          />
-
-          <div className="mt-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div>
-              <h1 className="font-display text-[30px] leading-[1.18] font-semibold text-[var(--color-text)] sm:text-[40px]">
-                Tài khoản &amp; Lịch sử đơn hàng
-              </h1>
-              <p className="mt-2.5 max-w-[62ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-                Theo dõi các bản ghi đơn hàng mô phỏng bạn đã tạo trên trình duyệt này và xem cấu
-                trúc không gian tài khoản chuẩn bị cho giai đoạn kết nối máy chủ.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5">
-              <ButtonLink to="/products" variant="outline" size="sm">
-                Tiếp tục mua sắm
-              </ButtonLink>
-              <ButtonLink to="/cart" variant="outline" size="sm">
-                Xem giỏ hàng
-              </ButtonLink>
-            </div>
+      {/* Banner mở đầu nền Espresso Đậm */}
+      <PageBanner
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Tài khoản khách hàng' }]}
+        title="Tài khoản & Lịch sử đơn hàng"
+        description="Theo dõi các bản ghi đơn hàng mô phỏng bạn đã tạo trên trình duyệt này và xem cấu trúc không gian tài khoản chuẩn bị cho giai đoạn kết nối máy chủ."
+        aside={
+          <div className="flex flex-wrap gap-2.5">
+            <ButtonLink to="/products" variant="ivory" size="sm">
+              Tiếp tục mua sắm
+            </ButtonLink>
+            <ButtonLink to="/cart" variant="outline-dark" size="sm">
+              Xem giỏ hàng
+            </ButtonLink>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
@@ -209,22 +197,22 @@ export function AccountPage() {
             {/* Cột trái: Trạng thái tài khoản + Hồ sơ chuẩn bị cho Backend */}
             <aside aria-label="Thông tin tài khoản" className="space-y-6 lg:col-span-4">
               {/* Khối 1: Trạng thái tài khoản */}
-              <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-primary)]">
+              <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-[var(--color-surface)] p-6">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
                     <User className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-[12px] font-medium text-[var(--color-text-muted)]">
+                    <p className="text-[12px] font-medium text-[var(--color-highlight)]">
                       Trạng thái hiện tại
                     </p>
-                    <p className="font-display text-[19px] font-medium text-[var(--color-text)]">
+                    <p className="font-display text-[20px] font-medium text-[var(--color-text)]">
                       Khách trải nghiệm
                     </p>
                   </div>
                 </div>
 
-                <p className="mt-4 text-[13.5px] leading-[1.65] text-[var(--color-text-muted)]">
+                <p className="mt-4 text-[13.5px] leading-[1.68] text-[var(--color-text-muted)]">
                   Hệ thống đăng nhập, đăng ký và xác thực JWT sẽ được tích hợp khi triển khai
                   Backend FastAPI &amp; PostgreSQL (Giai đoạn 4–5). Bạn có thể xem trước giao diện
                   bên dưới.
@@ -241,7 +229,7 @@ export function AccountPage() {
               </div>
 
               {/* Khối 2: Khu vực hồ sơ chuẩn bị cho Backend */}
-              <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
+              <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-6">
                 <div className="flex items-center gap-2">
                   <ShieldCheck
                     className="h-4 w-4 text-[var(--color-primary)]"
@@ -252,7 +240,7 @@ export function AccountPage() {
                     Hồ sơ khách hàng
                   </h2>
                 </div>
-                <p className="mt-1.5 text-[12.5px] text-[var(--color-text-muted)]">
+                <p className="mt-1.5 text-[12.5px] leading-[1.6] text-[var(--color-text-muted)]">
                   Chuẩn bị cho giai đoạn kết nối Backend — chưa lưu thông tin cá nhân trên trình
                   duyệt.
                 </p>
@@ -264,10 +252,14 @@ export function AccountPage() {
                   </div>
                   <div className="py-3">
                     <dt className="text-[12px] text-[var(--color-text-muted)]">Email tài khoản</dt>
-                    <dd className="mt-0.5 text-[var(--color-text)]">Chờ tích hợp xác thực (GĐ 4–5)</dd>
+                    <dd className="mt-0.5 text-[var(--color-text)]">
+                      Chờ tích hợp xác thực (GĐ 4–5)
+                    </dd>
                   </div>
                   <div className="py-3">
-                    <dt className="text-[12px] text-[var(--color-text-muted)]">Sổ địa chỉ nhận hàng</dt>
+                    <dt className="text-[12px] text-[var(--color-text-muted)]">
+                      Sổ địa chỉ nhận hàng
+                    </dt>
                     <dd className="mt-0.5 text-[var(--color-text)]">
                       Lưu bảo mật tại máy chủ khi mở tài khoản thật
                     </dd>
@@ -280,7 +272,7 @@ export function AccountPage() {
             <div className="lg:col-span-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--color-border)] pb-4">
                 <div>
-                  <h2 className="font-display text-[24px] font-medium text-[var(--color-text)]">
+                  <h2 className="font-display text-[25px] font-medium text-[var(--color-text)]">
                     Lịch sử đơn hàng mô phỏng
                   </h2>
                   <p
@@ -444,11 +436,9 @@ export function AccountPage() {
               {/* Trạng thái lịch sử trống / không khớp bộ lọc / danh sách đơn hàng */}
               {orders.length === 0 ? (
                 <div className="tnx-soft-fade mt-6 flex flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-14 text-center">
-                  <FileText
-                    className="h-8 w-8 text-[var(--color-text-muted)]"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
+                    <FileText className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                  </div>
                   <h3 className="mt-4 font-display text-[22px] font-medium text-[var(--color-text)]">
                     Chưa có đơn hàng mô phỏng nào
                   </h3>
@@ -458,7 +448,8 @@ export function AccountPage() {
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     <ButtonLink to="/products" variant="primary" size="md">
-                      Khám phá cửa hàng cà phê
+                      <span>Khám phá cửa hàng cà phê</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     </ButtonLink>
                     <ButtonLink to="/cart" variant="outline" size="md">
                       Xem giỏ hàng
@@ -497,7 +488,7 @@ export function AccountPage() {
                         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2.5">
-                              <span className="text-[16px] font-semibold text-[var(--color-primary)] tabular-nums">
+                              <span className="font-display text-[18px] font-semibold text-[var(--color-primary)] tabular-nums">
                                 {order.orderCode}
                               </span>
                               <span className="rounded-[var(--badge-radius)] bg-[var(--color-warning-soft)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-warning)]">
@@ -528,7 +519,7 @@ export function AccountPage() {
                               <p className="text-[12px] text-[var(--color-text-muted)]">
                                 Tổng ({order.totalItems} gói)
                               </p>
-                              <p className="text-[18px] font-semibold text-[var(--color-text)]">
+                              <p className="font-display text-[20px] font-semibold text-[var(--color-text)]">
                                 {formatVnd(order.subtotalAmount)}
                               </p>
                             </div>
@@ -543,9 +534,17 @@ export function AccountPage() {
                             >
                               <span>{isExpanded ? 'Thu gọn chi tiết' : 'Xem chi tiết'}</span>
                               {isExpanded ? (
-                                <ChevronUp className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                <ChevronUp
+                                  className="h-4 w-4"
+                                  strokeWidth={1.5}
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <ChevronDown className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                                <ChevronDown
+                                  className="h-4 w-4"
+                                  strokeWidth={1.5}
+                                  aria-hidden="true"
+                                />
                               )}
                             </Button>
                           </div>
@@ -566,7 +565,11 @@ export function AccountPage() {
                                 className="tnx-inline-link inline-flex min-h-[44px] items-center gap-1 text-[13px] font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-bright)] lg:min-h-0"
                               >
                                 <span>Mở trang xác nhận</span>
-                                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                <ExternalLink
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={1.5}
+                                  aria-hidden="true"
+                                />
                               </Link>
                             </div>
 

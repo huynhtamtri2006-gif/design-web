@@ -1,8 +1,8 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
 > **Cập nhật lần cuối:** 24/12/2026  
-> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3C — Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign** đồng bộ phong cách Dark Cinematic Luxury (banner Espresso Đậm + nền Kem sáng, ngăn kéo lọc mobile slide-over, hiệu ứng chuyển danh sách nhẹ khi lọc, hồ sơ hương vị thanh màu Đồng cổ trên thẻ Espresso, bảo toàn 100% Trang chủ 3B và toàn bộ logic 2.2). Build `tsc -b && vite build` PASS và kiểm thử hồi quy PASS.  
-> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra thực tế `/products` và `/products/:slug`** (cũng như xác nhận nếu muốn khởi tạo Git) trước khi triển khai **Giai đoạn 3D**.
+> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3C — Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign** và thiết lập thành công **Git Checkpoint trên GitHub** (`https://github.com/huynhtamtri2006-gif/design-web`, nhánh `main` đồng bộ `origin/main`, commit gốc `625bab5`, đầy đủ `README.md` & `.gitignore`).  
+> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra repository trên GitHub và giao diện Giai đoạn 3C** trước khi chuyển sang **Giai đoạn 3D**.
 
 ---
 
@@ -244,6 +244,13 @@
   * Kiểm thử hồi quy (Vite SSR loader): **PASS** (`ALL_PHASE_3C_REGRESSION_TESTS_PASSED` — bộ lọc kết hợp, sắp xếp giá, parse/serialize URL query & `invalidParams`, biến thể/độ xay/hết hàng/404/sản phẩm liên quan, giới hạn tồn kho chéo độ xay trong giỏ, tính tổng đơn hàng mô phỏng & `0` PII trong `localStorage`).
   * Kiểm tra tĩnh & phạm vi: `TSX_Hex=0`, `TS_Any=0`, `UI_Jargon=0`; xác nhận Trang chủ (GĐ 3B) và các trang Giỏ hàng/Checkout/Tài khoản/Giới thiệu/Liên hệ/Chính sách không bị chỉnh sửa.
   * **Chưa xác minh được:** Chưa kiểm thử trực quan và responsive (`375/768/1024/1440/1920px`) tự động trên trình duyệt Chrome do Chrome cục bộ chưa bật *Remote Debugging*.
+
+### Mốc Quản lý Mã nguồn — Git Checkpoint sau Giai đoạn 3C *(Đã hoàn thành & đồng bộ GitHub)*
+
+* **Repository GitHub:** [https://github.com/huynhtamtri2006-gif/design-web](https://github.com/huynhtamtri2006-gif/design-web) (`origin` → `https://github.com/huynhtamtri2006-gif/design-web.git`).
+* **Nhánh chính & Đồng bộ:** `main` theo dõi `origin/main` (không force push, không ghi đè lịch sử).
+* **Commit mốc Giai đoạn 1–3C:** `625bab5` — `feat: complete storefront phase 1-3c dark cinematic luxury` (`332` tệp hợp lệ, gồm mã nguồn `frontend/`, `assets/`, `docs/`, bản mẫu GĐ 3A, `README.md` chuẩn portfolio và `.gitignore` hoàn thiện).
+* **Kiểm tra bảo mật & sạch mã nguồn:** `ZERO_SECRET_TOKENS_FOUND`, đã loại trừ `node_modules/`, `frontend/dist/`, `.env*`, tệp cache/log và runtime cục bộ (`.impeccable/hook.cache.json`, `.impeccable/config.local.json`, `.impeccable/live/`, `.claude/`).
 
 ---
 

@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phương án B — Warm Editorial Luxury | TIỆM NGÀY XƯA (Giai đoạn 3A Comp)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --cream: #faf7f2;
+        --warm-be: #efeae0;
+        --forest: #1f4035;
+        --forest-deep: #152d25;
+        --forest-bright: #2b594a;
+        --espresso: #231a15;
+        --espresso-deep: #18110e;
+        --brick: #973f32;
+        --brass: #c4a477;
+        --brass-text-light: #7a5628;
+        --muted-light: #5b4b42;
+        --muted-dark: #d5cdc2;
+        --border-light: #d9d0c3;
+        --border-dark: rgba(196, 164, 119, 0.28);
+        --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        background: var(--cream);
+        color: var(--espresso);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.65;
+      }
+      body.is-mobile-preview {
+        background: #ddd5c7;
+        padding: 68px 16px 40px;
+      }
+      body.is-mobile-preview .comp-canvas {
+        max-width: 390px;
+        margin: 0 auto;
+        border: 1px solid #b8ab9a;
+        border-radius: 26px;
+        overflow: hidden;
+        box-shadow: 0 28px 80px rgba(35, 26, 21, 0.22);
+      }
+      .font-display { font-family: 'Lora', Georgia, serif; }
+      .tabular { font-variant-numeric: tabular-nums; }
+
+      /* Studio Review Bar */
+      .studio-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        background: rgba(31, 64, 53, 0.97);
+        border-bottom: 1px solid rgba(196, 164, 119, 0.32);
+        backdrop-filter: blur(10px);
+        padding: 8px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
+      }
+      .studio-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #f3e6cf;
+        font-weight: 600;
+      }
+      .studio-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .studio-btn {
+        background: transparent;
+        border: 1px solid rgba(250, 247, 242, 0.28);
+        color: var(--cream);
+        padding: 5px 11px;
+        border-radius: 4px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+      }
+      .studio-btn:hover { border-color: var(--brass); color: var(--brass); }
+      .studio-btn.is-active {
+        background: var(--cream);
+        border-color: var(--cream);
+        color: var(--forest);
+        font-weight: 600;
+      }
+
+      /* Scroll Progress Indicator */
+      .scroll-progress-wrap {
+        position: fixed;
+        top: 45px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        z-index: 90;
+        background: rgba(31, 64, 53, 0.12);
+      }
+      #scroll-progress {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--forest), var(--brass));
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      .comp-canvas {
+        padding-top: 47px;
+        background: var(--cream);
+      }
+      .container {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* HEADER (Warm Ivory Paper -> Subtle Translucent on Scroll) */
+      .site-header {
+        position: sticky;
+        top: 47px;
+        z-index: 60;
+        background: rgba(250, 247, 242, 0.92);
+        border-bottom: 1px solid var(--border-light);
+        backdrop-filter: blur(12px);
+        transition: background 260ms ease, box-shadow 260ms ease;
+      }
+      .site-header.is-scrolled {
+        background: rgba(250, 247, 242, 0.98);
+        box-shadow: 0 6px 24px rgba(35, 26, 21, 0.06);
+      }
+      .header-inner {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--espresso);
+      }
+      .brand-wordmark {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.08;
+      }
+      .brand-name {
+        font-family: 'Lora', Georgia, serif;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .brand-sub {
+        font-size: 9.5px;
+        letter-spacing: 0.2em;
+        color: var(--muted-light);
+        margin-top: 3px;
+      }
+      .nav-list {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+      }
+      .nav-link {
+        position: relative;
+        color: var(--espresso);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 0;
+        transition: color 220ms ease, text-shadow 220ms ease;
+      }
+      .nav-link::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 6px;
+        height: 1.5px;
+        background: var(--forest-bright);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 240ms var(--ease-expo);
+      }
+      .nav-link:hover {
+        color: var(--forest-bright);
+        text-shadow: 0 0 12px rgba(43, 89, 74, 0.22);
+      }
+      .nav-link:hover::after { transform: scaleX(1); }
+      .nav-label { display: inline-block; }
+      .nav-label.is-bouncing { animation: nav-bounce 300ms ease; }
+      @keyframes nav-bounce {
+        0% { transform: translateY(0) scale(1); }
+        32% { transform: translateY(2px) scale(0.95); }
+        68% { transform: translateY(-1.5px) scale(1.04); }
+        100% { transform: translateY(0) scale(1); }
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13.5px;
+      }
+      .demo-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-light);
+        background: var(--warm-be);
+        color: var(--muted-light);
+        font-size: 11.5px;
+      }
+      .cart-link {
+        color: var(--espresso);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        border: 1px solid var(--border-light);
+        transition: border-color 200ms ease, color 200ms ease, background 200ms ease;
+      }
+      .cart-link:hover {
+        border-color: var(--forest);
+        color: var(--forest-bright);
+        background: var(--warm-be);
+      }
+      #header-cart-count.is-popping {
+        display: inline-block;
+        color: var(--forest);
+        font-weight: 700;
+        animation: badge-pop 260ms var(--ease-expo);
+      }
+      @keyframes badge-pop {
+        0% { transform: scale(1); }
+        45% { transform: scale(1.24); }
+        100% { transform: scale(1); }
+      }
+
+      /* Buttons & Ripple */
+      .btn {
+        position: relative;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 24px;
+        border-radius: 4px;
+        font: inherit;
+        font-size: 14.5px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 220ms ease, border-color 220ms ease, color 220ms ease, translate 220ms ease, scale 140ms ease;
+      }
+      .btn:hover { translate: 0 -1.5px; }
+      .btn:active { scale: 0.98; }
+      .btn-ivory {
+        background: var(--cream);
+        color: var(--forest-deep);
+        border: 1px solid transparent;
+      }
+      .btn-ivory:hover { background: var(--warm-be); }
+      .btn-forest {
+        background: var(--forest);
+        color: var(--cream);
+        border: 1px solid transparent;
+      }
+      .btn-forest:hover { background: var(--forest-bright); }
+      .btn-outline-dark {
+        background: rgba(250, 247, 242, 0.05);
+        color: var(--cream);
+        border: 1px solid rgba(196, 164, 119, 0.55);
+      }
+      .btn-outline-dark:hover {
+        background: rgba(196, 164, 119, 0.14);
+        border-color: var(--brass);
+      }
+      .btn-outline-light {
+        background: transparent;
+        color: var(--espresso);
+        border: 1px solid #8a7d70;
+      }
+      .btn-outline-light:hover {
+        background: var(--warm-be);
+        border-color: var(--forest);
+      }
+      .ripple-wave {
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
+        background: rgba(31, 64, 53, 0.24);
+        transform: translate(-50%, -50%) scale(0);
+        animation: ripple-expand 520ms var(--ease-expo) forwards;
+      }
+      .btn-forest .ripple-wave,
+      .btn-outline-dark .ripple-wave {
+        background: rgba(250, 247, 242, 0.3);
+      }
+      @keyframes ripple-expand {
+        0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+        100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+      }
+
+      /* HERO — WARM EDITORIAL LUXURY (Full-Width Forest Book-Cover × Sunlit Phin Spread) */
+      .hero-spread {
+        position: relative;
+        display: grid;
+        grid-template-columns: 5.5fr 6.5fr;
+        min-height: 600px;
+        background: var(--forest);
+        color: var(--cream);
+        border-bottom: 1px solid var(--border-light);
+        overflow: hidden;
+      }
+      .hero-left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 76px 56px 84px max(24px, calc((100vw - 1280px) / 2 + 24px));
+        background: linear-gradient(155deg, #1f4035 0%, #173229 100%);
+        position: relative;
+        z-index: 2;
+      }
+      .hero-rule {
+        width: 46px;
+        height: 1.5px;
+        background: var(--brass);
+        margin-bottom: 24px;
+      }
+      .hero-title {
+        font-family: 'Lora', Georgia, serif;
+        font-size: clamp(36px, 4.4vw, 60px);
+        font-weight: 500;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--cream);
+        animation: text-reveal 600ms var(--ease-expo) backwards;
+      }
+      .hero-lead {
+        margin: 22px 0 0;
+        max-width: 42ch;
+        font-size: 16px;
+        line-height: 1.75;
+        color: rgba(250, 247, 242, 0.84);
+        animation: text-reveal 600ms var(--ease-expo) 90ms backwards;
+      }
+      .hero-cta-row {
+        margin-top: 34px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        animation: text-reveal 600ms var(--ease-expo) 170ms backwards;
+      }
+      .hero-footnote {
+        margin-top: 40px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(196, 164, 119, 0.28);
+        font-size: 13px;
+        color: var(--brass);
+        animation: text-reveal 600ms var(--ease-expo) 230ms backwards;
+      }
+      .hero-right {
+        position: relative;
+        overflow: hidden;
+        min-height: 420px;
+      }
+      .hero-right img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 45%;
+        display: block;
+        transform: scale(1.03);
+        transition: transform 80ms linear;
+      }
+      /* Subtle left seam blend so Forest & sunlit phin meet organically */
+      .hero-right::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(23, 50, 41, 0.42) 0%, transparent 18%, transparent 86%, rgba(24, 17, 14, 0.22) 100%);
+        pointer-events: none;
+      }
+      .hero-scroll-note {
+        position: absolute;
+        right: 28px;
+        bottom: 22px;
+        z-index: 3;
+        background: rgba(24, 17, 14, 0.62);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(196, 164, 119, 0.35);
+        color: var(--cream);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        letter-spacing: 0.08em;
+        text-decoration: none;
+      }
+
+      @keyframes text-reveal {
+        0% { opacity: 0; transform: translateY(15px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      [data-reveal] {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 560ms var(--ease-expo), transform 560ms var(--ease-expo);
+      }
+      [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+
+      /* BAND 2: PRODUCTS GALLERY (Luminous Cream Paper) */
+      .band-cream {
+        background: var(--cream);
+        padding: 104px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .section-title {
+        font-family: 'Lora', Georgia, serif;
+        font-size: clamp(28px, 3.2vw, 40px);
+        font-weight: 500;
+        line-height: 1.18;
+        margin: 0;
+      }
+      .section-sub {
+        margin: 12px 0 0;
+        max-width: 54ch;
+        font-size: 15px;
+        color: var(--muted-light);
+      }
+      .filter-row {
+        margin-top: 32px;
+        padding: 16px 0;
+        border-top: 1px solid var(--border-light);
+        border-bottom: 1px solid var(--border-light);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .chip {
+        position: relative;
+        overflow: hidden;
+        min-height: 40px;
+        padding: 0 16px;
+        border-radius: 4px;
+        border: 1px solid #8a7d70;
+        background: transparent;
+        color: var(--espresso);
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+      }
+      .chip:hover { background: var(--warm-be); border-color: var(--forest); }
+      .chip.is-active { background: var(--forest); border-color: var(--forest); color: var(--cream); }
+
+      .products-grid {
+        margin-top: 42px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 30px;
+      }
+      .product-card {
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        transition: scale 140ms ease;
+      }
+      .product-card:active { scale: 0.985; }
+      .product-media {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--warm-be);
+        border: 1px solid var(--border-light);
+      }
+      .product-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: contrast(1.03) saturate(0.94) sepia(0.05);
+        transition: transform 640ms var(--ease-expo);
+      }
+      .product-card:hover .product-media img { transform: scale(1.055); }
+      .product-media img.is-oos { opacity: 0.62; filter: grayscale(28%); }
+      .oos-tag {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: var(--espresso);
+        color: var(--cream);
+        padding: 4px 10px;
+        border-radius: 2px;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .product-meta { margin-top: 16px; display: flex; flex-direction: column; flex: 1; }
+      .product-kicker { font-size: 12px; font-weight: 500; color: var(--brass-text-light); }
+      .product-title {
+        font-family: 'Lora', Georgia, serif;
+        font-size: 20px;
+        font-weight: 500;
+        margin: 6px 0 0;
+        color: var(--espresso);
+        transition: color 200ms ease;
+      }
+      .product-card:hover .product-title { color: var(--forest-bright); }
+      .product-origin { margin: 4px 0 0; font-size: 13px; color: var(--muted-light); }
+      .product-footer {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-light);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .product-price { font-weight: 600; color: var(--espresso); }
+      .product-weights { font-size: 12px; color: var(--muted-light); }
+      .chev { display: inline-block; color: var(--forest); transition: transform 220ms var(--ease-expo); }
+      .product-card:hover .chev { transform: translateX(3px); }
+
+      /* BAND 3: ASYMMETRIC MAGAZINE STORY (Warm Be) */
+      .band-warm {
+        background: var(--warm-be);
+        padding: 108px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+      .story-editorial {
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 64px;
+        align-items: center;
+      }
+      .story-pullquote {
+        font-family: 'Lora', Georgia, serif;
+        font-size: clamp(28px, 3.3vw, 42px);
+        font-weight: 500;
+        line-height: 1.22;
+        margin: 0;
+        color: var(--espresso);
+      }
+      .story-media-wrap {
+        position: relative;
+      }
+      .story-media-wrap img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid var(--border-light);
+        transition: transform 800ms var(--ease-expo);
+      }
+      .story-media-wrap:hover img { transform: scale(1.03); }
+      .story-caption-bar {
+        margin-top: 14px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.5px;
+        color: var(--muted-light);
+        border-top: 1px solid var(--border-light);
+        padding-top: 12px;
+      }
+
+      /* BAND 4: ORIGIN REGIONS ATLAS (Deep Forest Dark Anchor Band — Breaks Light Monotony!) */
+      .band-forest {
+        background: var(--forest);
+        color: var(--cream);
+        padding: 104px 0;
+        border-bottom: 1px solid var(--border-dark);
+      }
+      .origin-grid {
+        margin-top: 44px;
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 48px;
+        align-items: start;
+      }
+      .origin-list { border-top: 1px solid var(--border-dark); }
+      .origin-btn {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--border-dark);
+        padding: 22px 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        font: inherit;
+        transition: background 200ms ease, padding-left 240ms var(--ease-expo);
+      }
+      .origin-btn:hover { background: rgba(250, 247, 242, 0.05); padding-left: 18px; }
+      .origin-btn.is-active {
+        background: rgba(250, 247, 242, 0.09);
+        padding-left: 20px;
+        border-left: 2px solid var(--brass);
+      }
+      .origin-btn-name {
+        font-family: 'Lora', Georgia, serif;
+        font-size: 24px;
+        font-weight: 500;
+        color: var(--cream);
+      }
+      .origin-btn.is-active .origin-btn-name { color: var(--brass); }
+      .origin-btn-prov { font-size: 13px; color: var(--muted-dark); }
+      .origin-card-dark {
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 28px;
+        background: rgba(21, 45, 37, 0.72);
+        border: 1px solid var(--border-dark);
+        border-radius: 4px;
+        padding: 24px;
+        align-items: center;
+      }
+      .origin-card-dark img {
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+        border-radius: 3px;
+        border: 1px solid rgba(196, 164, 119, 0.25);
+      }
+
+      /* BAND 5: TASTE GUIDE (Luminous Cream Editorial Panel) */
+      .taste-grid {
+        margin-top: 40px;
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: 32px;
+      }
+      .taste-tabs { display: grid; gap: 12px; }
+      .taste-tab {
+        text-align: left;
+        background: var(--warm-be);
+        border: 1px solid var(--border-light);
+        border-radius: 4px;
+        padding: 18px 20px;
+        color: var(--espresso);
+        font: inherit;
+        cursor: pointer;
+        transition: background 200ms ease, border-color 200ms ease;
+      }
+      .taste-tab:hover { border-color: var(--forest); background: var(--cream); }
+      .taste-tab.is-active {
+        background: var(--cream);
+        border-color: var(--forest);
+        box-shadow: inset 3px 0 0 var(--forest);
+      }
+      .taste-tab-title {
+        font-family: 'Lora', Georgia, serif;
+        font-size: 18px;
+        font-weight: 500;
+      }
+      .taste-tab.is-active .taste-tab-title { color: var(--forest); }
+      .taste-tab-sub { margin: 5px 0 0; font-size: 13px; color: var(--muted-light); }
+      .taste-panel {
+        background: var(--warm-be);
+        border: 1px solid var(--border-light);
+        border-radius: 4px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .flavor-bars { display: grid; gap: 12px; margin-top: 20px; }
+      .flavor-row {
+        display: grid;
+        grid-template-columns: 84px 1fr 34px;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        color: var(--muted-light);
+      }
+      .bar-track-group { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .bar-slot {
+        height: 7px;
+        border-radius: 1px;
+        background: #d9d0c3;
+        overflow: hidden;
+      }
+      .bar-fill {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: var(--forest);
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 340ms var(--ease-expo);
+      }
+      .taste-rec {
+        margin-top: 28px;
+        padding: 18px;
+        background: var(--cream);
+        border: 1px solid var(--border-light);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .taste-rec-left { display: flex; align-items: center; gap: 14px; }
+      .taste-rec-left img {
+        width: 56px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 3px;
+        border: 1px solid var(--border-light);
+      }
+
+      /* FOOTER (Espresso Brown Grounding Anchor) */
+      .site-footer {
+        background: var(--espresso);
+        color: var(--muted-dark);
+        padding: 68px 0 40px;
+      }
+      .footer-grid { display: grid; grid-template-columns: 4fr 2fr 3fr 3fr; gap: 40px; }
+      .footer-heading { font-size: 13px; font-weight: 600; color: var(--cream); margin: 0 0 14px; }
+      .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 13.5px; }
+      .footer-list a { color: var(--muted-dark); text-decoration: none; }
+      .footer-list a:hover { color: var(--brass); }
+      .footer-bottom {
+        margin-top: 48px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(196, 164, 119, 0.18);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12.5px;
+      }
+
+      /* Subviews */
+      .sub-banner-warm {
+        background: var(--warm-be);
+        border-bottom: 1px solid var(--border-light);
+        padding: 48px 0 40px;
+      }
+      .catalog-layout { display: grid; grid-template-columns: 3fr 9fr; gap: 44px; }
+      .detail-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: start; }
+      .swatch-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+      .swatch { border-radius: 4px; overflow: hidden; border: 1px solid var(--border-light); background: var(--cream); }
+      .swatch-color { height: 88px; }
+      .swatch-info { padding: 12px; font-size: 12px; }
+
+      @media (max-width: 960px) {
+        .nav-list, .demo-pill { display: none; }
+        .hero-spread { grid-template-columns: 1fr; }
+        .hero-right { order: -1; min-height: 290px; }
+        .hero-left { padding: 40px 24px 52px; }
+        .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .story-editorial, .origin-grid, .origin-card-dark, .taste-grid, .footer-grid, .catalog-layout, .detail-grid {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .swatch-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      body.is-mobile-preview .nav-list,
+      body.is-mobile-preview .demo-pill { display: none; }
+      body.is-mobile-preview .hero-spread { grid-template-columns: 1fr; min-height: auto; }
+      body.is-mobile-preview .hero-right { order: -1; min-height: 250px; }
+      body.is-mobile-preview .hero-left { padding: 36px 22px 44px; }
+      body.is-mobile-preview .products-grid,
+      body.is-mobile-preview .story-editorial,
+      body.is-mobile-preview .origin-grid,
+      body.is-mobile-preview .origin-card-dark,
+      body.is-mobile-preview .taste-grid,
+      body.is-mobile-preview .footer-grid,
+      body.is-mobile-preview .catalog-layout,
+      body.is-mobile-preview .detail-grid { grid-template-columns: 1fr; gap: 24px; }
+      body.is-mobile-preview .swatch-grid { grid-template-columns: repeat(2, 1fr); }
+      body.is-mobile-preview .band-cream,
+      body.is-mobile-preview .band-warm,
+      body.is-mobile-preview .band-forest { padding: 56px 0; }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+        [data-reveal] { opacity: 1; transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="studio-bar" role="region" aria-label="Thanh điều khiển bản mẫu Giai đoạn 3A">
+      <div class="studio-badge">
+        <span>GIAI ĐOẠN 3A COMP</span>
+        <span>·</span>
+        <span>Phương án B — Warm Editorial Luxury</span>
+      </div>
+      <div class="studio-controls">
+        <button class="studio-btn is-active" data-view-btn="home" aria-pressed="true">Trang chủ</button>
+        <button class="studio-btn" data-view-btn="catalog" aria-pressed="false">Cửa hàng (/products)</button>
+        <button class="studio-btn" data-view-btn="detail" aria-pressed="false">Chi tiết SP</button>
+        <button class="studio-btn" data-view-btn="mood" aria-pressed="false">Moodboard &amp; Màu</button>
+        <span style="opacity: 0.35">|</span>
+        <button class="studio-btn is-active" data-viewport-btn="desktop" aria-pressed="true">Desktop</button>
+        <button class="studio-btn" data-viewport-btn="mobile" aria-pressed="false">Mobile 375px</button>
+        <span style="opacity: 0.35">|</span>
+        <a class="studio-btn" href="option-a-dark-cinematic.html">← Sang Phương án A</a>
+        <a class="studio-btn" href="index.html">So sánh A/B</a>
+      </div>
+    </div>
+
+    <div class="scroll-progress-wrap" aria-hidden="true">
+      <div id="scroll-progress"></div>
+    </div>
+
+    <div class="comp-canvas">
+      <!-- HEADER -->
+      <header id="comp-header" class="site-header">
+        <div class="container header-inner">
+          <a href="#" class="brand-link" onclick="window.switchCompView('home'); return false;">
+            <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+              <rect x="2" y="2" width="60" height="60" rx="10" fill="#1F4035" />
+              <rect x="7" y="7" width="50" height="50" rx="6" fill="none" stroke="#FAF7F2" stroke-width="1.5" opacity="0.42" />
+              <line x1="20" y1="19" x2="44" y2="19" stroke="#FAF7F2" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M23.5 19 L26 30.5 Q32 33.5 38 30.5 L40.5 19" fill="none" stroke="#FAF7F2" stroke-width="2.2" stroke-linejoin="round" />
+              <path d="M32 36 C32 36 25.5 43.2 25.5 47.4 C25.5 50.8 28.4 53.2 32 53.2 C35.6 53.2 38.5 50.8 38.5 47.4 C38.5 43.2 32 36 32 36 Z" fill="#973F32" />
+              <path d="M32 40 C30.6 44 33.4 47.8 32 51.2" fill="none" stroke="#FAF7F2" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+            <span class="brand-wordmark">
+              <span class="brand-name">TIỆM NGÀY XƯA</span>
+              <span class="brand-sub">CÀ PHÊ RANG MỘC</span>
+            </span>
+          </a>
+
+          <nav class="nav-list" aria-label="Điều hướng chính">
+            <a href="#san-pham" class="nav-link" data-switch-view="catalog"><span class="nav-label">Sản phẩm</span></a>
+            <a href="#cau-chuyen" class="nav-link"><span class="nav-label">Câu chuyện</span></a>
+            <a href="#vung-trong" class="nav-link"><span class="nav-label">Vùng trồng</span></a>
+            <a href="#chon-gu" class="nav-link"><span class="nav-label">Chọn gu</span></a>
+            <a href="#lien-he" class="nav-link"><span class="nav-label">Liên hệ</span></a>
+          </nav>
+
+          <div class="header-actions">
+            <span class="demo-pill" title="Bản giới thiệu giao diện, dữ liệu sản phẩm và giá là dữ liệu mẫu">Bản demo học tập</span>
+            <a href="#" class="cart-link" onclick="window.switchCompView('detail'); return false;">
+              <span>Giỏ hàng</span>
+              <span id="header-cart-count" class="tabular">(0)</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW 1: HOMEPAGE -->
+      <main data-view="home">
+        <!-- 1. FULL-BLEED EDITORIAL SPLIT HERO (Forest Cover + Right Sunlit Phin) -->
+        <section class="hero-spread">
+          <div class="hero-left">
+            <div class="hero-rule" aria-hidden="true"></div>
+            <h1 class="hero-title">Một chút xưa,<br />một chút thơm.</h1>
+            <p class="hero-lead">
+              Cà phê hạt nguyên chất và cà phê rang xay mộc từ những vùng trồng Việt Nam — giữ nhịp
+              thưởng thức thong thả và độ xay chuẩn xác cho từng dụng cụ pha.
+            </p>
+            <div class="hero-cta-row">
+              <a href="#san-pham" class="btn btn-ivory" data-ripple>Khám phá sản phẩm</a>
+              <a href="#chon-gu" class="btn btn-outline-dark" data-ripple>Tìm gu cà phê</a>
+            </div>
+            <p class="hero-footnote">
+              Rang mộc không tẩm ướp · Phin · Pha máy · Pha giấy lọc · Ủ lạnh
+            </p>
+          </div>
+
+          <div class="hero-right">
+            <img
+              data-parallax
+              src="../../../frontend/public/images/hero-phin.webp"
+              alt="Phin cà phê Việt Nam nhỏ giọt chậm trong nắng sáng sớm"
+            />
+            <a href="#san-pham" class="hero-scroll-note">Cuộn khám phá ↓</a>
+          </div>
+        </section>
+
+        <!-- 2. LUXURY EDITORIAL PRODUCT GALLERY (Cream Paper) -->
+        <section id="san-pham" class="band-cream">
+          <div class="container" data-reveal>
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Hạt rang &amp; cà phê xay mộc</h2>
+                <p class="section-sub">
+                  Không gian trưng bày thoáng rộng như trang mục lục ấn phẩm — nổi bật tên hạt, vùng
+                  trồng và mức giá tham khảo.
+                </p>
+              </div>
+              <button class="btn btn-outline-light" data-ripple onclick="window.switchCompView('catalog')">
+                Xem toàn bộ cửa hàng
+              </button>
+            </div>
+
+            <div class="filter-row" role="group" aria-label="Lọc nhanh sản phẩm">
+              <button class="chip is-active" data-ripple data-product-filter="all" aria-pressed="true">Tất cả (4)</button>
+              <button class="chip" data-ripple data-product-filter="whole_bean" aria-pressed="false">Nguyên hạt</button>
+              <button class="chip" data-ripple data-product-filter="phin" aria-pressed="false">Pha phin</button>
+              <button class="chip" data-ripple data-product-filter="espresso" aria-pressed="false">Pha máy</button>
+              <button class="chip" data-ripple data-product-filter="pour_over" aria-pressed="false">Giấy lọc &amp; Ủ lạnh</button>
+            </div>
+
+            <div id="home-products-grid" class="products-grid"></div>
+            <p style="margin-top: 24px; font-size: 12.5px; color: var(--muted-light)">
+              Ảnh chụp hạt cà phê thật có giấy phép mở (Wikimedia Commons) dùng làm ảnh minh họa đúng
+              giống hạt — không bao bì hay logo thương hiệu khác.
+            </p>
+          </div>
+        </section>
+
+        <!-- 3. ASYMMETRIC MAGAZINE STORY (Warm Be) -->
+        <section id="cau-chuyen" class="band-warm">
+          <div class="container" data-reveal>
+            <div class="story-editorial">
+              <div>
+                <div class="hero-rule" style="background: var(--brick)" aria-hidden="true"></div>
+                <h2 class="story-pullquote">
+                  Giữ lại sự chậm rãi và vị thật của tách cà phê Việt.
+                </h2>
+                <p style="margin: 22px 0 0; font-size: 15.5px; line-height: 1.8; color: var(--muted-light); max-width: 44ch">
+                  TIỆM NGÀY XƯA không mượn một quá khứ giả lập. Dự án tôn vinh khoảnh khắc ngồi chờ
+                  từng giọt cà phê rơi chậm, kết hợp cách trình bày minh bạch về giống hạt, sơ chế và
+                  cỡ xay.
+                </p>
+                <div style="margin: 28px 0 32px; padding-top: 18px; border-top: 1px solid var(--border-light); display: flex; flex-wrap: wrap; gap: 16px 26px; font-size: 13.5px; font-weight: 500; color: var(--forest)">
+                  <span>Chọn hạt rõ nguồn</span>
+                  <span>·</span>
+                  <span>Rang mộc mẻ nhỏ</span>
+                  <span>·</span>
+                  <span>Xay đúng kiểu pha</span>
+                </div>
+                <button class="btn btn-forest" data-ripple onclick="window.switchCompView('mood')">
+                  Đọc thêm về câu chuyện
+                </button>
+              </div>
+
+              <div class="story-media-wrap">
+                <img
+                  src="../../../frontend/public/images/story-roast.webp"
+                  alt="Hạt cà phê rang mộc đang làm nguội trên khay"
+                  loading="lazy"
+                />
+                <div class="story-caption-bar">
+                  <span>Nhịp rang mộc mẻ nhỏ giữ hậu ngọt tự nhiên</span>
+                  <span>Ảnh biên tập minh họa dự án</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ORIGIN REGIONS ATLAS (Deep Forest Green Dark Chapter) -->
+        <section id="vung-trong" class="band-forest">
+          <div class="container" data-reveal>
+            <div class="section-head">
+              <div>
+                <h2 class="section-title" style="color: var(--cream)">Từ bốn vùng trồng cà phê Việt Nam</h2>
+                <p class="section-sub" style="color: var(--muted-dark)">
+                  Mảng Xanh rừng trầm sâu ngắt nhịp nền sáng, đưa người xem bước vào bản đồ hương vị
+                  từ Tây Bắc đến Tây Nguyên.
+                </p>
+              </div>
+            </div>
+
+            <div class="origin-grid">
+              <div class="origin-list" role="tablist">
+                <button class="origin-btn is-active" data-region-btn="cau-dat" role="tab" aria-selected="true">
+                  <span class="origin-btn-name">Cầu Đất</span>
+                  <span class="origin-btn-prov">Đà Lạt, Lâm Đồng</span>
+                </button>
+                <button class="origin-btn" data-region-btn="buon-ma-thuot" role="tab" aria-selected="false">
+                  <span class="origin-btn-name">Buôn Ma Thuột</span>
+                  <span class="origin-btn-prov">Đắk Lắk</span>
+                </button>
+                <button class="origin-btn" data-region-btn="son-la" role="tab" aria-selected="false">
+                  <span class="origin-btn-name">Sơn La</span>
+                  <span class="origin-btn-prov">Tây Bắc</span>
+                </button>
+                <button class="origin-btn" data-region-btn="khe-sanh" role="tab" aria-selected="false">
+                  <span class="origin-btn-name">Khe Sanh</span>
+                  <span class="origin-btn-prov">Hướng Hóa, Quảng Trị</span>
+                </button>
+              </div>
+
+              <div class="origin-card-dark">
+                <img id="origin-preview-img" src="../../../frontend/public/images/beans-arabica-caudat.webp" alt="Vùng trồng" />
+                <div>
+                  <span id="origin-preview-province" style="font-size: 12.5px; font-weight: 600; color: var(--brass)"></span>
+                  <h3 id="origin-preview-title" class="font-display" style="font-size: 28px; margin: 6px 0 8px; color: var(--cream)"></h3>
+                  <p id="origin-preview-beans" style="font-size: 13px; font-weight: 500; color: var(--brass); margin: 0 0 12px"></p>
+                  <p id="origin-preview-story" style="font-size: 14.5px; color: var(--muted-dark); margin: 0 0 12px"></p>
+                  <p style="font-size: 13.5px; margin: 0 0 18px; color: var(--cream)">
+                    <strong>Đặc trưng vị:</strong> <span id="origin-preview-character" style="color: var(--muted-dark)"></span>
+                  </p>
+                  <button class="btn btn-ivory" data-ripple onclick="window.switchCompView('catalog')">
+                    Xem cà phê vùng này
+                  </button>
+                  <p id="origin-preview-note" style="margin: 14px 0 0; font-size: 11.5px; color: rgba(213, 205, 194, 0.75)"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. TASTE GUIDE (Cream Paper Editorial Matrix) -->
+        <section id="chon-gu" class="band-cream">
+          <div class="container" data-reveal>
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Chọn gu theo dụng cụ pha của bạn</h2>
+                <p class="section-sub">
+                  Giữ không gian đọc nhẹ mắt, chuyển đổi mượt giữa 4 phương pháp pha với thanh hồ sơ
+                  hương vị Xanh rừng.
+                </p>
+              </div>
+            </div>
+
+            <div class="taste-grid">
+              <div class="taste-tabs" role="tablist">
+                <button class="taste-tab is-active" data-taste-tab="phin" role="tab" aria-selected="true">
+                  <div class="taste-tab-title">Gu Phin truyền thống</div>
+                  <p class="taste-tab-sub">Đậm đà, sánh vừa, hợp uống đen đá hoặc sữa đá</p>
+                </button>
+                <button class="taste-tab" data-taste-tab="espresso" role="tab" aria-selected="false">
+                  <div class="taste-tab-title">Gu Pha máy cân bằng</div>
+                  <p class="taste-tab-sub">Hài hòa giữa độ đậm và hương thơm dịu nhẹ</p>
+                </button>
+                <button class="taste-tab" data-taste-tab="pour_over" role="tab" aria-selected="false">
+                  <div class="taste-tab-title">Gu Pha giấy lọc thanh sáng</div>
+                  <p class="taste-tab-sub">Trong trẻo, nổi rõ vị chua thanh và hương hoa quả</p>
+                </button>
+                <button class="taste-tab" data-taste-tab="cold_brew" role="tab" aria-selected="false">
+                  <div class="taste-tab-title">Gu Ủ lạnh êm dịu</div>
+                  <p class="taste-tab-sub">Mượt mát, giảm vị đắng gắt, dễ uống trong ngày</p>
+                </button>
+              </div>
+
+              <div class="taste-panel">
+                <div>
+                  <h3 id="taste-title" class="font-display" style="font-size: 26px; margin: 0"></h3>
+                  <p id="taste-summary" style="margin: 10px 0 0; font-size: 15px; color: var(--muted-light)"></p>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; padding: 18px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); font-size: 14px">
+                    <div>
+                      <div style="font-size: 12px; color: var(--brass-text-light); font-weight: 600">Mức rang gợi ý</div>
+                      <div id="taste-roast" style="margin-top: 4px; font-weight: 500"></div>
+                    </div>
+                    <div>
+                      <div style="font-size: 12px; color: var(--brass-text-light); font-weight: 600">Cỡ xay khuyến nghị</div>
+                      <div id="taste-grind" style="margin-top: 4px; font-weight: 500"></div>
+                    </div>
+                  </div>
+
+                  <div class="flavor-bars">
+                    <div id="bar-acidity" class="flavor-row">
+                      <span>Độ chua</span>
+                      <div class="bar-track-group">
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                      </div>
+                      <span class="bar-score tabular"></span>
+                    </div>
+                    <div id="bar-bitterness" class="flavor-row">
+                      <span>Độ đắng</span>
+                      <div class="bar-track-group">
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                      </div>
+                      <span class="bar-score tabular"></span>
+                    </div>
+                    <div id="bar-body" class="flavor-row">
+                      <span>Độ đậm</span>
+                      <div class="bar-track-group">
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                        <span class="bar-slot"><span class="bar-fill"></span></span>
+                      </div>
+                      <span class="bar-score tabular"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="taste-rec">
+                  <div class="taste-rec-left">
+                    <img id="taste-prod-img" src="../../../frontend/public/images/beans-robusta-bmt.webp" alt="Gợi ý" />
+                    <div>
+                      <div style="font-size: 11.5px; color: var(--forest); font-weight: 600">Gợi ý từ danh mục mẫu</div>
+                      <div id="taste-prod-name" class="font-display" style="font-size: 18px"></div>
+                      <div id="taste-prod-price" class="tabular" style="font-size: 13px; color: var(--muted-light)"></div>
+                    </div>
+                  </div>
+                  <button class="btn btn-forest" data-ripple onclick="window.switchCompView('detail')">Xem chi tiết</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 2: CATALOG DIRECTION -->
+      <section data-view="catalog" hidden>
+        <div class="sub-banner-warm">
+          <div class="container">
+            <div style="font-size: 12.5px; color: var(--forest)">Trang chủ › Cửa hàng cà phê</div>
+            <h1 class="font-display" style="font-size: clamp(32px, 4vw, 46px); font-weight: 500; margin: 12px 0 10px">
+              Cửa hàng cà phê rang mộc
+            </h1>
+            <p style="margin: 0; max-width: 58ch; color: var(--muted-light); font-size: 15px">
+              Định hướng Phương án B cho <code>/products</code>: dải tiêu đề Be ấm liền mạch với
+              không gian duyệt sản phẩm Sứ Ngà thoáng mắt, giữ nguyên toàn bộ 6 nhóm lọc URL query.
+            </p>
+          </div>
+        </div>
+        <div style="padding: 56px 0 84px">
+          <div class="container catalog-layout">
+            <aside style="border-right: 1px solid var(--border-light); padding-right: 28px">
+              <h2 class="font-display" style="font-size: 20px; margin: 0 0 18px">Bộ lọc cửa hàng</h2>
+              <div style="display: grid; gap: 18px; font-size: 13.5px">
+                <div>
+                  <strong>Dạng cà phê</strong>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                    <span class="chip is-active" style="display: inline-flex; align-items: center; min-height: 34px">Nguyên hạt</span>
+                    <span class="chip" style="display: inline-flex; align-items: center; min-height: 34px">Rang xay sẵn</span>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid var(--border-light); padding-top: 16px">
+                  <strong>Phương pháp pha</strong>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                    <span class="chip" style="display: inline-flex; align-items: center; min-height: 34px">Phin</span>
+                    <span class="chip" style="display: inline-flex; align-items: center; min-height: 34px">Pha máy</span>
+                    <span class="chip" style="display: inline-flex; align-items: center; min-height: 34px">Giấy lọc</span>
+                    <span class="chip" style="display: inline-flex; align-items: center; min-height: 34px">Ủ lạnh</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+            <div class="products-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0">
+              <article class="product-card" onclick="window.switchCompView('detail')">
+                <div class="product-media"><img src="../../../frontend/public/images/beans-robusta-bmt.webp" alt="Robusta BMT" /></div>
+                <div class="product-meta">
+                  <span class="product-kicker">Rang xay sẵn · Rang vừa đậm</span>
+                  <h3 class="product-title">Robusta Buôn Ma Thuột</h3>
+                  <p class="product-origin">Buôn Ma Thuột, Đắk Lắk</p>
+                  <div class="product-footer"><span class="product-price">Từ 145.000₫</span><span class="product-weights">250g / 500g / 1kg ›</span></div>
+                </div>
+              </article>
+              <article class="product-card" onclick="window.switchCompView('detail')">
+                <div class="product-media"><img src="../../../frontend/public/images/beans-arabica-caudat.webp" alt="Arabica Cầu Đất" /></div>
+                <div class="product-meta">
+                  <span class="product-kicker">Nguyên hạt · Rang vừa</span>
+                  <h3 class="product-title">Arabica Cầu Đất</h3>
+                  <p class="product-origin">Cầu Đất, Đà Lạt</p>
+                  <div class="product-footer"><span class="product-price">Từ 185.000₫</span><span class="product-weights">250g / 500g ›</span></div>
+                </div>
+              </article>
+              <article class="product-card" onclick="window.switchCompView('detail')">
+                <div class="product-media"><img src="../../../frontend/public/images/beans-blend-ngayxua.webp" alt="Phối trộn" /></div>
+                <div class="product-meta">
+                  <span class="product-kicker">Rang xay sẵn · Rang vừa</span>
+                  <h3 class="product-title">Phối Trộn Ngày Xưa (70/30)</h3>
+                  <p class="product-origin">Đắk Lắk &amp; Sơn La</p>
+                  <div class="product-footer"><span class="product-price">Từ 165.000₫</span><span class="product-weights">250g / 500g / 1kg ›</span></div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PRODUCT DETAIL DIRECTION -->
+      <section data-view="detail" hidden style="padding: 48px 0 84px">
+        <div class="container">
+          <div style="font-size: 13px; color: var(--muted-light); margin-bottom: 28px">
+            Trang chủ › Cửa hàng › <strong style="color: var(--espresso)">Robusta Buôn Ma Thuột</strong>
+          </div>
+          <div class="detail-grid">
+            <div>
+              <div class="product-media" style="aspect-ratio: 4/5">
+                <img src="../../../frontend/public/images/beans-robusta-bmt.webp" alt="Robusta Buôn Ma Thuột" />
+              </div>
+              <p style="font-size: 12px; color: var(--muted-light); margin-top: 10px">
+                Ảnh minh họa hạt Robusta rang vừa đậm · Nguồn Wikimedia Commons (CC BY-SA 4.0)
+              </p>
+            </div>
+            <div>
+              <span style="font-size: 12px; font-weight: 600; color: var(--forest); background: #e6eeea; padding: 4px 10px; border-radius: 2px">
+                Rang xay sẵn · Còn hàng (tồn kho mẫu)
+              </span>
+              <h1 class="font-display" style="font-size: clamp(30px, 4vw, 42px); margin: 14px 0 8px">
+                Robusta Buôn Ma Thuột
+              </h1>
+              <p id="detail-price" class="tabular" style="font-size: 30px; font-weight: 600; margin: 0 0 18px">
+                145.000₫
+              </p>
+              <p style="font-size: 15px; color: var(--muted-light); max-width: 56ch">
+                Thể chất đậm đà, vị đắng dịu và hậu ngọt thanh — phù hợp cho tách cà phê phin sáng
+                quen thuộc.
+              </p>
+              <div style="margin-top: 24px">
+                <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 10px">Chọn khối lượng</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                  <button class="chip is-active" data-ripple data-detail-variant data-price="145.000₫">250g · 145.000₫</button>
+                  <button class="chip" data-ripple data-detail-variant data-price="275.000₫">500g · 275.000₫</button>
+                  <button class="chip" data-ripple data-detail-variant data-price="520.000₫">1kg · 520.000₫</button>
+                </div>
+              </div>
+              <div style="margin-top: 22px">
+                <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 10px">Chọn độ xay</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                  <button class="chip is-active" data-ripple data-detail-grind>Xay vừa — Pha phin</button>
+                  <button class="chip" data-ripple data-detail-grind>Xay mịn — Pha máy / Moka</button>
+                </div>
+              </div>
+              <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px">
+                <button id="detail-add-btn" class="btn btn-forest" data-ripple style="min-width: 220px">
+                  Thêm vào giỏ hàng (Thử hiệu ứng)
+                </button>
+                <button class="btn btn-outline-light" data-ripple onclick="window.switchCompView('home')">
+                  Quay về Trang chủ
+                </button>
+              </div>
+              <p id="detail-feedback" hidden style="margin-top: 14px; padding: 12px 14px; border-radius: 4px; background: #ebf3ed; color: #275d38; font-size: 13.5px">
+                Đã mô phỏng thêm vào giỏ — xem bộ đếm Giỏ hàng trên thanh Header vừa nhảy nhẹ!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: MOODBOARD -->
+      <section data-view="mood" hidden class="band-warm" style="padding: 64px 0 88px">
+        <div class="container">
+          <div class="hero-rule" style="background: var(--brick)"></div>
+          <h1 class="font-display" style="font-size: clamp(30px, 3.6vw, 44px); margin: 0">
+            Moodboard &amp; Bảng màu — Phương án B (Warm Editorial Luxury)
+          </h1>
+          <p style="color: var(--muted-light); max-width: 64ch; margin-top: 12px">
+            Tỷ lệ ~62% nền sáng thanh lịch (Kem cổ điển &amp; Be ấm) được neo nhịp rõ rệt bằng ~38%
+            các chương nền tối cao cấp (Xanh rừng ở Hero &amp; Vùng trồng, Nâu Espresso ở Footer) —
+            vừa giữ chất ấn phẩm hoài niệm Việt, vừa dễ đọc và không đơn điệu.
+          </p>
+          <div class="swatch-grid">
+            <div class="swatch"><div class="swatch-color" style="background: #faf7f2"></div><div class="swatch-info"><strong>Kem cổ điển</strong><br />#FAF7F2 · Gallery/Taste</div></div>
+            <div class="swatch"><div class="swatch-color" style="background: #efeae0"></div><div class="swatch-info"><strong>Be ấm</strong><br />#EFEAE0 · Story/Panels</div></div>
+            <div class="swatch"><div class="swatch-color" style="background: #1f4035"></div><div class="swatch-info"><strong>Xanh rừng</strong><br />#1F4035 · Hero/Origins</div></div>
+            <div class="swatch"><div class="swatch-color" style="background: #231a15"></div><div class="swatch-info"><strong>Nâu Espresso</strong><br />#231A15 · Ink/Footer</div></div>
+            <div class="swatch"><div class="swatch-color" style="background: #c4a477"></div><div class="swatch-info"><strong>Đồng cổ</strong><br />#C4A477 · Rules &amp; Dark Accent</div></div>
+            <div class="swatch"><div class="swatch-color" style="background: #973f32"></div><div class="swatch-info"><strong>Đỏ gạch</strong><br />#973F32 · Dấu mộc ≤2%</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer id="lien-he" class="site-footer">
+        <div class="container">
+          <div class="footer-grid">
+            <div>
+              <div class="brand-name" style="color: var(--cream); font-size: 20px">TIỆM NGÀY XƯA</div>
+              <p class="font-display" style="color: var(--brass); margin: 12px 0 8px; font-size: 16px">
+                &ldquo;Một chút xưa, một chút thơm.&rdquo;
+              </p>
+              <p style="font-size: 13.5px; max-width: 34ch; margin: 0">
+                Dự án portfolio thương mại điện tử cà phê Việt Nam — dữ liệu sản phẩm và đơn hàng
+                thuộc bản mô phỏng học tập.
+              </p>
+            </div>
+            <div>
+              <p class="footer-heading">Điều hướng</p>
+              <ul class="footer-list">
+                <li><a href="#" onclick="window.switchCompView('catalog'); return false;">Cửa hàng cà phê</a></li>
+                <li><a href="#cau-chuyen">Câu chuyện tiệm</a></li>
+                <li><a href="#vung-trong">Vùng nguyên liệu</a></li>
+                <li><a href="#chon-gu">Chọn gu cà phê</a></li>
+              </ul>
+            </div>
+            <div>
+              <p class="footer-heading">Hỗ trợ &amp; Chính sách</p>
+              <ul class="footer-list">
+                <li><a href="#">Chính sách giao hàng (dự thảo)</a></li>
+                <li><a href="#">Chính sách đổi trả (dự thảo)</a></li>
+                <li><a href="#">Tài khoản &amp; Lịch sử đơn demo</a></li>
+                <li><a href="#">Nguồn ảnh &amp; bản quyền</a></li>
+              </ul>
+            </div>
+            <div>
+              <p class="footer-heading">Thông tin liên hệ</p>
+              <ul class="footer-list">
+                <li>Địa chỉ xưởng rang: chưa công bố</li>
+                <li>Số điện thoại: chưa công bố</li>
+                <li>Hộp thư: xem trang Liên hệ</li>
+              </ul>
+            </div>
+          </div>
+          <div class="footer-bottom">
+            <span>© 2026 TIỆM NGÀY XƯA · Tiem Ngay Xua Coffee</span>
+            <span>Bản mẫu thiết kế Giai đoạn 3A — Phương án B</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script src="comp-shared.js"></script>
+  </body>
+</html>

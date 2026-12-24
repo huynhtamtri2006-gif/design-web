@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" role="img" aria-label="Tiệm Ngày Xưa — Cà Phê Rang Mộc">
+  <title>Tiệm Ngày Xưa</title>
+  <!-- Minimal Vietnamese Seal Mark (Light on Dark) -->
+  <g transform="translate(4, 6)">
+    <rect x="1" y="1" width="44" height="50" rx="4" fill="none" stroke="#D9B382" stroke-width="1.75" />
+    <rect x="4.5" y="4.5" width="37" height="43" rx="2" fill="none" stroke="#D9B382" stroke-width="0.75" opacity="0.55" />
+    <!-- Minimalist Phin Drip & Coffee Bean silhouette -->
+    <line x1="14" y1="15" x2="32" y2="15" stroke="#FAF7F2" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M17 15 L19 24 Q23 26.5 27 24 L29 15" fill="none" stroke="#FAF7F2" stroke-width="1.6" stroke-linejoin="round" />
+    <path d="M23 29.5 C23 29.5 18.5 34.8 18.5 38.2 C18.5 40.7 20.5 42.5 23 42.5 C25.5 42.5 27.5 40.7 27.5 38.2 C27.5 34.8 23 29.5 23 29.5 Z" fill="#C96457" />
+    <path d="M23 32.5 C22 35.5 24 38.5 23 41" fill="none" stroke="#231A15" stroke-width="1.1" stroke-linecap="round" />
+  </g>
+  <!-- Editorial Wordmark -->
+  <text x="64" y="34" fill="#FAF7F2" font-family="Lora, Georgia, 'Times New Roman', serif" font-size="23" font-weight="600" letter-spacing="1.8">TIỆM NGÀY XƯA</text>
+  <text x="65" y="51" fill="#D9D0C3" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="10.5" font-weight="500" letter-spacing="2.4">CÀ PHÊ RANG MỘC</text>
+</svg>

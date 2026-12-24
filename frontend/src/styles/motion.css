@@ -1,0 +1,341 @@
+/* ==========================================================================
+   TIỆM NGÀY XƯA — Motion Design System v2.0 (Phase 3B — Dark Cinematic Luxury)
+   Chỉ tác động transform + opacity, mượt tự nhiên, tôn trọng prefers-reduced-motion.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. HEADER NAVIGATION — HOVER GLOW (BRASS ON DARK) + UNDERLINE SWEEP + BOUNCE
+   -------------------------------------------------------------------------- */
+.tnx-nav-link {
+  position: relative;
+  transition:
+    color var(--tnx-duration-hover) var(--tnx-ease-standard),
+    text-shadow var(--tnx-duration-hover) var(--tnx-ease-standard);
+}
+
+.tnx-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 1.5px;
+  background-color: var(--color-highlight-on-dark);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--tnx-duration-hover) var(--tnx-ease-out-expo),
+    background-color var(--tnx-duration-hover) var(--tnx-ease-standard);
+}
+
+.tnx-nav-link:hover {
+  color: var(--color-highlight-on-dark);
+  text-shadow: var(--tnx-glow-brass);
+}
+
+.tnx-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.tnx-nav-link[aria-current]::after {
+  background-color: var(--color-highlight-on-dark);
+  transform: scaleX(1);
+}
+
+.tnx-nav-link[aria-current] {
+  color: var(--color-highlight-on-dark);
+}
+
+.tnx-nav-link[aria-current]:hover {
+  color: var(--color-highlight-on-dark);
+  text-shadow: var(--tnx-glow-brass);
+}
+
+.tnx-nav-label {
+  display: inline-block;
+  transform-origin: center;
+}
+
+@keyframes tnx-nav-bounce {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  32% {
+    transform: translateY(2px) scale(0.95);
+  }
+  68% {
+    transform: translateY(-1.5px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tnx-nav-bounce {
+  animation: tnx-nav-bounce var(--tnx-duration-bounce) var(--tnx-ease-standard);
+}
+
+/* --------------------------------------------------------------------------
+   2. CTA & FILTER BUTTON — RIPPLE EFFECT
+   -------------------------------------------------------------------------- */
+@keyframes tnx-ripple-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.tnx-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: tnx-ripple-expand var(--tnx-duration-ripple) var(--tnx-ease-out-expo) forwards;
+}
+
+/* --------------------------------------------------------------------------
+   3. HERO ENTRANCE & CINEMATIC IMAGE ZOOM (1 lần khi mở trang, không cản LCP)
+   -------------------------------------------------------------------------- */
+@keyframes tnx-hero-text-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tnx-hero-cinematic-zoom {
+  0% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.tnx-hero-enter {
+  animation: tnx-hero-text-enter 600ms var(--tnx-ease-out-expo) backwards;
+}
+
+.tnx-hero-cinematic-img {
+  animation: tnx-hero-cinematic-zoom 1100ms var(--tnx-ease-out-expo) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   4. SCROLL REVEAL & IMAGE REVEAL (An toàn: mặc định hiển thị nếu thiếu JS)
+   -------------------------------------------------------------------------- */
+.tnx-reveal {
+  transition:
+    opacity var(--tnx-duration-reveal) var(--tnx-ease-out-expo),
+    transform var(--tnx-duration-reveal) var(--tnx-ease-out-expo);
+}
+
+.tnx-reveal[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.tnx-reveal[data-reveal='visible'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tnx-reveal[data-reveal='hidden'] .tnx-image-reveal {
+  opacity: 0.88;
+  transform: scale(1.045);
+}
+
+.tnx-reveal[data-reveal='visible'] .tnx-image-reveal {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 720ms var(--tnx-ease-out-expo),
+    transform 860ms var(--tnx-ease-out-expo);
+}
+
+/* --------------------------------------------------------------------------
+   5. DRAWER, ORIGIN/TASTE CROSSFADE & ROUTE TRANSITIONS
+   -------------------------------------------------------------------------- */
+@keyframes tnx-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tnx-soft-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tnx-panel-swap {
+  0% {
+    opacity: 0.28;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tnx-route-fade {
+  0% {
+    opacity: 0.01;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.tnx-panel-enter {
+  animation: tnx-panel-enter var(--tnx-duration-normal) var(--tnx-ease-out-expo) backwards;
+}
+
+.tnx-soft-fade {
+  animation: tnx-soft-fade var(--tnx-duration-normal) var(--tnx-ease-out-expo) backwards;
+}
+
+.tnx-panel-swap {
+  animation: tnx-panel-swap 280ms var(--tnx-ease-out-expo) backwards;
+}
+
+/* Chuyển trang chỉ dùng opacity để không cản trở position: fixed */
+.tnx-route-fade {
+  animation: tnx-route-fade 200ms var(--tnx-ease-out-expo) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   5B. CART MICRO-INTERACTIONS (Cập nhật bộ đếm giỏ hàng)
+   -------------------------------------------------------------------------- */
+@keyframes tnx-cart-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tnx-cart-badge-pop {
+  display: inline-block;
+  animation: tnx-cart-badge-pop 260ms var(--tnx-ease-out-expo);
+}
+
+/* --------------------------------------------------------------------------
+   5C. ORDER CONFIRMATION — SUCCESS CHECKMARK
+   -------------------------------------------------------------------------- */
+@keyframes tnx-checkmark-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tnx-checkmark-draw {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tnx-checkmark-circle {
+  animation: tnx-checkmark-pop 340ms var(--tnx-ease-out-expo) backwards;
+}
+
+.tnx-checkmark-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: tnx-checkmark-draw 380ms var(--tnx-ease-out-expo) 120ms backwards;
+}
+
+/* --------------------------------------------------------------------------
+   6. EDITORIAL TEXT LINK UNDERLINE SWEEP
+   -------------------------------------------------------------------------- */
+.tnx-inline-link {
+  position: relative;
+  transition: color var(--tnx-duration-hover) var(--tnx-ease-standard);
+}
+
+.tnx-inline-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0.35);
+  transform-origin: left center;
+  opacity: 0.65;
+  transition:
+    transform var(--tnx-duration-hover) var(--tnx-ease-out-expo),
+    opacity var(--tnx-duration-hover) var(--tnx-ease-standard);
+}
+
+.tnx-inline-link:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   7. REDUCED MOTION — Tắt dịch chuyển/phóng to, giữ phản hồi màu & gạch chân
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .tnx-nav-bounce,
+  .tnx-hero-enter,
+  .tnx-hero-cinematic-img,
+  .tnx-panel-enter,
+  .tnx-soft-fade,
+  .tnx-panel-swap,
+  .tnx-route-fade,
+  .tnx-cart-badge-pop,
+  .tnx-checkmark-circle,
+  .tnx-checkmark-path,
+  .tnx-ripple-wave,
+  .animate-pulse {
+    animation: none !important;
+  }
+
+  .tnx-reveal,
+  .tnx-reveal[data-reveal='hidden'],
+  .tnx-reveal[data-reveal='visible'],
+  .tnx-reveal[data-reveal='hidden'] .tnx-image-reveal,
+  .tnx-reveal[data-reveal='visible'] .tnx-image-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tnx-nav-link::after,
+  .tnx-inline-link::after {
+    transition: none !important;
+  }
+}

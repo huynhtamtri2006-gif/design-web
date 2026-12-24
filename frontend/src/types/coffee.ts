@@ -1,0 +1,116 @@
+/**
+ * Kiểu dữ liệu cốt lõi cho TIỆM NGÀY XƯA.
+ * Cấu trúc được thiết kế khớp trước với bảng Database PostgreSQL ở Giai đoạn 4
+ * (tách rõ Product và ProductVariant) để Giai đoạn 5 nối API không phải viết lại UI.
+ */
+
+export type RoastLevel = 'light' | 'medium' | 'dark';
+
+export type CoffeeFormat = 'whole_bean' | 'ground';
+
+export type BrewMethodId = 'phin' | 'espresso' | 'pour_over' | 'cold_brew';
+
+export type OriginRegionId = 'cau-dat' | 'buon-ma-thuot' | 'son-la' | 'khe-sanh';
+
+export type BeanTypeFilter = 'robusta' | 'arabica' | 'blend';
+
+export type CatalogSortOption = 'default' | 'price_asc' | 'price_desc';
+
+export type StockFilter = 'all' | 'in_stock';
+
+export type GrindOptionId = 'whole_bean' | BrewMethodId;
+
+export interface GrindOption {
+  id: GrindOptionId;
+  label: string;
+  hint: string;
+}
+
+export interface CatalogFilters {
+  query: string;
+  origin: OriginRegionId | 'all';
+  beanType: BeanTypeFilter | 'all';
+  format: CoffeeFormat | 'all';
+  roast: RoastLevel | 'all';
+  brew: BrewMethodId | 'all';
+  stock: StockFilter;
+  sort: CatalogSortOption;
+}
+
+export type CategorySlug =
+  | 'ca-phe-hat'
+  | 'rang-xay-pha-phin'
+  | 'rang-xay-pha-may'
+  | 'rang-xay-pour-over';
+
+export interface CoffeeCategory {
+  id: number;
+  slug: CategorySlug;
+  name: string;
+  formatLabel: string;
+  shortDescription: string;
+  recommendedFor: string;
+}
+
+export interface ProductVariant {
+  id: number;
+  sku: string;
+  weightGrams: 250 | 500 | 1000;
+  price: number; // VND
+  stockQuantity: number;
+}
+
+export interface CoffeeProduct {
+  id: number;
+  slug: string;
+  name: string;
+  categorySlug: CategorySlug;
+  format: CoffeeFormat;
+  origin: string;
+  beanType: string;
+  processMethod: string;
+  roastLevel: RoastLevel;
+  roastLabel: string;
+  acidityScore: 1 | 2 | 3 | 4 | 5;
+  bitternessScore: 1 | 2 | 3 | 4 | 5;
+  bodyScore: 1 | 2 | 3 | 4 | 5;
+  flavorNotes: string[];
+  recommendedBrews: BrewMethodId[];
+  shortDescription: string;
+  imageUrl: string;
+  imageAlt: string;
+  imageCaption: string;
+  imageWidth: number;
+  imageHeight: number;
+  isFeatured: boolean;
+  badgeText?: string;
+  variants: ProductVariant[];
+}
+
+export interface CoffeeOriginRegion {
+  id: OriginRegionId;
+  regionName: string;
+  province: string;
+  signatureBeans: string;
+  tastingCharacter: string;
+  storyNote: string;
+  imageUrl: string;
+  imageAlt: string;
+  imageCaption: string;
+  imageWidth: number;
+  imageHeight: number;
+}
+
+export interface TasteGuideProfile {
+  id: BrewMethodId;
+  title: string;
+  subtitle: string;
+  vesselNote: string;
+  grindRecommendation: string;
+  roastRecommendation: string;
+  flavorSummary: string;
+  acidity: 1 | 2 | 3 | 4 | 5;
+  bitterness: 1 | 2 | 3 | 4 | 5;
+  body: 1 | 2 | 3 | 4 | 5;
+  recommendedProductSlug: string;
+}

@@ -1,0 +1,203 @@
+/* ==========================================================================
+   TIỆM NGÀY XƯA — Design Tokens v2.0 (Phase 3B — Dark Cinematic Luxury)
+   Architecture: Primitive -> Semantic -> Component
+   Style: Luxury Coffee Editorial x Vietnamese Nostalgia
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     LAYER 1: PRIMITIVE TOKENS (Raw values — rarely changed directly)
+     ------------------------------------------------------------------------ */
+  --tnx-ivory-paper: #FAF7F2;
+  --tnx-linen-surface: #EFEAE0;
+  --tnx-parchment-tint: #E6DFD3;
+  --tnx-warm-border: #DFD7CA;
+  --tnx-warm-border-strong: #BFAF9C;
+  --tnx-control-border: #8A7D70;
+  --tnx-lacquer-ink: #231A15;
+  --tnx-espresso-deep: #18110E;
+  --tnx-espresso-drawer: #1B1310;
+  --tnx-muted-wood: #5B4B42;
+  --tnx-dark-muted: #CFC6BB;
+  --tnx-dark-subtle: #B3A89C;
+  --tnx-dark-border: rgb(196 164 119 / 0.22);
+  --tnx-dark-border-strong: rgb(196 164 119 / 0.36);
+
+  --tnx-shutter-green: #1F4035;
+  --tnx-shutter-green-bright: #2B594A;
+  --tnx-shutter-green-dark: #163027;
+  --tnx-shutter-green-soft: #E6EEEA;
+
+  --tnx-lacquer-red: #973F32;
+  --tnx-lacquer-red-dark: #7A3025;
+  --tnx-lacquer-red-soft: #F5E6E3;
+  --tnx-lacquer-red-light: #D4786B;
+
+  --tnx-burnished-brass: #7A5628;
+  --tnx-burnished-brass-soft: #F4EDE2;
+  --tnx-antique-brass: #C4A477;
+  --tnx-brass-shimmer: #E6CFA7;
+  --tnx-brass-light: #C4A477;
+
+  --tnx-forest-ok: #275D38;
+  --tnx-forest-ok-soft: #EBF3ED;
+  --tnx-amber-roast: #8F5408;
+  --tnx-amber-roast-soft: #FBF3E4;
+  --tnx-crimson-err: #9E2A2B;
+  --tnx-crimson-err-soft: #FBECEB;
+  --tnx-indigo-slate: #2B4C6F;
+  --tnx-indigo-slate-soft: #EDF2F7;
+  --tnx-white-pure: #FFFFFF;
+
+  /* Typography Primitives */
+  --tnx-font-display: 'Lora', Georgia, 'Times New Roman', serif;
+  --tnx-font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  --tnx-text-xs: 0.75rem;     /* 12px */
+  --tnx-text-sm: 0.875rem;    /* 14px */
+  --tnx-text-base: 1rem;      /* 16px */
+  --tnx-text-lg: 1.125rem;    /* 18px */
+  --tnx-text-xl: 1.25rem;     /* 20px */
+  --tnx-text-2xl: 1.625rem;   /* 26px */
+  --tnx-text-3xl: 2rem;       /* 32px */
+  --tnx-text-4xl: 2.75rem;    /* 44px */
+
+  /* Spacing Scale (4px base grid) */
+  --tnx-space-1: 0.25rem;     /* 4px */
+  --tnx-space-2: 0.5rem;      /* 8px */
+  --tnx-space-3: 0.75rem;     /* 12px */
+  --tnx-space-4: 1rem;        /* 16px */
+  --tnx-space-5: 1.25rem;     /* 20px */
+  --tnx-space-6: 1.5rem;      /* 24px */
+  --tnx-space-8: 2rem;        /* 32px */
+  --tnx-space-10: 2.5rem;     /* 40px */
+  --tnx-space-12: 3rem;       /* 48px */
+  --tnx-space-16: 4rem;       /* 64px */
+  --tnx-space-20: 5rem;       /* 80px */
+  --tnx-space-24: 6rem;       /* 96px */
+
+  /* Border Radius (Crisp artisanal packaging feel) */
+  --tnx-radius-none: 0px;
+  --tnx-radius-xs: 2px;
+  --tnx-radius-sm: 4px;
+  --tnx-radius-md: 6px;
+  --tnx-radius-lg: 8px;
+  --tnx-radius-full: 9999px;
+
+  /* Elevation & Motion Tokens */
+  --tnx-shadow-none: none;
+  --tnx-shadow-subtle: 0 1px 2px rgb(35 26 21 / 0.06);
+  --tnx-shadow-elevated: 0 8px 24px rgb(35 26 21 / 0.08);
+  --tnx-shadow-header-scroll: 0 2px 12px rgb(0 0 0 / 0.14);
+
+  --tnx-duration-press: 130ms;
+  --tnx-duration-fast: 150ms;
+  --tnx-duration-hover: 210ms;
+  --tnx-duration-normal: 220ms;
+  --tnx-duration-bounce: 300ms;
+  --tnx-duration-slow: 340ms;
+  --tnx-duration-ripple: 520ms;
+  --tnx-duration-reveal: 540ms;
+
+  --tnx-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tnx-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --tnx-ease-bounce-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --tnx-glow-primary: 0 0 12px rgb(43 89 74 / 0.22);
+  --tnx-glow-brass: 0 0 14px rgb(196 164 119 / 0.36);
+  --tnx-ripple-on-primary: rgb(250 247 242 / 0.28);
+  --tnx-ripple-on-light: rgb(31 64 53 / 0.16);
+  --tnx-ripple-on-dark: rgb(196 164 119 / 0.32);
+  --tnx-ripple-on-ivory: rgb(35 26 21 / 0.16);
+
+  /* ------------------------------------------------------------------------
+     LAYER 2: SEMANTIC TOKENS (Meaning & role across the product)
+     ------------------------------------------------------------------------ */
+  --color-bg: var(--tnx-ivory-paper);
+  --color-surface: var(--tnx-linen-surface);
+  --color-surface-hover: var(--tnx-parchment-tint);
+  --color-surface-elevated: var(--tnx-white-pure);
+  --color-surface-dark: var(--tnx-lacquer-ink);
+  --color-surface-dark-deep: var(--tnx-espresso-deep);
+  --color-surface-dark-drawer: var(--tnx-espresso-drawer);
+
+  --color-text: var(--tnx-lacquer-ink);
+  --color-text-muted: var(--tnx-muted-wood);
+  --color-text-on-dark: var(--tnx-ivory-paper);
+  --color-text-on-dark-muted: var(--tnx-dark-muted);
+  --color-text-on-dark-subtle: var(--tnx-dark-subtle);
+  --color-text-on-primary-muted: var(--tnx-shutter-green-soft);
+
+  --color-border: var(--tnx-warm-border);
+  --color-border-strong: var(--tnx-warm-border-strong);
+  --color-control-border: var(--tnx-control-border);
+  --color-border-dark: var(--tnx-dark-border);
+  --color-border-dark-strong: var(--tnx-dark-border-strong);
+
+  --color-primary: var(--tnx-shutter-green);
+  --color-primary-bright: var(--tnx-shutter-green-bright);
+  --color-primary-hover: var(--tnx-shutter-green-dark);
+  --color-primary-soft: var(--tnx-shutter-green-soft);
+  --color-primary-fg: var(--tnx-ivory-paper);
+
+  --color-accent: var(--tnx-lacquer-red);
+  --color-accent-hover: var(--tnx-lacquer-red-dark);
+  --color-accent-soft: var(--tnx-lacquer-red-soft);
+  --color-accent-on-dark: var(--tnx-lacquer-red-light);
+
+  --color-highlight: var(--tnx-burnished-brass);
+  --color-highlight-soft: var(--tnx-burnished-brass-soft);
+  --color-highlight-on-dark: var(--tnx-antique-brass);
+
+  --color-success: var(--tnx-forest-ok);
+  --color-success-soft: var(--tnx-forest-ok-soft);
+  --color-warning: var(--tnx-amber-roast);
+  --color-warning-soft: var(--tnx-amber-roast-soft);
+  --color-error: var(--tnx-crimson-err);
+  --color-error-soft: var(--tnx-crimson-err-soft);
+  --color-info: var(--tnx-indigo-slate);
+  --color-info-soft: var(--tnx-indigo-slate-soft);
+
+  --color-focus-ring: var(--tnx-shutter-green);
+
+  /* Layout Semantic Tokens */
+  --layout-container-max: 1280px;
+  --layout-prose-max: 68ch;
+  --layout-header-height: 76px;
+  --layout-section-y: var(--tnx-space-24);
+
+  /* ------------------------------------------------------------------------
+     LAYER 3: COMPONENT TOKENS (UI component contracts)
+     ------------------------------------------------------------------------ */
+  --btn-radius: var(--tnx-radius-sm);
+  --btn-height-sm: 36px;
+  --btn-height-md: 44px;
+  --btn-height-lg: 48px;
+  --btn-primary-bg: var(--color-primary);
+  --btn-primary-hover-bg: var(--color-primary-hover);
+  --btn-primary-fg: var(--color-primary-fg);
+  --btn-outline-border: var(--color-control-border);
+
+  --input-bg: var(--color-surface-elevated);
+  --input-border: var(--color-control-border);
+  --input-focus-border: var(--color-primary);
+  --input-error-border: var(--color-error);
+  --input-radius: var(--tnx-radius-sm);
+  --input-height: 44px;
+
+  --card-bg: var(--color-bg);
+  --card-surface-bg: var(--color-surface);
+  --card-border: var(--color-border);
+  --card-radius: var(--tnx-radius-sm);
+  --card-padding: var(--tnx-space-5);
+
+  --badge-radius: var(--tnx-radius-xs);
+  --badge-font-size: var(--tnx-text-xs);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --layout-section-y: var(--tnx-space-12);
+    --layout-header-height: 64px;
+  }
+}

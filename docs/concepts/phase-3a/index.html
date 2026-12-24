@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giai đoạn 3A — Bản thiết kế Chính thức Phương án A | TIỆM NGÀY XƯA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --cream: #faf7f2;
+        --warm: #efeae0;
+        --forest: #1f4035;
+        --espresso: #231a15;
+        --espresso-deep: #18110e;
+        --brick: #973f32;
+        --brass: #c4a477;
+        --muted: #cfc6bb;
+        --border-dark: rgba(196, 164, 119, 0.28);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        background: var(--espresso-deep);
+        color: var(--cream);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      .font-display { font-family: 'Lora', Georgia, serif; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 24px 80px; }
+
+      .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        border-bottom: 1px solid var(--border-dark);
+        padding-bottom: 24px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(31, 64, 53, 0.6);
+        border: 1px solid rgba(196, 164, 119, 0.42);
+        color: var(--cream);
+      }
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--brass);
+      }
+
+      .hero-card {
+        margin-top: 32px;
+        background: var(--espresso);
+        border: 1px solid var(--border-dark);
+        border-radius: 8px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+      }
+      .hero-media {
+        position: relative;
+        min-height: 360px;
+        overflow: hidden;
+        background: #120c0a;
+      }
+      .hero-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 67% center;
+        display: block;
+      }
+      .hero-media::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(24, 17, 14, 0.88) 0%,
+          rgba(24, 17, 14, 0.48) 48%,
+          rgba(24, 17, 14, 0.1) 100%
+        );
+      }
+      .hero-media-caption {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .hero-body {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .rhythm {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
+      .rhythm span {
+        height: 26px;
+        border-radius: 3px;
+        font-size: 10.5px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(196, 164, 119, 0.22);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: auto;
+        padding-top: 8px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 22px;
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 14px;
+        text-decoration: none;
+        transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+      }
+      .btn:hover { transform: translateY(-1px); }
+      .btn-primary {
+        background: var(--cream);
+        color: var(--espresso);
+      }
+      .btn-primary:hover { background: var(--warm); }
+      .btn-outline {
+        border: 1px solid rgba(196, 164, 119, 0.55);
+        color: var(--cream);
+        background: rgba(24, 17, 14, 0.4);
+      }
+      .btn-outline:hover {
+        border-color: var(--brass);
+        background: rgba(196, 164, 119, 0.12);
+      }
+
+      .checklist-grid {
+        margin-top: 28px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .info-box {
+        background: rgba(35, 26, 21, 0.72);
+        border: 1px solid rgba(196, 164, 119, 0.2);
+        border-radius: 6px;
+        padding: 20px;
+      }
+      .info-box h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+        color: var(--brass);
+        font-weight: 600;
+      }
+      .info-box ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+      .info-box li + li { margin-top: 5px; }
+
+      .archive-note {
+        margin-top: 28px;
+        padding: 16px 20px;
+        border-radius: 6px;
+        border: 1px dashed rgba(196, 164, 119, 0.28);
+        background: rgba(250, 247, 242, 0.03);
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .archive-note a {
+        color: var(--brass);
+        text-underline-offset: 4px;
+      }
+
+      @media (max-width: 900px) {
+        .hero-card { grid-template-columns: 1fr; }
+        .hero-media { min-height: 260px; }
+        .checklist-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top-bar">
+        <div>
+          <span class="pill">
+            <span class="pill-dot" aria-hidden="true"></span>
+            GIAI ĐOẠN 3A · PHƯƠNG ÁN CHÍNH THỨC ĐÃ CHỌN (COMP-FIRST)
+          </span>
+          <h1 class="font-display" style="font-size: clamp(28px, 4vw, 44px); margin: 14px 0 6px; line-height: 1.15">
+            TIỆM NGÀY XƯA — Phương án A: Dark Cinematic Luxury
+          </h1>
+          <p style="margin: 0; max-width: 68ch; color: var(--muted); font-size: 14.5px">
+            Bản mẫu trực quan hoàn thiện cho cả <strong>Desktop (1440px)</strong> và
+            <strong>Mobile (375px)</strong>, độc lập hoàn toàn với mã nguồn <code>frontend/</code>
+            đang chạy. Vui lòng duyệt bản mẫu trước khi xác nhận chuyển sang <strong>Giai đoạn 3B</strong>.
+          </p>
+        </div>
+      </header>
+
+      <section class="hero-card" aria-label="Bản mẫu chính thức Phương án A">
+        <div class="hero-media">
+          <img
+            src="../../../frontend/public/images/hero-phin.webp"
+            alt="Phin cà phê Việt trong ánh sáng điện ảnh Phương án A"
+          />
+          <div class="hero-media-caption">
+            <div style="width: 36px; height: 1.5px; background: var(--brass); margin-bottom: 10px"></div>
+            <div class="font-display" style="font-size: 30px; line-height: 1.15; color: var(--cream)">
+              Một chút xưa,<br /><em style="color: var(--brass)">một chút thơm.</em>
+            </div>
+            <div style="margin-top: 8px; font-size: 12.5px; color: var(--brass)">
+              Luxury Coffee Editorial × Vietnamese Nostalgia × Modern Interactive Experience
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-body">
+          <div>
+            <div style="font-size: 12px; color: var(--brass); font-weight: 600; margin-bottom: 6px">
+              NHỊP SÁNG / TỐI 6 CHƯƠNG TRANG CHỦ
+            </div>
+            <div class="rhythm" aria-label="Nhịp màu 6 chương từ Hero đến Footer">
+              <span style="background: #18110e; color: #c4a477">Hero</span>
+              <span style="background: #faf7f2; color: #231a15">SP</span>
+              <span style="background: #1f4035; color: #faf7f2">Story</span>
+              <span style="background: #efeae0; color: #231a15">Vùng</span>
+              <span style="background: #231a15; color: #c4a477">Gu</span>
+              <span style="background: #18110e; color: #cfc6bb">Footer</span>
+            </div>
+          </div>
+
+          <p style="margin: 0; font-size: 14px; color: var(--muted)">
+            Mở đầu bằng <strong>Espresso Chiaroscuro Hero</strong> căn trái thẳng hàng container với
+            ánh sáng vàng ấm lên phin cà phê bên phải và điểm nhấn nghiêng <em>một chút thơm.</em>
+            sắc Đồng cổ, tiếp nối bằng phòng trưng bày 4 ảnh hạt thật đồng bộ góc cắt/tông màu,
+            chương <strong>Xanh rừng</strong> biên tập, <strong>Bản đồ 4 Vùng trồng</strong> dùng
+            ảnh cảnh quan thật từ Wikimedia Commons và <strong>Quầy Chọn gu</strong> tối giản có
+            biểu tượng dụng cụ pha.
+          </p>
+
+          <p style="margin: 0; font-size: 13.5px; color: var(--muted)">
+            Toàn bộ các trang con (<code>/products</code>, <code>/products/:slug</code>,
+            <code>/cart</code>, <code>/checkout</code>, <code>/account</code>, <code>/contact</code>,
+            <code>/policies/*</code>) giữ Header tối đồng nhất kèm dải tiêu đề Espresso mỏng, bên
+            dưới mở ra mặt giấy sáng <code>#FAF7F2</code> để đọc và điền biểu mẫu dễ chịu, đạt chuẩn
+            tương phản WCAG 2.1.
+          </p>
+
+          <div class="actions">
+            <a class="btn btn-primary" href="option-a-dark-cinematic.html">
+              Mở bản mẫu hoàn chỉnh (Desktop &amp; Mobile 375px)
+            </a>
+            <a class="btn btn-outline" href="../phase-3a-option-a-design-spec.md">
+              Xem đặc tả đo đạc Phương án A
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="checklist-grid" aria-label="Các nội dung có trong bản mẫu Phương án A">
+        <div class="info-box">
+          <h3>5 Chế độ xem tương tác</h3>
+          <ul>
+            <li>Trang chủ hoàn chỉnh 6 chương (Desktop &amp; Mobile 375px).</li>
+            <li>Trang Cửa hàng <code>/products</code> kèm lọc thật &amp; sắp xếp giá.</li>
+            <li>Trang Chi tiết SP <code>/products/:slug</code> chọn 250g/500g/1kg &amp; độ xay.</li>
+            <li>Định hướng Giỏ hàng &amp; Checkout COD mô phỏng.</li>
+            <li>Moodboard, bảng kiểm chứng WCAG &amp; Motion Lab.</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <h3>Chuyển động &amp; Tương tác</h3>
+          <ul>
+            <li>Bảo toàn 9 hiệu ứng đã duyệt (Hover Glow, Click Bounce, Ripple, Cart Pop, Success Checkmark...).</li>
+            <li>Bổ sung có chọn lọc: Scroll Progress 2px, Header Morph, Parallax nhẹ, Image/Text Reveal, Page Transition.</li>
+            <li>Tích hợp nút <strong>Giả lập Reduced Motion</strong> để kiểm tra trực tiếp.</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <h3>Ràng buộc đã bảo toàn</h3>
+          <ul>
+            <li><strong>0 tệp</strong> trong <code>frontend/</code> bị chỉnh sửa.</li>
+            <li>Giữ nguyên 4 ảnh hạt thật Wikimedia, không tạo ảnh AI thay thế.</li>
+            <li>Không bịa lịch sử, đánh giá khách hàng, phí ship hay thanh toán thật.</li>
+            <li>Hỗ trợ ngăn kéo Tìm kiếm, Mobile Menu (<code>Escape</code>) &amp; phím mũi tên Tabs.</li>
+          </ul>
+        </div>
+      </section>
+
+      <aside class="archive-note" aria-label="Ghi chú lưu trữ Phương án B">
+        <span>
+          <strong>Lưu trữ lịch sử Giai đoạn 3A:</strong> Phương án B (<em>Warm Editorial Luxury</em>)
+          đã dừng phát triển theo xác nhận lựa chọn Phương án A của chủ dự án và chỉ giữ lại ở dạng
+          tư liệu tham chiếu ban đầu.
+        </span>
+        <a href="option-b-warm-editorial.html">Tư liệu lưu trữ Phương án B (không phát triển thêm)</a>
+      </aside>
+    </main>
+  </body>
+</html>

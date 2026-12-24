@@ -1,0 +1,279 @@
+# Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
+
+> **Cập nhật lần cuối:** 24/12/2026  
+> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3C — Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign** đồng bộ phong cách Dark Cinematic Luxury (banner Espresso Đậm + nền Kem sáng, ngăn kéo lọc mobile slide-over, hiệu ứng chuyển danh sách nhẹ khi lọc, hồ sơ hương vị thanh màu Đồng cổ trên thẻ Espresso, bảo toàn 100% Trang chủ 3B và toàn bộ logic 2.2). Build `tsc -b && vite build` PASS và kiểm thử hồi quy PASS.  
+> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra thực tế `/products` và `/products/:slug`** (cũng như xác nhận nếu muốn khởi tạo Git) trước khi triển khai **Giai đoạn 3D**.
+
+---
+
+## 1. Tổng quan Lộ trình 7 Giai đoạn
+
+| Giai đoạn | Nội dung | Trạng thái |
+| :--- | :--- | :--- |
+| **Giai đoạn 1** | Nhận diện thương hiệu & Design System (`brand-guidelines.md`, `DESIGN_SYSTEM.md`, `assets/design-tokens.*`, `assets/brand/*`, `AGENTS.md`, `PRODUCT.md`) | **Hoàn thành** |
+| **Giai đoạn 2.1** | Khởi tạo Frontend & Xây dựng Trang chủ (Mock Data chuẩn TypeScript) + 7 bước tinh chỉnh + Đánh giá lại `/impeccable critique` + Foundation Lock (`N1–N7`) | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 2.2A** | Trang Cửa hàng (`/products`) với bộ lọc tách biệt & đồng bộ URL query + Trang Chi tiết sản phẩm (`/products/:slug`) kèm biến thể/độ xay/số lượng/404 | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 2.2B** | Hệ thống Giỏ hàng thực tế trên Frontend (`CartContext`, `cartService`, `localStorage`, đồng bộ giá/tồn kho từ `productService`, trang `/cart` & bộ đếm Header) | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 2.2C** | Hệ thống Đặt hàng mô phỏng (`/checkout` COD mô phỏng, validation + focus lỗi, `orderService` không lưu PII, trang `/order-confirmation/:orderCode`) | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 2.2D** | Tài khoản khách hàng (`/account` lịch sử đơn mô phỏng đọc `tnx_demo_orders_v1`) và giao diện chuẩn bị `/login`, `/register` (khóa gửi, không fake auth) | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 2.2E** | Các trang thông tin thương hiệu & hỗ trợ (`/about`, `/contact`, `/policies/shipping`, `/policies/returns`) | **Hoàn thành (mã nguồn & build)** |
+| **Giai đoạn 3A** | Luxury Coffee Editorial Redesign Concept (Comp-first): Khóa **Phương án A — Dark Cinematic Luxury**, hoàn thiện bản mẫu Desktop `1440px` & Mobile `375px` + Final Visual Refinement | **Hoàn thành** |
+| **Giai đoạn 3B** | Triển khai Phương án A lên Trang chủ, thành phần dùng chung (`SiteHeader`, `SiteFooter`, `SiteLayout`, `Button`, `ProductCard`, `FlavorProfileBar`), Design Tokens v2.0 & 8 ảnh WebP | **Hoàn thành** |
+| **Giai đoạn 3C** | Đồng bộ Dark Cinematic Luxury cho trang Cửa hàng (`/products`), trang Chi tiết sản phẩm (`/products/:slug`) và `Breadcrumb` nền tối | **Hoàn thành (mã nguồn, build & hồi quy) — Chờ duyệt sang 3D** |
+| **Giai đoạn 3D–3E** | Đồng bộ các trang còn lại (Giỏ hàng, Checkout, Tài khoản, Giới thiệu/Liên hệ/Chính sách), tối ưu bundle `React.lazy` & kiểm thử tổng thể | Chưa bắt đầu |
+| **Giai đoạn 4** | Backend (Python FastAPI) & Thiết lập PostgreSQL | Chưa bắt đầu |
+| **Giai đoạn 5** | Kết nối Frontend với Backend API (thay Mock Data bằng API thật) | Chưa bắt đầu |
+| **Giai đoạn 6** | Admin Dashboard (`/admin`) | Chưa bắt đầu |
+| **Giai đoạn 7** | Kiểm thử toàn diện & Triển khai (Deploy) | Chưa bắt đầu |
+
+---
+
+## 2. Nhật ký Hoàn thành Các Bước Tinh chỉnh Trang chủ (Giai đoạn 2.1)
+
+### Bước 1 — `/impeccable typeset` *(Đã hoàn thành mã nguồn)*
+* Xử lý `F0`, `F4`, `F21`, `F22`: sửa lỗi Tailwind v4 biên dịch `font-[var(--tnx-font-*)]` sang `font-display` / `font-sans`; tạo `<BrandLogo />`; nâng Đồng Hun lên `#7A5628`; xóa 21 biến tự tham chiếu vòng bằng `@theme inline` và gỡ mã hex hardcode.
+
+### Bước 2 — `/impeccable harden` *(Đã hoàn thành mã nguồn)*
+* Xử lý `F1`, `F2`, `F12`, `F24`, `F25`: `ScrollManager` (`ScrollToHash`/`ScrollToTop`), `scroll-mt`, nút `Xóa tìm kiếm` + chấm chỉ báo, `Loading`/`Error`/`Empty` không độ trễ giả, `<CoffeeImage />` fallback.
+
+### Bước 3 — `/impeccable audit` *(Đã hoàn thành mã nguồn)*
+* Xử lý `F3`, `F6`, `F7`, `F8`, `F9`, `F23`, `F27` (A11y): Header `<Link>` + `aria-current`, `Escape` + mutex ngăn kéo + `aria-live`, WAI-ARIA Tabs + phím mũi tên, vùng chạm mobile `≥ 44px`, Skip-to-content, khôi phục `:focus-visible`, `--color-control-border` (`#8A7D70`), stretched link thẻ sản phẩm & chuẩn hóa heading Footer.
+
+### Bước 4 — `/impeccable layout` *(Đã hoàn thành mã nguồn)*
+* Xử lý `F10`, `F11`, `F13`, `F14`, `F15`, `F17`: mở rộng khung biên tập `1280px`, nâng cỡ logo Header, Hero mobile image-first, đưa Sản phẩm nổi bật lên ngay sau Hero với 1 bộ lọc duy nhất (xóa `CategorySection.tsx`), hiển thị nhất quán 4 sản phẩm kèm nhãn `Nguyên hạt`/`Rang xay sẵn` và `Hợp pha`, gỡ hộp KPI xanh ở Vùng trồng sang bố cục kể chuyện 4 vùng riêng biệt.
+
+### Bước 5 — `/impeccable clarify` *(Đã hoàn thành mã nguồn)*
+* Xác thực dữ liệu vùng trồng theo nguồn tin cậy (Cục Sở hữu trí tuệ GI `00004` Buôn Ma Thuột & GI `00058` Sơn La, Cầu Đất, Khe Sanh), đổi tên `Robusta Buôn Ma Thuột`, xóa nhãn `Mẻ rang mới`, tối ưu copy (`F16`, `F18`, `F19`, `F20`) và thay thế toàn bộ ảnh sản phẩm bằng ảnh chụp thật từ Wikimedia Commons.
+
+### Bước 6 — `/impeccable optimize` *(Đã hoàn thành mã nguồn & tối ưu tài nguyên)*
+
+#### 2.6.1. Rà soát hình ảnh & ghi công bản quyền
+* **Phối Trộn Ngày Xưa (70/30):** Đổi chú thích thành **`Ảnh minh họa hạt cà phê rang`** (không khẳng định là hỗn hợp Robusta và Arabica do nguồn gốc `File:Roasted coffee beans.jpg` chỉ mô tả chung là hạt cà phê rang).
+* **Arabica Khe Sanh sơ chế mật:** Thay bằng ảnh chụp thật đã xác minh giống Arabica từ Wikimedia Commons (**[File:Australian_arabica_roasted.jpg](https://commons.wikimedia.org/wiki/File:Australian_arabica_roasted.jpg)** — tác giả ZELSC, giấy phép **CC0 1.0**), cắt gọn vùng hạt trung tâm theo tỷ lệ `4:5` (`800×1000px`), điều chỉnh nhẹ sáng `+8%` / bão hòa `+6%`, chuyển WebP (`148.6 KB`) và giữ chú thích **`Ảnh minh họa hạt Arabica rang`**.
+* **Trang ghi công bản quyền công khai:** Tạo [ImageSourcesPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ImageSourcesPage.tsx) tại đường dẫn `/image-sources` và gắn liên kết **`Nguồn ảnh & bản quyền`** trong Footer (`SiteFooter.tsx`), ghi đầy đủ nguồn, tác giả, giấy phép và các chỉnh sửa kỹ thuật.
+
+#### 2.6.2. Tối ưu toàn bộ hình ảnh sang WebP (`F26`)
+* Chuyển toàn bộ **6 ảnh** sang WebP (tỷ lệ chính xác `4:3` cho Hero/Story và `4:5` cho 4 sản phẩm), xóa sạch 6 tệp JPG/PNG cũ và 2 bản SVG logo trùng thừa trong `frontend/public/brand/` (giữ lại `favicon.svg` và lưu bản gốc ở `assets/brand/`):
+  * **Tổng dung lượng trước tối ưu:** `4,976.5 KB` (~4.86 MB)
+  * **Tổng dung lượng sau tối ưu:** **`660.9 KB`** (~0.65 MB) — **giảm `86.7%` (`-4,315.6 KB`)**.
+* Chi tiết từng tệp và bảng so sánh trước/sau lưu tại [image-sources.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/image-sources.md).
+
+#### 2.6.3. Tối ưu hiệu suất Frontend (CLS & LCP)
+* Mở rộng `CoffeeImage.tsx` hỗ trợ `width`, `height`, `decoding`, `fetchPriority` và thêm `imageWidth`, `imageHeight` vào `CoffeeProduct`.
+* Ảnh Hero (`hero-phin.webp`, `1080×810`): thêm `<link rel="preload" as="image" href="/images/hero-phin.webp" type="image/webp" fetchpriority="high" />` trong `frontend/index.html`, đặt `loading="eager"`, `decoding="sync"`, `fetchPriority="high"` (không lazy-load ảnh LCP).
+* Ảnh ngoài màn hình đầu (`story-roast.webp`, 4 ảnh sản phẩm, thumbnail Chọn gu): đặt đầy đủ `width`/`height`, `loading="lazy"`, `decoding="async"`.
+* Không cài thêm bất kỳ thư viện nào vào `frontend/package.json` (tối ưu ảnh chạy bằng script cục bộ ngoài thư mục dự án).
+
+#### 2.6.4. Tệp tạo mới, chỉnh sửa & xóa ở Bước 6
+* **Tạo mới:** `frontend/src/pages/ImageSourcesPage.tsx`, `frontend/public/images/hero-phin.webp`, `story-roast.webp`, `beans-robusta-bmt.webp`, `beans-arabica-caudat.webp`, `beans-blend-ngayxua.webp`, `beans-arabica-khesanh.webp`.
+* **Đã xóa (tài nguyên cũ/dư thừa):** 6 tệp `.jpg`/`.png` cũ trong `frontend/public/images/` và 2 tệp `logo-wordmark-*.svg` không còn dùng trong `frontend/public/brand/`.
+* **Chỉnh sửa:** `frontend/index.html`, `frontend/src/App.tsx`, `frontend/src/types/coffee.ts`, `frontend/src/data/mockProducts.ts`, `frontend/src/components/ui/CoffeeImage.tsx`, `frontend/src/components/layout/SiteFooter.tsx`, `frontend/src/components/home/HeroSection.tsx`, `frontend/src/components/home/BrandStorySection.tsx`, `frontend/src/components/home/FeaturedProductsSection.tsx`, `frontend/src/components/home/TasteGuideSection.tsx`, `frontend/src/pages/UpcomingPage.tsx`, `docs/image-sources.md`, `docs/progress.md`.
+
+#### 2.6.5. Kết quả kiểm thử (Bước 6)
+* **Build TypeScript & Vite (`npm --prefix frontend run build`):** **PASS** (`tsc -b && vite build`, `0` lỗi, `6.30s`; CSS `34.29 kB` / `7.38 kB` gzip; JS `339.18 kB` / `102.05 kB` gzip).
+* **Kiểm tra đường dẫn & tham chiếu ảnh:** `0` tham chiếu `.jpg`/`.png` cũ; **6/6** đường dẫn `.webp` tồn tại đầy đủ trong cả `frontend/public/images/` và `frontend/dist/images/`.
+* **Bảo toàn Bước 1–5:** `TSX hex/font-[: 0`, `BadFontWeight: 0`, `Circular: 0`, `ScrollMt: 2`, không cài thêm thư viện nào vào `frontend/package.json`.
+* **Kiểm thử chưa thực hiện được:** Kiểm tra giao diện desktop/mobile trực tiếp trên Chrome và đo **Lighthouse (LCP/CLS/INP thực tế)** chưa thực hiện được do Chrome trên máy chưa bật *Remote Debugging* (`DevToolsActivePort` — `ENOENT`); **không tự ước lượng hay đưa ra điểm Lighthouse chưa đo thực tế**.
+
+### Bước 7 — `/impeccable polish` — Motion & Polish *(Đã hoàn thành mã nguồn & kiểm tra build)*
+
+#### 2.7.1. Hệ thống Motion Design System (không cài thêm thư viện)
+* Bổ sung **Motion Tokens** đồng bộ vào `assets/design-tokens.json`, `assets/design-tokens.css` và `frontend/src/styles/design-tokens.css`: sắc xanh hover thương hiệu `--tnx-shutter-green-bright: #2B594A` (`7.47:1` trên `#FAF7F2`, `6.66:1` trên `#EFEAE0`), thời lượng (`press: 140ms`, `hover: 220ms`, `bounce: 300ms`, `ripple: 520ms`, `reveal: 480ms`), đường cong easing (`--tnx-ease-out-expo`, `--tnx-ease-bounce-soft`) và màu ánh sáng/gợn sóng nhẹ (`--tnx-glow-primary`, `--tnx-ripple-on-primary`, `--tnx-ripple-on-light`).
+* Tạo [motion.css](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/styles/motion.css), hook dùng chung [useRipple.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/hooks/useRipple.ts) và component [ScrollReveal.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/ScrollReveal.tsx) (dùng `IntersectionObserver`, chỉ phát 1 lần, mặc định hiển thị nếu không có JS/Observer hoặc bật giảm chuyển động, ngắt observer sau khi hiện để không rò rỉ tài nguyên).
+* Hỗ trợ đầy đủ `@media (prefers-reduced-motion: reduce)`: tắt dịch chuyển/phóng to/keyframe nhưng vẫn giữ phản hồi màu sắc và gạch chân trạng thái tĩnh rõ ràng.
+
+#### 2.7.2. Các hiệu ứng & tương tác đã triển khai
+* **Header — Hover Glow & Click Bounce (`SiteHeader.tsx`):** Áp dụng cho cả 5 mục (`Sản phẩm`, `Câu chuyện`, `Vùng trồng`, `Chọn gu`, `Liên hệ`). Hover chuyển `#2B594A` + `text-shadow` dịu + gạch chân quét trái → phải (`220ms`); click chạy bounce `scale(0.95) → scale(1.04) → scale(1)` kết hợp dịch dọc `2px` (`300ms`) chỉ tác động lên `<span class="tnx-nav-label">` bên trong (không xê dịch Header, không trễ điều hướng); phân biệt rõ `active` (`aria-current`), `hover` và `:focus-visible`.
+* **CTA — Ripple Effect (`Button.tsx`, `useRipple.ts`):** Dùng chung trong cả `Button` và `ButtonLink` (áp dụng cho `Khám phá sản phẩm`, `Tìm gu cà phê`, `Xem sản phẩm`, `Xem chi tiết`, `Đọc thêm`, `Thử lại`, nút CTA trang con). Hover đổi sắc độ + nâng nhẹ `1px`; click chuột/cảm ứng bung sóng đúng vị trí chạm, bàn phím `Enter`/`Space` bung từ tâm nút (`520ms`), giới hạn trong khung `overflow-hidden`, tự dọn qua `onAnimationEnd` và không trì hoãn điều hướng.
+* **Hero Animation (`HeroSection.tsx`):** Xuất hiện 1 lần theo trình tự fade-up ngắn (`0ms / 75ms / 145ms / 205ms`) cho tiêu đề, mô tả, 2 CTA và dòng chú thích; ảnh phin `hero-phin.webp` bắt đầu từ `opacity: 0.92` để không cản trở LCP.
+* **Scroll Reveal (`FeaturedProductsSection`, `BrandStorySection`, `OriginRegionsSection`, `TasteGuideSection`):** Fade-up mượt khi cuộn đến, stagger `75ms` cho 4 thẻ sản phẩm và `65ms` cho 4 dòng vùng trồng, không scroll hijacking.
+* **Product Card Interaction (`FeaturedProductsSection.tsx`):** Hover phóng nhẹ ảnh `scale-[1.045]` bên trong khung `4:5` (`overflow-hidden`), tăng nổi bật tên sản phẩm, đẩy nhẹ mũi tên `ChevronRight` luôn hiển thị sẵn; click phản hồi nhấn `active:scale-[0.985]` bảo toàn stretched `<Link>`.
+* **Interactive Taste Guide (`TasteGuideSection.tsx`, `FlavorProfileBar.tsx`):** Chuyển tab mượt, giữ chiều cao ổn định (`min-h-[430px]`) tránh nhảy khung, thanh hương vị chuyển động `scaleX` có độ trễ bậc `35ms`, nội dung & sản phẩm gợi ý chuyển bằng fade ngắn, đồng bộ CTA `Xem chi tiết`, bảo toàn WAI-ARIA Tabs và phím mũi tên.
+* **Micro-interactions toàn trang (`SiteHeader`, `FeaturedProductsSection`, `SiteFooter`, `App.tsx`):** Hover/press cho Tìm kiếm, Tài khoản, Giỏ hàng, Menu; drawer Search/Mobile Menu mở mượt (`.tnx-panel-enter`); chip lọc danh mục có ripple nhẹ; gạch chân editorial (`.tnx-inline-link`) trên liên kết Footer; fade chuyển trang theo `pathname` trong `App.tsx` không ảnh hưởng `ScrollManager` hay `#hash`.
+
+#### 2.7.3. Tệp tạo mới & chỉnh sửa ở Bước 7
+* **Tạo mới:** `frontend/src/styles/motion.css`, `frontend/src/hooks/useRipple.ts`, `frontend/src/components/ui/ScrollReveal.tsx`.
+* **Chỉnh sửa:** `assets/design-tokens.json`, `assets/design-tokens.css`, `frontend/src/styles/design-tokens.css`, `frontend/src/styles/index.css`, `frontend/src/components/ui/Button.tsx`, `frontend/src/components/ui/FlavorProfileBar.tsx`, `frontend/src/components/layout/SiteHeader.tsx`, `frontend/src/components/layout/SiteFooter.tsx`, `frontend/src/components/home/HeroSection.tsx`, `frontend/src/components/home/FeaturedProductsSection.tsx`, `frontend/src/components/home/BrandStorySection.tsx`, `frontend/src/components/home/OriginRegionsSection.tsx`, `frontend/src/components/home/TasteGuideSection.tsx`, `frontend/src/App.tsx`, `docs/progress.md`.
+
+#### 2.7.4. Kết quả kiểm thử (Bước 7)
+* **Build TypeScript & Vite (`npm --prefix frontend run build`):** **PASS** (`tsc -b && vite build`, `0` lỗi, `7.49s`; CSS `41.97 kB` / `8.54 kB` gzip; JS `346.50 kB` / `103.81 kB` gzip).
+* **Kiểm tra tĩnh & hồi quy Bước 1–6:** `design-tokens.json` hợp lệ; `BadFontWeight: 0`, `Circular: 0`, `ScrollMt: 2`; tồn tại đầy đủ `tnx-nav-bounce`, `tnx-ripple-expand`, `tnx-hero-text-enter`, `prefers-reduced-motion` trong CSS biên dịch; `TSX_BadFont: 0`, `TSX_Hex: 0`; `focus:outline-none` chỉ nằm trên `<main tabIndex={-1}>`; không cài thêm thư viện (`dependencies` giữ nguyên `lucide-react`, `react`, `react-dom`, `react-router-dom`); đủ `6/6` ảnh `.webp` trong `frontend/dist/images/`.
+* **Tương phản WCAG 2.1 màu hover mới (`#2B594A`):** `7.47:1` trên nền Kem Giấy (`#FAF7F2`) và `6.66:1` trên nền Cát Ấm (`#EFEAE0`) — vượt ngưỡng AA (`4.5:1`).
+* **Kiểm thử trình duyệt chưa thực hiện được:** Browser subagent không thể kết nối Google Chrome cục bộ do chưa bật *Remote Debugging* (`DevToolsActivePort` — `ENOENT`). Vì vậy các hạng mục kiểm tra trực tiếp hiệu ứng chuyển động (Hover Glow, Click Bounce, Ripple, Hero Animation, Scroll Reveal, Product Hover, Taste Guide, Responsive `375/768/1024/1440/1920px`, Reduced Motion, Keyboard Navigation và Console trình duyệt) **chưa được xác minh tự động trên trình duyệt thật**. Dev server đang chạy tại `http://127.0.0.1:5173/` để chủ dự án mở kiểm tra trực tiếp.
+
+### Đánh giá lại `/impeccable critique` & Foundation Lock (`N1–N7`) *(Đã hoàn thành mã nguồn & build)*
+
+* **Kết quả đánh giá lại sau 7 bước (dual-agent):** Điểm 8 hạng mục tăng **`5.4/10 → 7.2/10`** (`+1.8`); 10 Nielsen Heuristics tăng **`18/40 (Poor) → 28/40 (Good)`** (`+10`); `0` lỗi `P0`.
+* **Đã khóa nền kỹ thuật 7 vấn đề (`N1–N7`) mà vẫn giữ nguyên toàn bộ hiệu ứng đã duyệt** (*Hover Glow, Click Bounce, Ripple, Hero Animation, Product Hover, Taste Guide Animation*):
+  * **`N1`:** Tạo [SiteLayout.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteLayout.tsx) dùng chung cho Skip link, Header, thông báo demo và Footer; chỉ dùng fade opacity `.tnx-route-fade` trên `<Outlet />` sau lần tải đầu (không che Hero LCP, không nháy Header hay cắt đứt Click Bounce khi đổi trang); đổi `animation-fill-mode: both → backwards` trong [motion.css](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/styles/motion.css) để không giữ `transform` cản trở `focus:fixed`.
+  * **`N2`:** Khởi tạo `products` đồng bộ ngay lần render đầu trong [HomePage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/HomePage.tsx), loại bỏ lóe Empty state 1 frame và lệch tọa độ cuộn ban đầu.
+  * **`N3`:** Bổ sung `translate,scale` vào toàn bộ lớp `transition-[...]` trong `Button.tsx`, `SiteHeader.tsx`, `FeaturedProductsSection.tsx`, `TasteGuideSection.tsx` để tương thích Tailwind v4 (`OldTransformOnlyTransition: 0`).
+  * **`N4`:** Đổi `animate-pulse` sang `motion-safe:animate-pulse` trong `ProductCardSkeleton` và chặn `.animate-pulse` trong `@media (prefers-reduced-motion: reduce)` của `motion.css`.
+  * **`N5`:** Chuyển kiểm tra viewport ban đầu của [ScrollReveal.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/ScrollReveal.tsx) sang `useLayoutEffect`, chỉ áp `transitionDelay` khi hiển thị, bổ sung dự phòng cuộn/hash/timeout an toàn và rút gọn từ 13 khối xuống còn **4 khối section lớn có chủ đích** (`FeaturedProducts`, `BrandStory`, `OriginRegions`, `TasteGuide`).
+  * **`N6`:** Chặn phím `Space` kích ripple trên `<a>` (`ButtonLink`) trong [useRipple.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/hooks/useRipple.ts); chuyển click ngoài trong `SiteHeader.tsx` từ `mousedown` sang `pointerdown`; nâng vùng chạm `min-h-[44px]` đến `< lg` (`1024px`) cho `Button sm`, `FilterChip`, nút xóa tìm kiếm và link Footer để đạt chuẩn trên tablet (`640–1023px`).
+  * **`N7`:** Bổ sung ghi rõ điều khoản chia sẻ bản phái sinh **CC BY-SA 4.0 / CC BY-SA 3.0**, đồng bộ nguồn gốc **ảnh biên tập demo tạo bằng AI** cho Hero/Story (khớp `docs/image-sources.md`) và `rel="noopener noreferrer"` trên [ImageSourcesPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ImageSourcesPage.tsx).
+  * **Đồng bộ Design System:** Cập nhật [DESIGN_SYSTEM.md](file:///d:/DESIGN%20WEB%20COFFEE/DESIGN_SYSTEM.md) khớp thông số thực tế (`max-width: 1280px`, Header desktop `76px`, Hero H1 `44px–52px`, nguyên tắc chuyển động đã duyệt).
+* **Kiểm thử build & hồi quy:** `npm --prefix frontend run build` **PASS** (`0` lỗi, `8.84s`; CSS `42.27 kB` / `8.59 kB` gzip; JS `346.61 kB` / `104.32 kB` gzip); `BadFontWeight: 0`, `Circular: 0`, `ResidualBothFill: 0`, `OldTransformOnlyTransition: 0`, `BadPulseTSX: 0`, `ScrollRevealCount: 4`, `OldMousedown: 0`, `TabletSmallTouch: 0`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`, `TSX_BadFont: 0`, `TSX_Hex: 0`, `6/6` WebP. **Chưa kiểm thử trình duyệt trực tiếp** (Chrome chưa bật Remote Debugging — dev server đang chạy tại `http://127.0.0.1:5173/`).
+
+### Giai đoạn 2.2A — Trang Cửa hàng (`/products`) & Chi tiết sản phẩm (`/products/:slug`) *(Đã hoàn thành mã nguồn, kiểm thử logic & build)*
+
+* **Trang Cửa hàng ([ProductsPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductsPage.tsx)):**
+  * Hiển thị đầy đủ danh mục từ `productService.ts`, đếm số kết quả (`aria-live="polite"`), tìm kiếm trực tiếp và sắp xếp giá (`Mặc định`, `Giá thấp đến cao`, `Giá cao đến thấp`).
+  * Khắc phục **`N9`**: tách rõ 6 nhóm lọc độc lập (**Dạng cà phê**, **Phương pháp pha** khớp `recommendedBrews`, **Vùng trồng**, **Loại hạt**, **Mức rang**, **Chỉ hiện sản phẩm còn hàng**); đồng bộ cả bộ lọc Trang chủ để `"Rang xay pha phin"` hiển thị đủ *Robusta Buôn Ma Thuột* lẫn *Phối Trộn Ngày Xưa (70/30)*.
+  * Khắc phục **`N10` & `N15`**: đồng bộ toàn bộ tìm kiếm/lọc/sắp xếp với URL query parameters qua [catalogQuery.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/utils/catalogQuery.ts), bảo toàn Back/Forward trình duyệt, phát hiện & thông báo khi đường dẫn có tham số query không hợp lệ kèm nút `"Làm sạch đường dẫn"`.
+  * Bộ lọc thu gọn thành ngăn kéo có nút `"Bộ lọc (n)"` + `Escape` trên mobile/tablet, và thanh biên tập bên trái cố định nhẹ trên desktop; đủ 4 trạng thái `Loading`, `Error` (`Thử lại`), `Empty` (`Đặt lại tất cả bộ lọc`) và `Out of Stock`.
+* **Trang Chi tiết sản phẩm ([ProductDetailPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductDetailPage.tsx)):**
+  * Đầy đủ thông tin cà phê (ảnh 4:5 + link nguồn ảnh, tên, giá biến thể đang chọn + SKU, vùng trồng liên kết sang `/products?origin=...`, loại hạt, mức rang, sơ chế, kiểu pha liên kết sang `/products?brew=...`, mô tả, nốt hương, `FlavorProfileBar`, trạng thái tồn kho mẫu, sản phẩm liên quan dùng chung `ProductCard`).
+  * Bộ chọn khối lượng (`250g / 500g / 1kg` chỉ theo biến thể thực tế trong `mockProducts.ts`, khóa biến thể hết hàng), bộ chọn dạng hạt & độ xay kèm diễn giải dễ hiểu, và bộ chọn số lượng chặn đúng mức tồn kho mẫu (`1..stockQuantity`) kèm tạm tính khi `SL > 1`.
+  * **Chuẩn bị Giỏ hàng trung thực:** Nút `"Thêm vào giỏ hàng"` (hoặc `"Tạm hết hàng"` khi hết) hiển thị thông báo rõ ràng rằng Giỏ hàng sẽ triển khai đầy đủ ở **Giai đoạn 2.2B** — **không** tạo thông báo thêm giỏ thành công giả và **không** tăng bộ đếm `(0)`.
+  * Xử lý 404 chuyên biệt cho `/products/:slug` không tồn tại (`ProductNotFound`).
+* **Điều hướng, tái sử dụng & xử lý lỗi:**
+  * Dùng chung `SiteLayout`, tạo [Breadcrumb.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/Breadcrumb.tsx) và [ProductCard.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/product/ProductCard.tsx) (dùng chung cho Trang chủ, Cửa hàng và Sản phẩm liên quan).
+  * Liên kết từng vùng trồng trong [OriginRegionsSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/OriginRegionsSection.tsx) sang `/products?origin=...`; giữ trạng thái active `"Sản phẩm"` trên `SiteHeader` khi ở `/products*`; khắc phục **`N12`** (`try/catch` quanh `decodeURIComponent` trong `ScrollManager.tsx`).
+* **Kiểm thử (Giai đoạn 2.2A):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `1.86s`; CSS `46.31 kB` / `9.29 kB` gzip; JS `387.34 kB` / `112.21 kB` gzip; `TS_Any: 0`, `TSX_Hex: 0`, `TSX_BadFont: 0`, `BadFontWeight: 0`, `Circular: 0`, `OldTransformOnly: 0`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`).
+  * Kiểm thử logic tự động qua Vite SSR loader: **PASS `26/26` assertions** (lọc đơn/kết hợp, tách format vs brew, tìm kiếm `N15`, sắp xếp giá tăng/giảm, biến thể/độ xay/hết hàng, slug 404, sản phẩm liên quan, parse/serialize & phát hiện URL query không hợp lệ).
+  * **Chưa thực hiện:** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt Chrome (do Chrome chưa bật Remote Debugging — dev server đang mở tại `http://127.0.0.1:5173/`).
+
+### Giai đoạn 2.2B — Hệ thống Giỏ hàng (`/cart` & `CartContext`) *(Đã hoàn thành mã nguồn, kiểm thử logic & build)*
+
+* **Kiến trúc quản lý state & lưu trữ:**
+  * Tạo [cart.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/types/cart.ts), [cartService.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/services/cartService.ts) và [CartContext.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/context/CartContext.tsx) bọc toàn bộ ứng dụng trong `App.tsx`, đồng bộ đa tab qua sự kiện `storage`.
+  * Lưu `localStorage` tối giản (`productId`, `variantId`, `grindId`, `weightGrams`, `quantity` — không lưu giá, tồn kho hay thông tin cá nhân); luôn đồng bộ lại giá và tồn kho trực tiếp từ `productService.getProductAndVariantByIds`.
+  * Tự động phát hiện và làm sạch dữ liệu `localStorage` lỗi JSON/sai cấu trúc, gỡ biến thể không còn tồn tại hoặc đã tạm hết hàng và kẹp số lượng theo tồn kho mẫu kèm thông báo rõ ràng (`CartSyncNotice`).
+* **Thêm vào giỏ hàng & Đồng bộ Header:**
+  * Kết nối nút `"Thêm vào giỏ hàng"` trong [ProductDetailPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductDetailPage.tsx): cộng dồn khi trùng biến thể + độ xay, tách dòng khi khác biến thể hoặc khác độ xay, chặn thêm sản phẩm hết hàng và kiểm tra tổng số lượng trên cùng `variantId` (kể cả khi chia nhiều độ xay) không vượt tồn kho mẫu; hiển thị thông báo kết quả thực tế kèm lối dẫn sang `/cart`.
+  * Đồng bộ bộ đếm `Giỏ hàng (n)` trên [SiteHeader.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteHeader.tsx) kèm hiệu ứng `.tnx-cart-badge-pop` (tôn trọng `prefers-reduced-motion`).
+* **Trang Giỏ hàng ([CartPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/CartPage.tsx)):**
+  * Hiển thị đầy đủ ảnh `4:5`, tên sản phẩm, khối lượng, độ xay, đơn giá, bộ tăng/giảm số lượng theo tồn kho mẫu, nút xóa từng dòng, xác nhận xóa toàn bộ 2 bước (không dùng popup trình duyệt), thành tiền từng dòng, tổng số lượng, tổng tiền (`tabular-nums`), nút `"Tiếp tục mua sắm"` (`/products`) và `"Tiến hành đặt hàng"` (`/checkout` — hiển thị trang chờ Giai đoạn 2.2C trung thực, không tạo phí vận chuyển/mã giảm giá/đơn hàng giả).
+  * Xử lý đầy đủ trạng thái giỏ hàng trống và thông báo đồng bộ khi biến thể thay đổi.
+* **Kiểm thử (Giai đoạn 2.2B):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `3.88s`; CSS `47.51 kB` / `9.45 kB` gzip; JS `410.63 kB` / `117.58 kB` gzip; `TS_Any: 0`, `TSX_Hex: 0`, `TSX_BadFont: 0`, `BadFontWeight: 0`, `Circular: 0`, `OldTransformOnly: 0`, `CartPop: True`, `ReducedCartPop: True`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`).
+  * Kiểm thử logic tự động qua Vite SSR loader: **PASS toàn bộ kịch bản** (thêm mới & cộng dồn, tách dòng khác độ xay/khối lượng, chống vượt tồn kho chéo độ xay trên cùng biến thể, từ chối sản phẩm hết hàng, cập nhật số lượng & xóa dòng, tính tổng tiền đồng bộ `productService`, lưu/tải lại `localStorage` không chứa dữ liệu nhạy cảm, xử lý JSON hỏng/sai cấu trúc/biến thể không tồn tại/vượt kho, giỏ hàng trống và hồi quy Giai đoạn 2.2A).
+  * **Chưa xác minh được:** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt thật (responsive `375px–1920px`, hiệu ứng `.tnx-cart-badge-pop`, reload trình duyệt thực tế và đồng bộ giữa 2 tab Chrome) do chưa chạy Browser Agent.
+
+### Giai đoạn 2.2C — Hệ thống Đặt hàng mô phỏng (`/checkout` & `/order-confirmation/:orderCode`) *(Đã hoàn thành mã nguồn, kiểm thử logic & build)*
+
+* **Hệ thống đơn hàng & Bảo vệ riêng tư ([order.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/types/order.ts), [orderService.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/services/orderService.ts)):**
+  * Định nghĩa `DemoOrderRecord` & `OrderItemSnapshot` khớp cấu trúc bảng `order_items` tương lai, sinh mã đơn duy nhất `TNX-DEMO-YYYYMMDD-XXXX`, trạng thái `Chờ xác nhận (mô phỏng)` và phương thức thanh toán duy nhất `COD — Thanh toán khi nhận hàng (mô phỏng)`.
+  * Chuẩn hóa khoảng trắng và validate biểu mẫu (bắt buộc Họ tên, Số điện thoại Việt Nam, Tỉnh/Thành, Địa chỉ; Email không bắt buộc nhưng kiểm tra định dạng khi nhập; trả về đúng `firstErrorField` để đưa focus tới ô lỗi).
+  * Trước khi tạo đơn, luôn kiểm tra lại giỏ hàng khác rỗng, đối chiếu toàn bộ biến thể/độ xay/tồn kho mẫu và tính tổng tiền hoàn toàn từ `productService` (không tin giá từ client).
+  * Lưu lịch sử đơn hàng demo (`tnx_demo_orders_v1`) chuẩn bị cho Giai đoạn 2.2D **chỉ gồm dữ liệu không nhạy cảm** — **tuyệt đối không lưu** họ tên, số điện thoại, email, tỉnh/thành, địa chỉ hay ghi chú vào `localStorage`.
+* **Trang Checkout ([CheckoutPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/CheckoutPage.tsx)):**
+  * Dùng chung `SiteLayout`, gồm 2 khu vực rõ ràng (Khu vực 1: Thông tin nhận hàng + cảnh báo không nhập thông tin thật + nút `"Điền dữ liệu mẫu kiểm thử"` + COD mô phỏng; Khu vực 2: Tóm tắt đơn hàng đồng bộ `CartContext`, ghi rõ chưa tính phí giao hàng và không có mã giảm giá).
+  * Chặn đặt hàng khi giỏ hàng trống, hiển thị lỗi ngay dưới từng ô, tự động focus ô lỗi đầu tiên, khóa chống gửi trùng bằng `useRef` đồng bộ + trạng thái loading, và **chỉ làm trống giỏ hàng sau khi tạo thành công bản ghi đơn hàng demo**.
+* **Trang Xác nhận đơn hàng ([OrderConfirmationPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/OrderConfirmationPage.tsx)):**
+  * Hiệu ứng **Success Checkmark** SVG nhẹ trong `motion.css` (tôn trọng `prefers-reduced-motion`).
+  * Hiển thị rõ mã đơn, thời điểm tạo, trạng thái demo, phương thức COD mô phỏng, tóm tắt từng sản phẩm, tổng tiền hàng, cảnh báo trung thực đây là đơn hàng mô phỏng (chưa thanh toán/giao hàng thật) và nút `"Tiếp tục mua sắm"`. Hỗ trợ tải lại trang qua `getDemoOrderByCode` và xử lý mã đơn không tồn tại.
+* **Kiểm thử (Giai đoạn 2.2C):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `3.48s`; CSS `49.47 kB` / `9.74 kB` gzip; JS `444.38 kB` / `124.95 kB` gzip; `Checkmark: True`, `ReducedCheckmark: True`, `TS_Any: 0`, `TSX_Hex: 0`, `TSX_BadFont: 0`, `BadFontWeight: 0`, `Circular: 0`, `OldTransformOnly: 0`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`).
+  * Kiểm thử logic tự động qua Vite SSR loader: **PASS toàn bộ kịch bản** (validation thiếu/sai SĐT/email + cắt khoảng trắng + `firstErrorField`, giỏ hàng trống, biến thể hết hàng/không tồn tại/vượt tồn kho chéo độ xay, tính tổng tiền `955.000₫` khớp `productService`, sinh mã đơn duy nhất, xác minh chuỗi JSON trong `localStorage` **không chứa bất kỳ PII nào**, tra cứu lại mã đơn khi reload, chịu lỗi JSON hỏng và hồi quy 2.2A–2.2B).
+  * **Chưa xác minh được:** Kiểm thử trực tiếp trên trình duyệt thật (responsive `375px–1920px`, focus bàn phím thực tế vào ô lỗi, thao tác click nhanh liên tiếp trên nút đặt hàng và hiệu ứng Success Checkmark / `prefers-reduced-motion`).
+
+### Giai đoạn 2.2D — Tài khoản khách hàng & Lịch sử đơn hàng mô phỏng (`/account`, `/login`, `/register`) *(Đã hoàn thành mã nguồn, kiểm thử logic & build)*
+
+* **Mở rộng `orderService.ts` (không sao chép logic):**
+  * Bổ sung `loadDemoOrdersWithStatus` (phát hiện & tự động làm sạch JSON hỏng hoặc bản ghi sai cấu trúc trên `tnx_demo_orders_v1`), `filterAndSortDemoOrders` (tìm theo mã đơn, lọc theo trạng thái hiện có, sắp xếp ngày đặt mới nhất/cũ nhất), `clearDemoOrderHistory` (**chỉ xóa** `tnx_demo_orders_v1`, giữ nguyên giỏ hàng `tnx_cart_v1` và các khóa `localStorage` khác) và `formatOrderDateTime` dùng chung với `OrderConfirmationPage.tsx`.
+* **Trang Tài khoản ([AccountPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AccountPage.tsx)):**
+  * Thiết kế theo phong cách cửa hàng biên tập (không giống SaaS dashboard), dùng chung `SiteLayout`, hiển thị rõ thông báo lịch sử chỉ lưu trên trình duyệt này và chưa gắn với tài khoản đã xác thực.
+  * Gồm khu vực trạng thái tài khoản (`Khách trải nghiệm`), khung hồ sơ khách hàng chuẩn bị cho Backend (không tạo tên/email giả), và danh sách lịch sử đơn hàng mô phỏng (mã đơn, ngày đặt, sản phẩm & tổng số lượng, tổng giá trị, phương thức COD mô phỏng, trạng thái hiện có, nút xem chi tiết mở rộng tại chỗ kèm link sang trang xác nhận).
+  * Hỗ trợ tìm kiếm theo mã đơn, lọc trạng thái hiện có (không bịa trạng thái vận chuyển giả), sắp xếp theo ngày, trạng thái lịch sử trống, thông báo khi dữ liệu lưu trữ không hợp lệ, đồng bộ đa tab qua sự kiện `storage`, và chức năng xóa lịch sử đơn demo có hộp xác nhận 2 bước nêu rõ hậu quả.
+* **Giao diện chuẩn bị `/login` & `/register` ([AuthPreviewPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AuthPreviewPage.tsx)):**
+  * Đồng nhất nhận diện TIỆM NGÀY XƯA, thông báo rõ chức năng xác thực sẽ tích hợp ở Giai đoạn 4–5 (FastAPI + JWT); toàn bộ ô nhập và nút gửi đều khóa (`disabled`, `preventDefault`), không tạo fake auth/fake JWT và không lưu mật khẩu hay dữ liệu cá nhân vào `localStorage`/`sessionStorage`.
+* **Kiểm thử (Giai đoạn 2.2D):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `3.70s`; CSS `50.36 kB` / `9.83 kB` gzip; JS `471.97 kB` / `128.80 kB` gzip; `TS_Any: 0`, `TSX_Hex: 0`, `TSX_BadFont: 0`, `BadFontWeight: 0`, `Circular: 0`, `OldTransformOnly: 0`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`).
+  * Kiểm thử logic tự động qua Vite SSR loader: **PASS toàn bộ kịch bản** (lịch sử trống, nhiều đơn khác ngày + reload, tìm kiếm theo mã đơn không phân biệt hoa/thường, lọc trạng thái, sắp xếp mới nhất/cũ nhất, làm sạch dữ liệu trộn bản ghi hỏng và JSON lỗi, xóa lịch sử xác nhận **giữ nguyên giỏ hàng `tnx_cart_v1` và khóa `unrelated_pref`**, không lưu thông tin nhạy cảm, hồi quy Giỏ hàng/Checkout).
+  * **Chưa xác minh được:** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt thật (responsive `375px–1920px`, mở/đóng chi tiết đơn, hộp xác nhận xóa, bàn phím và `prefers-reduced-motion`).
+
+### Giai đoạn 2.2E — Thông tin Thương hiệu & Hỗ trợ Khách hàng (`/about`, `/contact`, `/policies/shipping`, `/policies/returns`) *(Đã hoàn thành mã nguồn, kiểm thử hồi quy & build)*
+
+* **Trang Giới thiệu ([AboutPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AboutPage.tsx)):** Phong cách kể chuyện biên tập, trình bày giới thiệu TIỆM NGÀY XƯA, ý nghĩa tên thương hiệu, slogan *"Một chút xưa, một chút thơm."*, tinh thần cà phê Việt Nam, định hướng phát triển, 4 giá trị cốt lõi (*Mộc mạc, Chậm rãi, Am hiểu, Chỉn chu*), 4 vùng trồng tham chiếu (tái sử dụng `getOriginRegions()`, liên kết sang `/products?origin=...`), tận dụng ảnh WebP hiện có (`story-roast.webp`, `hero-phin.webp`) và lối dẫn tới `/products` & `/#chon-gu`; nêu rõ đây là dự án đang xây dựng/mô phỏng và không bịa năm thành lập, lịch sử hay địa chỉ xưởng rang.
+* **Trang Liên hệ ([ContactPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ContactPage.tsx)):** Ghi nhận trung thực chưa công bố SĐT/email/địa chỉ/giờ mở cửa (không chèn Google Maps giả), liên kết tới `/policies/shipping`, `/policies/returns`, `/account`, `/image-sources`, và bố cục biểu mẫu 4 trường (`Họ và tên`, `Email`, `Chủ đề`, `Nội dung liên hệ`) ở trạng thái **xem trước khóa gửi** (`disabled`, `preventDefault`, không lưu PII, không báo gửi thành công giả).
+* **Trang Chính sách giao hàng ([ShippingPolicyPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ShippingPolicyPage.tsx)) & Chính sách đổi trả ([ReturnsPolicyPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ReturnsPolicyPage.tsx)):** Gắn nhãn rõ **`Chính sách dự thảo · Phục vụ dự án mô phỏng`**, trình bày đủ cấu trúc các mục theo yêu cầu, ghi rõ các điều khoản thương mại chưa xác nhận (*không tự đặt phí ship, không cam kết thời gian giao hàng, không tạo cam kết đổi trả 7 ngày hay hoàn tiền chưa xác nhận*).
+* **Điều hướng hoàn chỉnh:** Toàn bộ 14 route Storefront trong [App.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/App.tsx) đã có trang thật (`UpcomingPage` chỉ còn dùng cho fallback `404`), `SiteHeader` đánh dấu active `"Câu chuyện"` trên `/about`, `SiteFooter` nối thẳng `"Câu chuyện tiệm"` sang `/about` và cập nhật dòng hộp thư liên hệ trỏ sang `/contact`.
+* **Kiểm thử (Giai đoạn 2.2E):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `4.91s`; CSS `51.52 kB` / `9.99 kB` gzip; JS `506.13 kB` / `135.47 kB` gzip; `TS_Any: 0`, `TSX_Hex: 0`, `TSX_BadFont: 0`, `BadFontWeight: 0`, `Circular: 0`, `OldTransformOnly: 0`, `SiteHeaderMounts: 1`, `SiteFooterMounts: 1`, `UpcomingRoutesInApp: 1` chỉ cho `404`, `FakeClaimsIn22E: 0`).
+  * Kiểm thử hồi quy tự động toàn bộ Giai đoạn 2.2A–2.2D qua Vite SSR loader: **PASS** (`ALL_PHASE_2_2_REGRESSION_TESTS_PASSED`).
+  * **Ghi nhận tối ưu cho GĐ 3:** Chunk JS chính vừa chạm `506.13 kB` (`> 500 kB` cảnh báo của Vite) — ghi vào backlog Giai đoạn 3 để tách code theo route bằng `React.lazy`.
+
+### Giai đoạn 3A — Hoàn thiện Phương án A: Dark Cinematic Luxury (Comp-first) *(Hoàn thành bản mẫu Desktop & Mobile — Chưa sửa mã nguồn `frontend/`)*
+
+* **Quyết định thiết kế đã khóa:** Chủ dự án chính thức chọn **Phương án A — Dark Cinematic Luxury** làm phong cách thiết kế cho TIỆM NGÀY XƯA; dừng phát triển Phương án B (chỉ giữ [option-b-warm-editorial.html](file:///d:/DESIGN%20WEB%20COFFEE/docs/concepts/phase-3a/option-b-warm-editorial.html) và [phase-3a-luxury-editorial-concept.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/phase-3a-luxury-editorial-concept.md) làm tư liệu lịch sử).
+* **Bộ bản mẫu tương tác chính thức Phương án A (mở trực tiếp bằng trình duyệt, dùng 6 ảnh WebP hiện có, `0` thay đổi trong `frontend/`):**
+  * [index.html](file:///d:/DESIGN%20WEB%20COFFEE/docs/concepts/phase-3a/index.html) — Trang mở đầu chính thức giới thiệu Phương án A & đường dẫn nhanh.
+  * [option-a-dark-cinematic.html](file:///d:/DESIGN%20WEB%20COFFEE/docs/concepts/phase-3a/option-a-dark-cinematic.html) — Bản mẫu hoàn chỉnh **Desktop (`1440px`) ↔ Mobile (`375px`)** gồm đủ 5 chế độ xem (*Trang chủ 6 chương*, *Cửa hàng `/products`*, *Chi tiết SP `/products/:slug`*, *Định hướng Giỏ hàng & Checkout*, *Moodboard / WCAG / Motion Lab*) và nút **Giả lập Reduced Motion**.
+  * [comp-shared.js](file:///d:/DESIGN%20WEB%20COFFEE/docs/concepts/phase-3a/comp-shared.js) — Tương tác xem trước đầy đủ (Scroll Progress 2px, Header Morph, Search & Mobile Menu Drawer có `Escape` + mutex, Parallax nhẹ, Hover Glow, Click Bounce, Ripple, khung bo bảo tàng `#EFEAE0` + hòa sắc 4 ảnh hạt thật, lọc/sắp xếp Cửa hàng, chọn biến thể/độ xay + Cart Badge Pop, WAI-ARIA Arrow Tabs trên Atlas 4 vùng & Chọn gu, Success Checkmark phát lại trong Motion Lab).
+* **Tài liệu đặc tả đo đạc chính thức:** [phase-3a-option-a-design-spec.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/phase-3a-option-a-design-spec.md) — khóa bảng màu kèm kiểm chứng WCAG 2.1 (`#C4A477` chỉ dùng cho chữ trên nền tối, `#7A5628` trên nền sáng), thông số đo đạc Desktop `1440px` / Mobile `375px`, hợp đồng giao diện cho toàn bộ 14 route trang con (*Dark Sub-Banner + Light Surface*), 9 hiệu ứng bảo toàn + 6 hiệu ứng mới, danh sách 4 ảnh cảnh quan vùng trồng nguồn mở cần bổ sung ở GĐ 3B và kế hoạch chi tiết Giai đoạn 3B–3E (tích hợp `N8`, `N11`, `N13`, `N14`, `N15`, `N16`).
+* **Lượt Final Visual Refinement (GĐ 3A):**
+  * **Hero:** Căn khối nội dung sát trái thẳng hàng container `1280px`, giữ phin lệch phải, giảm tối lớp phủ vùng ảnh + thêm ánh sáng vàng ấm nhẹ, nhấn *`một chút thơm.`* bằng chữ nghiêng `Lora Italic` sắc Đồng cổ (`#C4A477` — `7.93:1` AAA trên `#18110E`), rút gọn câu chữ dư thừa và tối ưu khoảng thở mobile `375px`.
+  * **Header:** Khôi phục mục **Tài khoản** (`/account`) trên desktop & menu mobile, giảm bóng đổ khi cuộn xuống `0 2px 12px rgba(0,0,0,0.14)`, giữ nhãn `Bản demo` ngắn gọn minh bạch.
+  * **Sản phẩm nổi bật:** Đồng bộ góc cắt `4:5` và tông màu tự nhiên cho 4 ảnh hạt thật (lưu bản xem trước tại `docs/concepts/phase-3a/assets/beans-*.webp`, không dùng ảnh AI hay biến dạng hạt), nhẹ hóa khung thẻ (bỏ khung hộp dày), dịu lớp phủ hết hàng (`opacity: 0.88`) và tinh giản chỉ còn Vùng/Dạng → Tên → Giá & Xem chi tiết.
+  * **Câu chuyện & Vùng trồng:** Viết lại lời văn biên tập trầm ấm (không bịa lịch sử, không tự giải thích kỹ thuật); tích hợp **4 ảnh cảnh quan thật đúng từng vùng** từ Wikimedia Commons (`region-caudat.webp`, `region-bmt.webp`, `region-sonla.webp`, `region-khesanh.webp` — đã kiểm tra trực quan từng ảnh) kèm chuyển cảnh nhẹ khi đổi vùng và liên kết lọc sẵn sang Cửa hàng.
+  * **Chọn gu & Nội dung:** Thêm 4 biểu tượng dụng cụ pha nét mảnh `1.5px` (*Phin, Espresso, Pour-over, Cold Brew*), gỡ hộp dashboard sang bố cục thực đơn thử nếm mở, và loại bỏ toàn bộ thuật ngữ kỹ thuật (`WCAG`, mã hex, `passe-partout`, tiến độ lập trình) khỏi giao diện người dùng (chuyển gọn sang tab `Moodboard & Motion Lab`).
+* **Trạng thái kiểm thử:** Đã kiểm chứng toán học WCAG 2.1 (`#C4A477` trên `#18110E`: `7.93:1` AAA), kiểm tra trực quan 8/8 ảnh WebP đã cắt/tối ưu bằng công cụ đọc ảnh, kiểm tra cú pháp JS (`node --check`) và bảo toàn nguyên trạng 100% mã nguồn `frontend/`; **chưa kiểm thử hiển thị trực tiếp trên trình duyệt Chrome** (do Chrome trên máy chưa bật Remote Debugging).
+
+### Giai đoạn 3B — Triển khai Trang chủ Phương án A (Dark Cinematic Luxury) *(Đã hoàn thành mã nguồn, build & kiểm thử hồi quy 2.2)*
+
+* **Tài nguyên ảnh & bản quyền:** Tích hợp 4 ảnh hạt cà phê thật đã đồng bộ góc cắt/tông màu (`800×1000px` WebP) và 4 ảnh cảnh quan địa phương thật từ Wikimedia Commons (`960×600px` WebP: `region-caudat.webp`, `region-bmt.webp`, `region-sonla.webp`, `region-khesanh.webp`) vào `frontend/public/images/`; cập nhật đầy đủ tác giả, nguồn, giấy phép CC BY / CC BY-SA (kèm điều khoản ShareAlike) và phân biệt rõ ảnh cảnh quan địa phương với ảnh vườn cà phê thương mại trên cả [docs/image-sources.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/image-sources.md) lẫn trang công khai [ImageSourcesPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ImageSourcesPage.tsx).
+* **Design Tokens v2.0 & Motion (`N14`):** Đồng bộ `#18110E`, `#973F32`, `#C4A477`, biến nền tối và 6 motion tokens vào `assets/design-tokens.json`, `assets/design-tokens.css`, `frontend/src/styles/design-tokens.css`, `index.css` (gỡ `.tabular-nums` trùng lặp) và `motion.css` (nâng cấp Hover Glow sắc Đồng cổ, Cinematic Hero Zoom, Image Reveal, Panel Crossfade, bảo toàn `prefers-reduced-motion`). Nạp thêm `Lora Italic 500` trong `frontend/index.html`.
+* **Thành phần dùng chung (`N11`, `N13`, `N14`):**
+  * [ScrollProgressBar.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/ScrollProgressBar.tsx) (`2px` Đồng cổ rAF `scaleX`), [BrewMethodIcon.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/BrewMethodIcon.tsx) (4 SVG dụng cụ pha `1.5px`).
+  * [SiteLayout.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteLayout.tsx) (gắn `ScrollProgressBar`, gỡ dải banner demo dày tách Hero), [SiteHeader.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteHeader.tsx) (Dark Espresso glass + Scroll Morph bóng nhẹ, khôi phục **Tài khoản `/account`**, nhãn `Bản demo` gọn, `role="region"` cho Search panel, Click Bounce không remount `<span>`), [SiteFooter.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteFooter.tsx) (Espresso Đậm `#18110E` + viền Đồng cổ thay `border-white/15`).
+  * [Button.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/Button.tsx) (thêm biến thể `ivory` & `outline-dark` dùng chung `useRipple`, chuẩn hóa viền `secondary`), [FlavorProfileBar.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/FlavorProfileBar.tsx) (nâng lên `role="meter"` + hỗ trợ `surface="dark"` sắc Đồng cổ), [ProductCard.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/product/ProductCard.tsx) (khung mảnh nhẹ, dịu lớp phủ hết hàng `opacity-90`, tinh giản 3 tầng thông tin).
+* **5 Khu vực Trang chủ Phương án A:** [HeroSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/HeroSection.tsx) (căn trái thẳng container `1280px`, phin lệch phải + Parallax nhẹ desktop + ánh vàng ấm + *`một chút thơm.`* nghiêng Đồng cổ), [FeaturedProductsSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/FeaturedProductsSection.tsx) (phòng trưng bày nền Kem, giữ nguyên bộ lọc/tìm kiếm/4 trạng thái), [BrandStorySection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/BrandStorySection.tsx) (Xanh rừng bất đối xứng `7/5` + Image Reveal), [OriginRegionsSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/OriginRegionsSection.tsx) (Atlas 4 vùng tương tác bàn phím + 4 ảnh cảnh quan thật `16:10` + Origin Crossfade + liên kết `/products?origin=...`), [TasteGuideSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/TasteGuideSection.tsx) (Editorial Tasting Sheet nền Espresso + 4 icon dụng cụ pha + thanh hương vị Đồng cổ).
+* **Kiểm thử (Giai đoạn 3B):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `5.91s`; CSS `68.07 kB` / `12.15 kB` gzip; JS `520.65 kB` / `139.57 kB` gzip).
+  * Kiểm thử hồi quy Giai đoạn 2.2 + 3B qua Vite SSR loader: **PASS** (`ALL_PHASE_2_2_AND_3B_REGRESSION_TESTS_PASSED` — xác minh đủ 4 sản phẩm `800×1000`, 4 vùng `960×600`, 4 taste guides, lọc danh mục/vùng/URL query, giỏ hàng + chặn hết hàng + lưu `localStorage`, Checkout validation + tính giá từ `productService` + `0` PII + xóa lịch sử giữ nguyên giỏ).
+  * Kiểm tra tĩnh: `DistWebpCount=10`, `TSX_Hex=0`, `TS_Any=0`, `TSX_BadFont=0`, `UI_Jargon=0`, `TokensJSON_Valid=True`, đầy đủ keyframes và `prefers-reduced-motion` trong CSS biên dịch.
+  * **Chưa kiểm thử tự động trên trình duyệt thật:** Chưa chạy Browser Agent / đo Lighthouse hay kiểm chứng trực tiếp responsive `375/768/1024/1440/1920px` trên Chrome do môi trường Chrome cục bộ chưa bật *Remote Debugging*. Dev server đã được khởi chạy tại `http://localhost:5173/` để chủ dự án kiểm tra trực tiếp.
+
+### Giai đoạn 3C — Đồng bộ Trang Cửa hàng (`/products`) & Chi tiết sản phẩm (`/products/:slug`) *(Đã hoàn thành mã nguồn, build & kiểm thử hồi quy)*
+
+* **Mốc sao lưu an toàn trước khi sửa:** Đã sao lưu bản gốc trước GĐ 3C của `Breadcrumb.tsx`, `ProductsPage.tsx` và `ProductDetailPage.tsx` vào thư mục tạm (`scratch/backup-pre-3c/`); chưa tự khởi tạo `.git` (đã đề xuất quy trình chờ chủ dự án xác nhận).
+* **Breadcrumb hỗ trợ hai bề mặt ([Breadcrumb.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/Breadcrumb.tsx)):** Bổ sung `surface?: 'light' | 'dark'` (mặc định `'light'` giữ nguyên toàn bộ các trang 2.2 khác; `'dark'` dùng chữ Cát Khói và mục hiện tại sắc Đồng cổ trên banner Espresso Đậm).
+* **Trang Cửa hàng ([ProductsPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductsPage.tsx)):**
+  * Banner mở đầu nền Espresso Đậm `#18110E` có đường chỉ Đồng cổ, ánh tỏa nhẹ, `Lora` H1 và bộ đếm kết quả `aria-live="polite"` nổi bật; nối xuống thanh tìm kiếm/sắp xếp trên nền Be ấm và danh sách sản phẩm trên nền Kem cổ điển đồng bộ `<ProductCard />` với Trang chủ.
+  * Cải tiến ngăn kéo bộ lọc trên mobile/tablet thành ngăn kéo trượt có nền mờ backdrop, thanh đầu Espresso, vùng tiêu chí cuộn độc lập, chân nút cố định, đóng bằng `Escape` hoặc click ngoài và trả focus về nút mở.
+  * Thêm hiệu ứng chuyển đổi nhẹ `.tnx-panel-swap` khi thay đổi bộ lọc/sắp xếp (tôn trọng `prefers-reduced-motion`), giữ nguyên toàn bộ 6 bộ lọc tách biệt, đồng bộ URL query + Back/Forward + thông báo tham số sai, và đủ 4 trạng thái `Loading / Error / Empty / Out of Stock`.
+* **Trang Chi tiết sản phẩm ([ProductDetailPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductDetailPage.tsx)):**
+  * Dải Breadcrumb nền Espresso Đậm (đồng bộ cả trang 404 `ProductNotFound`), bố cục Luxury Editorial `5/7` với khung ảnh lớn `4:5` mảnh nhẹ, dịu lớp phủ hết hàng (`opacity-90`), chú thích ảnh minh họa kèm liên kết `/image-sources`, làm nổi bật vùng trồng, tên sản phẩm `Lora` và giá động theo biến thể.
+  * Thiết kế lại bộ chọn khối lượng (`250g/500g/1kg`), độ xay và bộ tăng/giảm số lượng (Ripple Effect, chặn hết hàng và kiểm soát giới hạn tồn kho mẫu trừ phần đã có trong giỏ); giữ nguyên nút `Thêm vào giỏ hàng` Ripple nối `CartContext` và thông báo kết quả thực tế.
+  * Đặt khối **Hồ sơ hương vị đặc trưng** trên thẻ Nâu Espresso `#231A15` dùng `<FlavorProfileBar surface="dark" />` thanh màu **Đồng cổ `#C4A477`** (`7.25:1` AAA); nâng cấp phần **Sản phẩm liên quan** trên nền Be ấm dùng chung `<ProductCard />`.
+* **Kiểm thử (Giai đoạn 3C):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `9.93s`; CSS `69.35 kB` / `12.31 kB` gzip; JS `524.67 kB` / `140.57 kB` gzip).
+  * Kiểm thử hồi quy (Vite SSR loader): **PASS** (`ALL_PHASE_3C_REGRESSION_TESTS_PASSED` — bộ lọc kết hợp, sắp xếp giá, parse/serialize URL query & `invalidParams`, biến thể/độ xay/hết hàng/404/sản phẩm liên quan, giới hạn tồn kho chéo độ xay trong giỏ, tính tổng đơn hàng mô phỏng & `0` PII trong `localStorage`).
+  * Kiểm tra tĩnh & phạm vi: `TSX_Hex=0`, `TS_Any=0`, `UI_Jargon=0`; xác nhận Trang chủ (GĐ 3B) và các trang Giỏ hàng/Checkout/Tài khoản/Giới thiệu/Liên hệ/Chính sách không bị chỉnh sửa.
+  * **Chưa xác minh được:** Chưa kiểm thử trực quan và responsive (`375/768/1024/1440/1920px`) tự động trên trình duyệt Chrome do Chrome cục bộ chưa bật *Remote Debugging*.
+
+---
+
+## 3. Backlog Đã Ghi nhận cho Các Giai đoạn Tiếp theo (`N8–N16`)
+
+| ID | Nội dung tồn đọng / tinh chỉnh | Trạng thái / Giai đoạn dự kiến |
+| :--- | :--- | :--- |
+| **N9** | Tách rõ bộ lọc Dạng cà phê và Kiểu pha phù hợp (`recommendedBrews`) | **Đã xử lý ở Giai đoạn 2.2A** |
+| **N10** | 404 thật cho `/products/:slug` không tồn tại & đồng bộ URL query trên `/products` | **Đã xử lý ở Giai đoạn 2.2A** *(đồng bộ query Trang chủ `/` nếu cần để ở GĐ 3)* |
+| **N12** | Bọc `try/catch` quanh `decodeURIComponent(hash.slice(1))` trong `ScrollManager.tsx` | **Đã xử lý ở Giai đoạn 2.2A** |
+| **N15** | Chỉ mục tìm kiếm `format`/`recommendedBrews` & liên kết vùng trồng sang `/products?origin=...` | **Đã xong ở 2.2A** *(còn scroll-spy Header & bổ sung gợi ý riêng cho Cold Brew ở GĐ 3)* |
+| **N8** | Đồng bộ bộ ảnh sản phẩm chụp thật (ánh sáng nhất quán, có ảnh bột xay cho sản phẩm `"Rang xay sẵn"` hoặc bao bì mộc) thay cho 4 ảnh Wikimedia tạm thời | **Đã đồng bộ cắt khung & tông màu (GĐ 3B)** *(thay bằng ảnh studio sản phẩm thật trước vận hành thương mại)* |
+| **N11** | Giảm mật độ 7–8 dòng trên thẻ sản phẩm và tối ưu chiều cao dải demo trên mobile `375px` | **Đã xử lý ở Giai đoạn 3B** |
+| **N13** | Nâng `FlavorProfileBar` sang `role="meter"`, thêm `role="region" aria-label` cho `#header-search-panel`, tránh remount `<span>` bounce 2 lần ở `SiteHeader` | **Đã xử lý ở Giai đoạn 3B** |
+| **N14** | Đồng bộ 6 motion token sang `assets/design-tokens.json`, thay `border-white/15` Footer bằng token nền tối, nâng viền `Button secondary` sang `--btn-outline-border`, bỏ `.tabular-nums` trùng lặp ở `index.css` | **Đã xử lý ở Giai đoạn 3B** |
+| **N16** | Tách bundle JS theo route (`React.lazy` + `Suspense`) để đưa chunk chính xuống dưới ngưỡng cảnh báo `500 kB` của Vite (hiện `520.65 kB` raw / `139.57 kB` gzip) | Giai đoạn 3D (Tối ưu hiệu suất) |
+
+---
+
+## 4. Trạng thái Chuyển Giai đoạn
+
+| Bước | Nội dung | Trạng thái |
+| :--- | :--- | :--- |
+| Giai đoạn 2.1 + Foundation Lock (`N1–N7`) | Nền tảng Frontend, Trang chủ, Motion & khóa nền kỹ thuật | **Hoàn thành (mã nguồn & build)** |
+| Giai đoạn 2.2A (`/products`, `/products/:slug`) | Cửa hàng với bộ lọc tách biệt + URL query & Chi tiết sản phẩm | **Hoàn thành (mã nguồn, test logic & build)** |
+| Giai đoạn 2.2B (`/cart`, `CartContext`, `localStorage`) | Hệ thống Giỏ hàng thực tế trên Frontend đồng bộ `productService` | **Hoàn thành (mã nguồn, test logic & build)** |
+| Giai đoạn 2.2C (`/checkout`, `/order-confirmation/:orderCode`) | Đặt hàng mô phỏng COD, validation, `orderService` không lưu PII & Xác nhận đơn | **Hoàn thành (mã nguồn, test logic & build)** |
+| Giai đoạn 2.2D (`/account`, `/login`, `/register`) | Tài khoản, lịch sử đơn demo đọc `tnx_demo_orders_v1` & giao diện auth chuẩn bị | **Hoàn thành (mã nguồn, test logic & build)** |
+| Giai đoạn 2.2E (`/about`, `/contact`, `/policies/*`) | Thông tin thương hiệu, liên hệ xem trước & chính sách dự thảo | **Hoàn thành (mã nguồn, test hồi quy & build)** |
+| Giai đoạn 3A (Phương án A chính thức) | Bản mẫu Desktop `1440px` & Mobile `375px` + Final Visual Refinement | **Hoàn thành** |
+| Giai đoạn 3B (Trang chủ & Shared UI) | Triển khai Dark Cinematic Luxury lên Trang chủ, Header/Footer/Tokens & 8 ảnh WebP | **Hoàn thành** |
+| Giai đoạn 3C (`/products`, `/products/:slug`) | Đồng bộ Dark Cinematic Luxury cho Cửa hàng & Chi tiết sản phẩm | **Hoàn thành (mã nguồn, build & hồi quy) — Chờ duyệt sang 3D** |
+| **Tiếp theo: Giai đoạn 3D–3E** | Đồng bộ Giỏ hàng/Checkout/Tài khoản/Trang phụ, tách bundle `React.lazy` & kiểm thử toàn diện | **Chờ xác nhận của chủ dự án** |

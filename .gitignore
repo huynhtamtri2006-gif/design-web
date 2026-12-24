@@ -1,0 +1,57 @@
+# ==========================================================================
+# TIỆM NGÀY XƯA (DESIGN WEB COFFEE) — .gitignore
+# ==========================================================================
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.vite/
+*.local
+
+# Python & Backend (Phase 4+)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets, credentials & environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*.json
+*credentials*.json
+
+# Logs, caches & temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.cache/
+tmp/
+temp/
+.tmp/
+
+# AI tool runtime caches & personal local configs
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+.impeccable/live/
+.claude/
+
+# Editor & OS metadata
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

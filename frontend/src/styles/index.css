@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "./design-tokens.css";
+@import "./motion.css";
+
+/*
+ * Ánh xạ Design Tokens sang Tailwind v4 qua `@theme inline`.
+ * Trỏ trực tiếp vào biến gốc `--tnx-*` để tránh tự tham chiếu vòng
+ * và sinh ra đầy đủ `font-display`, `font-sans` cùng các token màu sáng/tối.
+ */
+@theme inline {
+  --color-bg: var(--tnx-ivory-paper);
+  --color-surface: var(--tnx-linen-surface);
+  --color-surface-hover: var(--tnx-parchment-tint);
+  --color-surface-elevated: var(--tnx-white-pure);
+  --color-surface-dark: var(--tnx-lacquer-ink);
+  --color-surface-dark-deep: var(--tnx-espresso-deep);
+
+  --color-ink: var(--tnx-lacquer-ink);
+  --color-muted: var(--tnx-muted-wood);
+  --color-on-dark: var(--tnx-ivory-paper);
+  --color-on-dark-muted: var(--tnx-dark-muted);
+  --color-on-dark-subtle: var(--tnx-dark-subtle);
+  --color-on-primary-muted: var(--tnx-shutter-green-soft);
+
+  --color-border: var(--tnx-warm-border);
+  --color-border-strong: var(--tnx-warm-border-strong);
+  --color-control-border: var(--tnx-control-border);
+
+  --color-primary: var(--tnx-shutter-green);
+  --color-primary-bright: var(--tnx-shutter-green-bright);
+  --color-primary-hover: var(--tnx-shutter-green-dark);
+  --color-primary-soft: var(--tnx-shutter-green-soft);
+  --color-primary-fg: var(--tnx-ivory-paper);
+
+  --color-accent: var(--tnx-lacquer-red);
+  --color-accent-hover: var(--tnx-lacquer-red-dark);
+  --color-accent-soft: var(--tnx-lacquer-red-soft);
+  --color-accent-on-dark: var(--tnx-lacquer-red-light);
+
+  --color-highlight: var(--tnx-burnished-brass);
+  --color-highlight-soft: var(--tnx-burnished-brass-soft);
+  --color-highlight-on-dark: var(--tnx-antique-brass);
+
+  --color-success: var(--tnx-forest-ok);
+  --color-success-soft: var(--tnx-forest-ok-soft);
+  --color-warning: var(--tnx-amber-roast);
+  --color-warning-soft: var(--tnx-amber-roast-soft);
+  --color-error: var(--tnx-crimson-err);
+  --color-error-soft: var(--tnx-crimson-err-soft);
+
+  --font-display: var(--tnx-font-display);
+  --font-sans: var(--tnx-font-body);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--tnx-font-body);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--tnx-font-display);
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  header :focus-visible,
+  footer :focus-visible,
+  [data-surface='dark'] :focus-visible {
+    outline-color: var(--color-highlight-on-dark);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

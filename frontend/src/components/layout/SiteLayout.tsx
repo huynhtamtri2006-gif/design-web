@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import { ScrollProgressBar } from '../ui/ScrollProgressBar';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
+import { RouteLoadingFallback } from './RouteLoadingFallback';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
@@ -45,12 +47,16 @@ export function SiteLayout() {
       <SiteHeader searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
-        <div
-          key={pathname}
-          className={`flex flex-1 flex-col ${routeTransition.animated ? 'tnx-route-fade' : ''}`}
-        >
-          <Outlet context={{ searchQuery, setSearchQuery } satisfies SiteLayoutContext} />
-        </div>
+        <RouteErrorBoundary key={`err-${pathname}`}>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <div
+              key={pathname}
+              className={`flex flex-1 flex-col ${routeTransition.animated ? 'tnx-route-fade' : ''}`}
+            >
+              <Outlet context={{ searchQuery, setSearchQuery } satisfies SiteLayoutContext} />
+            </div>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       <SiteFooter />

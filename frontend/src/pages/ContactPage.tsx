@@ -8,8 +8,8 @@ import {
   MapPin,
   Phone,
 } from 'lucide-react';
-import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { Button, ButtonLink } from '../components/ui/Button';
+import { PageBanner } from '../components/ui/PageBanner';
 
 /**
  * Trang Liên hệ (/contact).
@@ -20,30 +20,19 @@ import { Button, ButtonLink } from '../components/ui/Button';
 export function ContactPage() {
   return (
     <div className="flex-1 bg-[var(--color-bg)]">
-      {/* Phần đầu trang biên tập */}
-      <section className="border-b border-[var(--color-border)] bg-[var(--color-bg)] py-10 lg:py-14">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Liên hệ' }]} />
-
-          <div className="mt-5 max-w-[64ch]">
-            <h1 className="font-display text-[30px] leading-[1.18] font-semibold text-[var(--color-text)] sm:text-[40px]">
-              Liên hệ TIỆM NGÀY XƯA
-            </h1>
-            <p className="mt-3 text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-              Trang thông tin liên hệ và hướng dẫn hỗ trợ khách hàng thuộc bản giới thiệu giao diện.
-              Các kênh liên lạc chính thức và tính năng gửi tin nhắn sẽ được kích hoạt khi dự án kết
-              nối máy chủ Backend.
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* Banner mở đầu nền Espresso Đậm */}
+      <PageBanner
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Liên hệ' }]}
+        title="Liên hệ TIỆM NGÀY XƯA"
+        description="Trang thông tin liên hệ và hướng dẫn hỗ trợ khách hàng thuộc bản giới thiệu giao diện. Các kênh liên lạc chính thức và tính năng gửi tin nhắn sẽ được kích hoạt khi dự án kết nối máy chủ Backend."
+      />
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto grid max-w-[1280px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-12 lg:px-8">
           {/* Cột trái (5/12): Thông tin liên hệ trung thực + Hướng dẫn hỗ trợ + Liên kết chính sách */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-              <h2 className="font-display text-[21px] font-medium text-[var(--color-text)]">
+            <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-[var(--color-surface)] p-6">
+              <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
                 Thông tin liên hệ dự kiến
               </h2>
               <p className="mt-2 text-[13.5px] leading-[1.65] text-[var(--color-text-muted)]">
@@ -119,7 +108,7 @@ export function ContactPage() {
             </div>
 
             {/* Hướng dẫn hỗ trợ & liên kết chính sách */}
-            <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
+            <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-6">
               <h2 className="font-display text-[20px] font-medium text-[var(--color-text)]">
                 Hướng dẫn &amp; Chính sách liên quan
               </h2>
@@ -193,7 +182,7 @@ export function ContactPage() {
                 <span>Biểu mẫu xem trước · Chờ kết nối Backend</span>
               </div>
 
-              <h2 className="mt-4 font-display text-[24px] font-medium text-[var(--color-text)] sm:text-[28px]">
+              <h2 className="mt-4 font-display text-[25px] font-medium text-[var(--color-text)] sm:text-[28px]">
                 Gửi lời nhắn cho tiệm
               </h2>
 
@@ -217,7 +206,7 @@ export function ContactPage() {
               <form
                 onSubmit={(event) => event.preventDefault()}
                 aria-describedby="contact-preview-note"
-                className="mt-6 space-y-5 rounded-[var(--tnx-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 sm:p-6"
+                className="mt-6 space-y-5 rounded-[var(--tnx-radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-5 sm:p-6"
               >
                 <p id="contact-preview-note" className="sr-only">
                   Biểu mẫu liên hệ đang ở trạng thái xem trước và tạm khóa gửi cho đến khi kết nối

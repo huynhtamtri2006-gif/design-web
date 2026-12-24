@@ -1,8 +1,8 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
 > **Cập nhật lần cuối:** 24/12/2026  
-> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3C — Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign** và thiết lập thành công **Git Checkpoint trên GitHub** (`https://github.com/huynhtamtri2006-gif/design-web`, nhánh `main` đồng bộ `origin/main`, commit gốc `625bab5`, đầy đủ `README.md` & `.gitignore`).  
-> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra repository trên GitHub và giao diện Giai đoạn 3C** trước khi chuyển sang **Giai đoạn 3D**.
+> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3D — Đồng bộ Dark Cinematic Luxury toàn bộ các trang Thương mại/Tài khoản/Thông tin & Tách mã theo route (`N16` — `React.lazy` + `Suspense` + `RouteErrorBoundary`)** trên nhánh `feat/phase-3d-commerce-pages-and-splitting` (giảm bundle JS chính từ `524.67 kB` xuống `364.73 kB`, `-30.48%`).  
+> **Công việc tiếp theo:** **Chờ chủ dự án rà soát nhánh `feat/phase-3d-commerce-pages-and-splitting` trên GitHub và duyệt merge vào `main`** trước khi chuyển sang **Giai đoạn 3E** hoặc **Giai đoạn 4 (Backend)**.
 
 ---
 
@@ -19,8 +19,9 @@
 | **Giai đoạn 2.2E** | Các trang thông tin thương hiệu & hỗ trợ (`/about`, `/contact`, `/policies/shipping`, `/policies/returns`) | **Hoàn thành (mã nguồn & build)** |
 | **Giai đoạn 3A** | Luxury Coffee Editorial Redesign Concept (Comp-first): Khóa **Phương án A — Dark Cinematic Luxury**, hoàn thiện bản mẫu Desktop `1440px` & Mobile `375px` + Final Visual Refinement | **Hoàn thành** |
 | **Giai đoạn 3B** | Triển khai Phương án A lên Trang chủ, thành phần dùng chung (`SiteHeader`, `SiteFooter`, `SiteLayout`, `Button`, `ProductCard`, `FlavorProfileBar`), Design Tokens v2.0 & 8 ảnh WebP | **Hoàn thành** |
-| **Giai đoạn 3C** | Đồng bộ Dark Cinematic Luxury cho trang Cửa hàng (`/products`), trang Chi tiết sản phẩm (`/products/:slug`) và `Breadcrumb` nền tối | **Hoàn thành (mã nguồn, build & hồi quy) — Chờ duyệt sang 3D** |
-| **Giai đoạn 3D–3E** | Đồng bộ các trang còn lại (Giỏ hàng, Checkout, Tài khoản, Giới thiệu/Liên hệ/Chính sách), tối ưu bundle `React.lazy` & kiểm thử tổng thể | Chưa bắt đầu |
+| **Giai đoạn 3C** | Đồng bộ Dark Cinematic Luxury cho trang Cửa hàng (`/products`), trang Chi tiết sản phẩm (`/products/:slug`) và `Breadcrumb` nền tối | **Hoàn thành** |
+| **Giai đoạn 3D** | Đồng bộ toàn bộ trang Giỏ hàng, Checkout, Xác nhận đơn, Tài khoản/Auth, Giới thiệu, Liên hệ, Chính sách, Nguồn ảnh, `404` & tối ưu tách mã route (`N16`) | **Hoàn thành trên nhánh `feat/phase-3d-commerce-pages-and-splitting` — Chờ duyệt merge** |
+| **Giai đoạn 3E** | Kiểm thử trực quan, responsive, accessibility & hiệu suất tổng thể toàn storefront | Chưa bắt đầu |
 | **Giai đoạn 4** | Backend (Python FastAPI) & Thiết lập PostgreSQL | Chưa bắt đầu |
 | **Giai đoạn 5** | Kết nối Frontend với Backend API (thay Mock Data bằng API thật) | Chưa bắt đầu |
 | **Giai đoạn 6** | Admin Dashboard (`/admin`) | Chưa bắt đầu |
@@ -252,6 +253,26 @@
 * **Commit mốc Giai đoạn 1–3C:** `625bab5` — `feat: complete storefront phase 1-3c dark cinematic luxury` (`332` tệp hợp lệ, gồm mã nguồn `frontend/`, `assets/`, `docs/`, bản mẫu GĐ 3A, `README.md` chuẩn portfolio và `.gitignore` hoàn thiện).
 * **Kiểm tra bảo mật & sạch mã nguồn:** `ZERO_SECRET_TOKENS_FOUND`, đã loại trừ `node_modules/`, `frontend/dist/`, `.env*`, tệp cache/log và runtime cục bộ (`.impeccable/hook.cache.json`, `.impeccable/config.local.json`, `.impeccable/live/`, `.claude/`).
 
+### Giai đoạn 3D — Đồng bộ Các trang Thương mại, Tài khoản, Hỗ trợ & Tối ưu Tách mã Route (`N16`) *(Đã hoàn thành trên nhánh `feat/phase-3d-commerce-pages-and-splitting`)*
+
+* **Quy trình Git an toàn:** Tạo và làm việc hoàn toàn trên nhánh `feat/phase-3d-commerce-pages-and-splitting` từ `main` (`0f2d1de`); giữ nguyên nhánh `main` ổn định (chưa merge trước khi được chủ dự án duyệt).
+* **Thành phần dùng chung & Tách mã theo route (`N16`):**
+  * Tạo [PageBanner.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/PageBanner.tsx): Banner mở đầu nền Espresso Đậm `#18110E` (`data-surface="dark"`, ánh tỏa Đồng cổ dịu, đường chỉ `36px`, `Breadcrumb surface="dark"`, `Lora` H1) dùng chung cho 11 trang phụ & thương mại.
+  * Tạo [RouteLoadingFallback.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/RouteLoadingFallback.tsx) (khung chờ khớp bố cục Banner Espresso + Nền Kem, `min-h-[65vh]`, tôn trọng `prefers-reduced-motion`) và [RouteErrorBoundary.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/RouteErrorBoundary.tsx) (xử lý lỗi tải chunk bằng thông báo tiếng Việt + nút `Tải lại trang` / `Về Trang chủ`).
+  * Cập nhật [SiteLayout.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteLayout.tsx) bọc `<Outlet />` bên trong `<RouteErrorBoundary key={...}><Suspense fallback={<RouteLoadingFallback />}>` để **không bao giờ làm remount `SiteHeader`, `SiteFooter`, `ScrollProgressBar` hay `CartContext`** khi chuyển trang.
+  * Cập nhật [App.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/App.tsx): giữ `HomePage` tải trực tiếp ở gói chính (tối ưu LCP Trang chủ) và chuyển toàn bộ **13 trang còn lại** sang `React.lazy`.
+* **Đồng bộ 11 trang theo phong cách Dark Cinematic Luxury × Vietnamese Nostalgia:**
+  * **Thương mại & Tài khoản:** [CartPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/CartPage.tsx), [CheckoutPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/CheckoutPage.tsx), [OrderConfirmationPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/OrderConfirmationPage.tsx) (tích hợp **Success Checkmark Đồng cổ** trên Banner Espresso Đậm), [AccountPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AccountPage.tsx) (phong cách cửa hàng biên tập, không dashboard SaaS), [AuthPreviewPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AuthPreviewPage.tsx) (`/login`, `/register` giữ khóa xem trước, không fake auth).
+  * **Thông tin & Hỗ trợ:** [AboutPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/AboutPage.tsx) (xen kẽ Espresso Đậm → Kem → Xanh Cửa Chớp `#1F4035` → Kem → Be Ấm kèm 4 ảnh cảnh quan địa phương thật), [ContactPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ContactPage.tsx), [ShippingPolicyPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ShippingPolicyPage.tsx), [ReturnsPolicyPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ReturnsPolicyPage.tsx), [ImageSourcesPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ImageSourcesPage.tsx) và [UpcomingPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/UpcomingPage.tsx) (`404`).
+* **Đo dung lượng Bundle trước và sau tối ưu (`N16`):**
+  * **Trước GĐ 3D (GĐ 3C):** 1 chunk JS duy nhất `index-*.js` = **`524.67 kB`** (`140.57 kB` gzip) *(vượt ngưỡng cảnh báo 500 kB của Vite)*.
+  * **Sau GĐ 3D (`React.lazy`):** Chunk JS tải ban đầu `index-*.js` = **`364.73 kB`** (`110.92 kB` gzip) — **giảm `-159.94 kB` raw (`-30.48%`) và `-29.65 kB` gzip (`-21.09%`)**, hết hoàn toàn cảnh báo `> 500 kB`; 13 route phụ tách thành các chunk nhỏ `5.09 kB – 21.08 kB` tải theo nhu cầu; CSS `73.08 kB` (`12.70 kB` gzip).
+* **Kiểm thử (Giai đoạn 3D):**
+  * `npm --prefix frontend run build` (`tsc -b && vite build`): **PASS** (`0` lỗi, `14.35s`, hết cảnh báo chunk > 500 kB).
+  * Kiểm thử hồi quy & kiểm tra tĩnh (`verify_phase_3d.mjs`): **PASS** (`ALL_PHASE_3D_REGRESSION_AND_STATIC_CHECKS_PASSED` — `tsxHexCount=0`, `tsAnyCount=0`, `uiJargonCount=0`, `10/10` WebP, `13` lazy routes, bộ lọc/URL query, giỏ hàng cộng dồn/tách độ xay/chặn hết hàng/khôi phục `localStorage` hỏng, COD checkout validation/tính tổng/`0` PII trong `localStorage`, tìm kiếm/xóa lịch sử đơn giữ nguyên giỏ hàng).
+  * Bảo toàn phạm vi: Trang chủ (GĐ 3B), `/products` & `/products/:slug` (GĐ 3C) không bị sửa đổi ngoài phạm vi.
+  * **Chưa xác minh được:** Chưa kiểm thử trực quan, điều hướng bàn phím và responsive (`375/768/1024/1440/1920px`) tự động trên Chrome thật do Chrome cục bộ chưa bật *Remote Debugging* (`DevToolsActivePort` — `ENOENT`).
+
 ---
 
 ## 3. Backlog Đã Ghi nhận cho Các Giai đoạn Tiếp theo (`N8–N16`)
@@ -266,7 +287,7 @@
 | **N11** | Giảm mật độ 7–8 dòng trên thẻ sản phẩm và tối ưu chiều cao dải demo trên mobile `375px` | **Đã xử lý ở Giai đoạn 3B** |
 | **N13** | Nâng `FlavorProfileBar` sang `role="meter"`, thêm `role="region" aria-label` cho `#header-search-panel`, tránh remount `<span>` bounce 2 lần ở `SiteHeader` | **Đã xử lý ở Giai đoạn 3B** |
 | **N14** | Đồng bộ 6 motion token sang `assets/design-tokens.json`, thay `border-white/15` Footer bằng token nền tối, nâng viền `Button secondary` sang `--btn-outline-border`, bỏ `.tabular-nums` trùng lặp ở `index.css` | **Đã xử lý ở Giai đoạn 3B** |
-| **N16** | Tách bundle JS theo route (`React.lazy` + `Suspense`) để đưa chunk chính xuống dưới ngưỡng cảnh báo `500 kB` của Vite (hiện `520.65 kB` raw / `139.57 kB` gzip) | Giai đoạn 3D (Tối ưu hiệu suất) |
+| **N16** | Tách bundle JS theo route (`React.lazy` + `Suspense` + `RouteErrorBoundary`) đưa chunk chính từ `524.67 kB` xuống `364.73 kB` (`-30.48%`) | **Đã xử lý ở Giai đoạn 3D** |
 
 ---
 
@@ -282,5 +303,6 @@
 | Giai đoạn 2.2E (`/about`, `/contact`, `/policies/*`) | Thông tin thương hiệu, liên hệ xem trước & chính sách dự thảo | **Hoàn thành (mã nguồn, test hồi quy & build)** |
 | Giai đoạn 3A (Phương án A chính thức) | Bản mẫu Desktop `1440px` & Mobile `375px` + Final Visual Refinement | **Hoàn thành** |
 | Giai đoạn 3B (Trang chủ & Shared UI) | Triển khai Dark Cinematic Luxury lên Trang chủ, Header/Footer/Tokens & 8 ảnh WebP | **Hoàn thành** |
-| Giai đoạn 3C (`/products`, `/products/:slug`) | Đồng bộ Dark Cinematic Luxury cho Cửa hàng & Chi tiết sản phẩm | **Hoàn thành (mã nguồn, build & hồi quy) — Chờ duyệt sang 3D** |
-| **Tiếp theo: Giai đoạn 3D–3E** | Đồng bộ Giỏ hàng/Checkout/Tài khoản/Trang phụ, tách bundle `React.lazy` & kiểm thử toàn diện | **Chờ xác nhận của chủ dự án** |
+| Giai đoạn 3C (`/products`, `/products/:slug`) | Đồng bộ Dark Cinematic Luxury cho Cửa hàng & Chi tiết sản phẩm | **Hoàn thành** |
+| Giai đoạn 3D (Commerce, Support & Splitting `N16`) | Đồng bộ 11 trang còn lại + tách route `React.lazy` (`-30.48%` JS đầu) | **Hoàn thành trên nhánh `feat/phase-3d-commerce-pages-and-splitting` — Chờ duyệt merge** |
+| **Tiếp theo: Merge 3D → Giai đoạn 3E / GĐ 4** | Kiểm thử trình duyệt/responsive tổng thể hoặc khởi tạo Backend FastAPI & PostgreSQL | **Chờ xác nhận của chủ dự án** |

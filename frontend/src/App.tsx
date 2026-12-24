@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { ScrollManager } from './components/layout/ScrollManager';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { CartProvider } from './context/CartContext';
@@ -59,40 +59,38 @@ const UpcomingPage = lazy(() =>
 
 export function App() {
   return (
-    <BrowserRouter>
-      <CartProvider>
-        <ScrollManager />
-        <Routes>
-          <Route element={<SiteLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/products" element={<ProductsPage />} />
-            <Route path="/products/:slug" element={<ProductDetailPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/order-confirmation/:orderCode" element={<OrderConfirmationPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/login" element={<AuthPreviewPage mode="login" />} />
-            <Route path="/register" element={<AuthPreviewPage mode="register" />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/policies/shipping" element={<ShippingPolicyPage />} />
-            <Route path="/policies/returns" element={<ReturnsPolicyPage />} />
-            <Route path="/image-sources" element={<ImageSourcesPage />} />
-            <Route
-              path="*"
-              element={
-                <UpcomingPage
-                  isNotFound
-                  title="Không tìm thấy trang bạn yêu cầu"
-                  phaseLabel="404"
-                  description="Đường dẫn này không tồn tại trên hệ thống hoặc đã được thay đổi. Bạn có thể quay về Trang chủ TIỆM NGÀY XƯA để tiếp tục khám phá."
-                />
-              }
-            />
-          </Route>
-        </Routes>
-      </CartProvider>
-    </BrowserRouter>
+    <CartProvider>
+      <ScrollManager />
+      <Routes>
+        <Route element={<SiteLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/order-confirmation/:orderCode" element={<OrderConfirmationPage />} />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/login" element={<AuthPreviewPage mode="login" />} />
+          <Route path="/register" element={<AuthPreviewPage mode="register" />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/policies/shipping" element={<ShippingPolicyPage />} />
+          <Route path="/policies/returns" element={<ReturnsPolicyPage />} />
+          <Route path="/image-sources" element={<ImageSourcesPage />} />
+          <Route
+            path="*"
+            element={
+              <UpcomingPage
+                isNotFound
+                title="Không tìm thấy trang bạn yêu cầu"
+                phaseLabel="404"
+                description="Đường dẫn này không tồn tại trên hệ thống hoặc đã được thay đổi. Bạn có thể quay về Trang chủ TIỆM NGÀY XƯA để tiếp tục khám phá."
+              />
+            }
+          />
+        </Route>
+      </Routes>
+    </CartProvider>
   );
 }
 

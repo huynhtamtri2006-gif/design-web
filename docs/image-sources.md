@@ -39,3 +39,11 @@
 | `frontend/public/brand/favicon.svg` & `assets/brand/*.svg` | Favicon & Tài sản logo gốc | `0.9 KB` | Thiết kế SVG nội bộ dự án (Giai đoạn 1) | Thuộc sở hữu dự án TIỆM NGÀY XƯA | Giữ nguyên; web UI dùng `<BrandLogo />` inline SVG | Đang sử dụng |
 
 > **Ghi chú tuân thủ giấy phép ShareAlike:** Các bản phái sinh WebP từ ảnh mang giấy phép **CC BY-SA 2.0 / 3.0 / 4.0** (`beans-robusta-bmt.webp`, `beans-arabica-caudat.webp`, `region-bmt.webp`, `region-sonla.webp`, `region-khesanh.webp`) được chia sẻ theo đúng giấy phép tương ứng và ghi công đầy đủ trên cả tài liệu này lẫn trang công khai `/image-sources`.
+
+---
+
+## 4. Mô hình 3D Phin Cà Phê Việt Nam (Giai đoạn 3E.2 — Nguồn nguyên bản bằng code)
+
+* **Tệp nguồn:** `frontend/src/three/createVietnamesePhinModel.ts` (dựng bằng Three.js `0.188.0`).
+* **Bản chất tài nguyên:** 100% hình học thủ tục (`LatheGeometry`, `TubeGeometry`, `CylinderGeometry`, `TorusGeometry`, `CapsuleGeometry`) cùng 4 texture `256×256` sinh trực tiếp bằng Canvas 2D trong bộ nhớ (kim loại phay xước, lỗ lọc đồng tâm, vân gỗ trầm, bóng tiếp xúc). Không sử dụng file `.glb`/`.gltf` hay texture từ bên thứ ba.
+* **Phạm vi minh họa:** Mô hình hình học 3D minh họa cấu tạo phin cà phê truyền thống Việt Nam cho dự án học tập — không đại diện cho ảnh chụp hay sản phẩm thương mại thực tế. Ảnh tĩnh dự phòng trước khi tải hoặc khi không có WebGL tái sử dụng `hero-phin.webp`.

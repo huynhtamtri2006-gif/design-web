@@ -7,7 +7,7 @@ interface HeroSectionProps {
 }
 
 /**
- * HeroSection — Dark Cinematic Luxury kết hợp Cinematic Multi-layer Parallax (Giai đoạn 3E.2 — Hiệu ứng B).
+ * HeroSection — Dark Cinematic Luxury kết hợp Cinematic Multi-layer Parallax.
  * - Phân tách 3 lớp độc lập: ảnh phin cà phê (nền), lớp ánh sáng vàng ấm (khí quyển) và khối chữ/CTA (tiền cảnh ≤ 3.5px).
  * - Phản hồi theo chuột và mức cuộn trang qua 1 vòng rAF có điều kiện; tự dừng khi Hero khuất viewport hoặc tab ẩn.
  * - Tắt hoàn toàn trên mobile/thiết bị cảm ứng và prefers-reduced-motion; không dùng scroll hijacking, không cản LCP.

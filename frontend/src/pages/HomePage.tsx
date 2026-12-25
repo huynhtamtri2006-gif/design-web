@@ -4,6 +4,7 @@ import { BrandStorySection } from '../components/home/BrandStorySection';
 import { FeaturedProductsSection } from '../components/home/FeaturedProductsSection';
 import { HeroSection } from '../components/home/HeroSection';
 import { OriginRegionsSection } from '../components/home/OriginRegionsSection';
+import { Phin3DSection } from '../components/home/Phin3DSection';
 import { TasteGuideSection } from '../components/home/TasteGuideSection';
 import { useSiteLayoutContext } from '../components/layout/SiteLayout';
 import {
@@ -113,10 +114,13 @@ export function HomePage() {
       {/* 3. Câu chuyện TIỆM NGÀY XƯA */}
       <BrandStorySection />
 
-      {/* 4. Vùng trồng cà phê Việt Nam (bố cục kể chuyện biên tập, không gộp vùng) */}
+      {/* 4. Khám phá phin cà phê 360° (Three.js nạp lười theo nhu cầu) */}
+      <Phin3DSection />
+
+      {/* 5. Vùng trồng cà phê Việt Nam (bố cục kể chuyện biên tập, không gộp vùng) */}
       <OriginRegionsSection regions={regions} />
 
-      {/* 5. Hướng dẫn lựa chọn gu cà phê */}
+      {/* 6. Hướng dẫn lựa chọn gu cà phê */}
       <TasteGuideSection guides={tasteGuides} />
     </>
   );

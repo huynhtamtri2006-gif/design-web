@@ -1,7 +1,7 @@
 # Backend — TIỆM NGÀY XƯA (Mini Full-stack MVP)
 
 > **Ngăn xếp công nghệ:** Python `3.12.10` + FastAPI + PostgreSQL `16` + SQLAlchemy `2.0` + Psycopg `3` + Alembic + Pydantic `v2` + Pytest.  
-> **Trạng thái hiện tại (Giai đoạn 4B.6):** Đã hoàn thiện 8 SQLAlchemy 2.0 ORM models, cấu hình Alembic an toàn (chặn downgrade trên DB chính), áp dụng Initial Migration `0001_initial_8_tables.py` lên cả `tiem_ngay_xua` và `tiem_ngay_xua_test`, và vượt qua bộ kiểm thử ràng buộc `pytest`.
+> **Trạng thái hiện tại (Giai đoạn 4B.7):** Đã hoàn thiện 8 SQLAlchemy 2.0 ORM models, Initial Migration `0001_initial_8_tables.py`, và nạp thành công **37 bản ghi danh mục cà phê mẫu** (`4` danh mục, `5` độ xay, `4` sản phẩm, `10` biến thể, `9` liên kết độ xay, `5` liên kết vùng trồng; `0` đơn hàng giả) bằng script Seed idempotent trên cả `tiem_ngay_xua_test` và `tiem_ngay_xua`.
 
 ---
 
@@ -59,13 +59,29 @@ Mọi lệnh Alembic chạy từ thư mục gốc dự án (`D:\DESIGN WEB COFFE
 .\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test downgrade base
 .\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test upgrade head
 
-# Chạy bộ kiểm thử ràng buộc PostgreSQL trên tiem_ngay_xua_test
-.\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_database_constraints.py -v
+# Chạy bộ kiểm thử tự động (ràng buộc DB + Seed idempotent) trên tiem_ngay_xua_test
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests -v
 ```
 
 ---
 
-## 4. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
+## 4. Chạy Seed Dữ liệu & Kiểm tra Toàn vẹn (`backend/scripts/seed.py`)
+
+Script Seed nạp chính xác **37 bản ghi danh mục cà phê** đối chiếu 1:1 với `frontend/src/data/mockProducts.ts`, chạy trong **1 transaction duy nhất**, có tính **idempotent** (chạy nhiều lần không tạo trùng, không tự ghi đè tồn kho đã thay đổi), báo lỗi và rollback khi gặp xung đột, đồng bộ Identity Sequence không làm lùi sequence, và **không tạo đơn hàng giả** (`orders = 0`, `order_items = 0`).
+
+Bắt buộc chỉ định rõ database đích (`--db test` hoặc `--db dev`, không tự fallback):
+
+```powershell
+# Seed vào database kiểm thử (tiem_ngay_xua_test)
+.\backend\.venv\Scripts\python.exe backend/scripts/seed.py --db test
+
+# Seed vào database phát triển (tiem_ngay_xua)
+.\backend\.venv\Scripts\python.exe backend/scripts/seed.py --db dev
+```
+
+---
+
+## 5. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
 
 ```text
 backend/
@@ -89,6 +105,10 @@ backend/
 │   ├── schemas/                   # Hợp đồng Pydantic v2 cho dữ liệu vào/ra API (GĐ 4C–4D)
 │   ├── services/                  # Lớp 2 (Nghiệp vụ): lọc sản phẩm, Transaction trừ kho, Idempotency (GĐ 4C–4D)
 │   └── routers/                   # Lớp 1 (HTTP): endpoint REST dưới tiền tố /api/v1 (GĐ 4B.7–4D)
+├── scripts/
+│   ├── seed_data.py               # 37 bản ghi danh mục đối chiếu 1:1 với mockProducts.ts (0 đơn hàng giả)
+│   └── seed.py                    # Script Seed idempotent, 1 transaction, kiểm tra xung đột & đồng bộ sequence
 └── tests/
-    └── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
+    ├── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
+    └── test_seed.py                  # Kiểm thử Seed 37 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
 ```

@@ -71,44 +71,55 @@ def db_session(test_engine) -> Generator[Session, None, None]:
 
 
 def _create_base_catalog(session: Session) -> dict[str, object]:
-    """Tạo bộ dữ liệu mẫu tối thiểu trong transaction đang mở (tự rollback sau test)."""
+    """Tạo bộ dữ liệu mẫu tối thiểu trong transaction đang mở (tương thích cả DB trống lẫn DB đã seed)."""
     category = Category(
-        slug="rang-xay-pha-phin",
-        name="Rang xay pha phin",
+        slug="test-constraint-phin",
+        name="Danh mục kiểm thử ràng buộc",
         format_label="Xay pha phin",
         short_description="Mô tả danh mục kiểm thử.",
         recommended_for="Phin nhôm, phin đồng",
-        sort_order=1,
+        sort_order=99,
     )
     session.add(category)
     session.flush()
 
-    grind_whole = GrindOption(
-        code="whole_bean",
-        label="Nguyên hạt (mặc định)",
-        hint="Giữ nguyên hạt rang.",
-        brew_method=None,
-        is_whole_bean=True,
-        sort_order=1,
+    def _get_or_create_grind(
+        code: str,
+        label: str,
+        hint: str,
+        brew_method: str | None,
+        is_whole_bean: bool,
+        sort_order: int,
+    ) -> GrindOption:
+        existing = session.execute(
+            text("SELECT id FROM grind_options WHERE code = :code"),
+            {"code": code},
+        ).scalar_one_or_none()
+        if existing is not None:
+            found = session.get(GrindOption, existing)
+            assert found is not None
+            return found
+        option = GrindOption(
+            code=code,
+            label=label,
+            hint=hint,
+            brew_method=brew_method,
+            is_whole_bean=is_whole_bean,
+            sort_order=sort_order,
+        )
+        session.add(option)
+        session.flush()
+        return option
+
+    grind_whole = _get_or_create_grind(
+        "whole_bean", "Nguyên hạt (mặc định)", "Giữ nguyên hạt rang.", None, True, 1
     )
-    grind_phin = GrindOption(
-        code="phin",
-        label="Xay vừa — Pha phin",
-        hint="Cỡ xay cho phin.",
-        brew_method="phin",
-        is_whole_bean=False,
-        sort_order=2,
+    grind_phin = _get_or_create_grind(
+        "phin", "Xay vừa — Pha phin", "Cỡ xay cho phin.", "phin", False, 2
     )
-    grind_espresso = GrindOption(
-        code="espresso",
-        label="Xay mịn — Pha máy / Moka",
-        hint="Cỡ xay cho máy pha.",
-        brew_method="espresso",
-        is_whole_bean=False,
-        sort_order=3,
+    grind_espresso = _get_or_create_grind(
+        "espresso", "Xay mịn — Pha máy / Moka", "Cỡ xay cho máy pha.", "espresso", False, 3
     )
-    session.add_all([grind_whole, grind_phin, grind_espresso])
-    session.flush()
 
     product = Product(
         category_id=category.id,
@@ -273,7 +284,7 @@ def test_unique_constraints_across_catalog(db_session: Session) -> None:
         with db_session.begin_nested():
             db_session.add(
                 Category(
-                    slug="rang-xay-pha-phin",
+                    slug="test-constraint-phin",
                     name="Trùng slug",
                     format_label="Xay",
                     short_description="Test",
@@ -388,17 +399,12 @@ def test_price_stock_and_data_dictionary_check_constraints(db_session: Session) 
     # GrindOption mâu thuẫn (is_whole_bean=True nhưng brew_method != NULL) bị chặn
     with pytest.raises(IntegrityError):
         with db_session.begin_nested():
-            db_session.add(
-                GrindOption(
-                    code="cold_brew",
-                    label="Bad grind",
-                    hint="Bad hint",
-                    brew_method="cold_brew",
-                    is_whole_bean=True,
-                    sort_order=9,
+            db_session.execute(
+                text(
+                    "INSERT INTO grind_options (code, label, hint, brew_method, is_whole_bean, sort_order) "
+                    "VALUES ('cold_brew', 'Bad grind', 'Bad hint', 'cold_brew', TRUE, 9)"
                 )
             )
-            db_session.flush()
 
 
 def test_partial_unique_index_for_default_grind(db_session: Session) -> None:

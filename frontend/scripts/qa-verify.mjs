@@ -1,0 +1,455 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const frontendDir = path.resolve(__dirname, '..');
+const srcDir = path.join(frontendDir, 'src');
+const distDir = path.join(frontendDir, 'dist');
+
+function makeMemoryStorage() {
+  const store = new Map();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k) => store.delete(k),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+}
+
+function collectFiles(dir, exts) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectFiles(full, exts));
+    else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+  }
+  return out;
+}
+
+const tsxFiles = collectFiles(srcDir, ['.tsx']);
+const tsFiles = collectFiles(srcDir, ['.ts', '.tsx']);
+const styleFiles = collectFiles(srcDir, ['.css']);
+
+// ============================================================================
+// 1. STATIC HYGIENE, BRAND CONSISTENCY & ZERO-WEBGL CHECK
+// ============================================================================
+const hexMatches = [];
+const anyMatches = [];
+const jargonMatches = [];
+const webglMatches = [];
+const legacyImgMatches = [];
+
+for (const file of tsxFiles) {
+  const text = fs.readFileSync(file, 'utf8');
+  if (/#[0-9a-fA-F]{3,8}\b/.test(text)) hexMatches.push(path.relative(frontendDir, file));
+  if (/\b(WCAG|passe-partout|Phase 3[A-E]|Giai đoạn 3[A-E])\b/i.test(text)) {
+    jargonMatches.push(path.relative(frontendDir, file));
+  }
+  if (/\/images\/[^\s"'`]+\.(?:jpg|jpeg|png)\b/i.test(text)) {
+    legacyImgMatches.push(path.relative(frontendDir, file));
+  }
+}
+
+for (const file of [...tsFiles, ...styleFiles]) {
+  const text = fs.readFileSync(file, 'utf8');
+  if (/\b(OrbitControls|RoomEnvironment|WebGLRenderer|Phin3DViewer|Phin3DSection)\b|from\s+['"]three/.test(text)) {
+    webglMatches.push(path.relative(frontendDir, file));
+  }
+}
+
+for (const file of tsFiles) {
+  const text = fs.readFileSync(file, 'utf8');
+  if (/:\s*any\b|<any>|as\s+any\b/.test(text)) anyMatches.push(path.relative(frontendDir, file));
+}
+
+assert.equal(hexMatches.length, 0, `Hardcoded hex in TSX: ${hexMatches.join(', ')}`);
+assert.equal(anyMatches.length, 0, `TypeScript any found: ${anyMatches.join(', ')}`);
+assert.equal(jargonMatches.length, 0, `Banned UI jargon found: ${jargonMatches.join(', ')}`);
+assert.equal(webglMatches.length, 0, `WebGL/Three.js leftover found: ${webglMatches.join(', ')}`);
+assert.equal(legacyImgMatches.length, 0, `Legacy JPG/PNG image ref found: ${legacyImgMatches.join(', ')}`);
+
+// Brand storytelling sync check
+const aboutSrc = fs.readFileSync(path.join(srcDir, 'pages/AboutPage.tsx'), 'utf8');
+const storySrc = fs.readFileSync(path.join(srcDir, 'components/home/BrandStorySection.tsx'), 'utf8');
+assert.ok(aboutSrc.includes('Có những hương thơm đưa ta trở về.'), 'AboutPage missing opening title');
+assert.ok(aboutSrc.includes('Từ những điều giản dị'), 'AboutPage missing updated section heading');
+assert.ok(aboutSrc.includes('Hương thơm của những ngày xưa'), 'AboutPage missing story theme');
+assert.ok(storySrc.includes('Có những hương thơm đưa ta trở về.'), 'BrandStorySection must sync with AboutPage');
+
+// ============================================================================
+// 2. ROUTER UNIQUENESS & CODE SPLITTING ARCHITECTURE
+// ============================================================================
+const routerFiles = tsFiles.filter((file) =>
+  /BrowserRouter|HashRouter|MemoryRouter|RouterProvider|<Router\b|createBrowserRouter/.test(
+    fs.readFileSync(file, 'utf8'),
+  ),
+);
+assert.equal(routerFiles.length, 1, `Expected exactly 1 Root Router file, got: ${routerFiles.join(', ')}`);
+assert.ok(routerFiles[0].endsWith('main.tsx'), 'Root Router must reside exclusively in main.tsx');
+
+const appSrc = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
+assert.ok(appSrc.includes("import { HomePage } from './pages/HomePage'"), 'HomePage must stay eager');
+const lazyRoutesCount = (appSrc.match(/\blazy\(\(\) =>/g) ?? []).length;
+assert.equal(lazyRoutesCount, 13, `Expected 13 React.lazy routes, got ${lazyRoutesCount}`);
+
+const layoutSrc = fs.readFileSync(path.join(srcDir, 'components/layout/SiteLayout.tsx'), 'utf8');
+assert.ok(layoutSrc.includes('<RouteErrorBoundary'), 'SiteLayout must wrap Outlet in RouteErrorBoundary');
+assert.ok(layoutSrc.includes('<Suspense fallback={<RouteLoadingFallback'), 'SiteLayout must wrap Outlet in Suspense');
+
+// ============================================================================
+// 3. IMAGE & PRODUCTION BUNDLE INTEGRITY
+// ============================================================================
+const expectedWebps = [
+  'hero-phin.webp',
+  'story-roast.webp',
+  'beans-robusta-bmt.webp',
+  'beans-arabica-caudat.webp',
+  'beans-blend-ngayxua.webp',
+  'beans-arabica-khesanh.webp',
+  'region-caudat.webp',
+  'region-bmt.webp',
+  'region-sonla.webp',
+  'region-khesanh.webp',
+];
+for (const img of expectedWebps) {
+  assert.ok(fs.existsSync(path.join(frontendDir, 'public/images', img)), `Missing public image: ${img}`);
+  if (fs.existsSync(path.join(distDir, 'images'))) {
+    assert.ok(fs.existsSync(path.join(distDir, 'images', img)), `Missing dist image: ${img}`);
+  }
+}
+
+assert.ok(fs.existsSync(path.join(distDir, 'assets')), 'dist/assets missing — run npm run build first');
+const distAssets = fs.readdirSync(path.join(distDir, 'assets'));
+const mainJsChunk = distAssets.find((f) => /^index-.*\.js$/.test(f));
+assert.ok(mainJsChunk, 'Main index-*.js chunk missing in dist/assets');
+assert.equal(
+  distAssets.filter((f) => /Phin3D|three|webgl/i.test(f)).length,
+  0,
+  'Unexpected 3D/WebGL chunk present in dist/assets',
+);
+
+// ============================================================================
+// 4. RUNTIME SSR RENDER ACROSS ALL STOREFRONT ROUTES & 404
+// ============================================================================
+const esbuild = await import(pathToFileURL(path.join(frontendDir, 'node_modules/esbuild/lib/main.js')).href);
+const tmpBundle = path.join(os.tmpdir(), `tnx-qa-ssr-${Date.now()}.cjs`);
+
+try {
+  await esbuild.build({
+    stdin: {
+      contents: `
+        import React from 'react';
+        import { renderToString } from 'react-dom/server';
+        import { MemoryRouter, Route, Routes } from 'react-router-dom';
+        import App from './src/App';
+        import { CartProvider } from './src/context/CartContext';
+        import { SiteLayout } from './src/components/layout/SiteLayout';
+        import { ProductsPage } from './src/pages/ProductsPage';
+        import { ProductDetailPage } from './src/pages/ProductDetailPage';
+        import { CartPage } from './src/pages/CartPage';
+        import { CheckoutPage } from './src/pages/CheckoutPage';
+        import { OrderConfirmationPage } from './src/pages/OrderConfirmationPage';
+        import { AccountPage } from './src/pages/AccountPage';
+        import { AuthPreviewPage } from './src/pages/AuthPreviewPage';
+        import { AboutPage } from './src/pages/AboutPage';
+        import { ContactPage } from './src/pages/ContactPage';
+        import { ShippingPolicyPage } from './src/pages/ShippingPolicyPage';
+        import { ReturnsPolicyPage } from './src/pages/ReturnsPolicyPage';
+        import { ImageSourcesPage } from './src/pages/ImageSourcesPage';
+        import { UpcomingPage } from './src/pages/UpcomingPage';
+
+        export function renderAppHome() {
+          return renderToString(
+            React.createElement(MemoryRouter, { initialEntries: ['/'] }, React.createElement(App))
+          );
+        }
+
+        export function renderRouteDirectly(url) {
+          return renderToString(
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: [url] },
+              React.createElement(
+                CartProvider,
+                null,
+                React.createElement(
+                  Routes,
+                  null,
+                  React.createElement(
+                    Route,
+                    { element: React.createElement(SiteLayout) },
+                    React.createElement(Route, { path: '/products', element: React.createElement(ProductsPage) }),
+                    React.createElement(Route, { path: '/products/:slug', element: React.createElement(ProductDetailPage) }),
+                    React.createElement(Route, { path: '/cart', element: React.createElement(CartPage) }),
+                    React.createElement(Route, { path: '/checkout', element: React.createElement(CheckoutPage) }),
+                    React.createElement(Route, { path: '/order-confirmation/:orderCode', element: React.createElement(OrderConfirmationPage) }),
+                    React.createElement(Route, { path: '/account', element: React.createElement(AccountPage) }),
+                    React.createElement(Route, { path: '/login', element: React.createElement(AuthPreviewPage, { mode: 'login' }) }),
+                    React.createElement(Route, { path: '/register', element: React.createElement(AuthPreviewPage, { mode: 'register' }) }),
+                    React.createElement(Route, { path: '/about', element: React.createElement(AboutPage) }),
+                    React.createElement(Route, { path: '/contact', element: React.createElement(ContactPage) }),
+                    React.createElement(Route, { path: '/policies/shipping', element: React.createElement(ShippingPolicyPage) }),
+                    React.createElement(Route, { path: '/policies/returns', element: React.createElement(ReturnsPolicyPage) }),
+                    React.createElement(Route, { path: '/image-sources', element: React.createElement(ImageSourcesPage) }),
+                    React.createElement(Route, {
+                      path: '*',
+                      element: React.createElement(UpcomingPage, {
+                        isNotFound: true,
+                        title: 'Không tìm thấy trang bạn yêu cầu',
+                        phaseLabel: '404',
+                        description: 'Đường dẫn này không tồn tại.',
+                      }),
+                    })
+                  )
+                )
+              )
+            )
+          );
+        }
+      `,
+      resolveDir: frontendDir,
+      loader: 'tsx',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    outfile: tmpBundle,
+    jsx: 'automatic',
+  });
+
+  const req = createRequire(import.meta.url);
+  const { renderAppHome, renderRouteDirectly } = req(tmpBundle);
+
+  const homeHtml = renderAppHome();
+  assert.ok(homeHtml.includes('TIỆM NGÀY XƯA'));
+  assert.ok(homeHtml.includes('Một chút xưa'));
+  assert.ok(homeHtml.includes('Có những hương thơm đưa ta trở về.'));
+
+  const routeExpectations = [
+    ['/products', 'Cửa hàng cà phê rang mộc'],
+    ['/products?origin=cau-dat&brew=pour_over&sort=price_asc', 'Arabica Cầu Đất'],
+    ['/products/robusta-buon-ma-thuot-rang-moc', 'Robusta Buôn Ma Thuột'],
+    ['/products/khong-ton-tai-slug', '404 · Không tìm thấy sản phẩm'],
+    ['/cart', 'Giỏ hàng của bạn'],
+    ['/checkout', 'Đặt hàng mô phỏng'],
+    ['/order-confirmation/TNX-DEMO-INVALID', 'Không tìm thấy đơn hàng mô phỏng'],
+    ['/account', 'Tài khoản &amp; Lịch sử đơn hàng'],
+    ['/login', 'Đăng nhập tài khoản'],
+    ['/register', 'Đăng ký tài khoản mới'],
+    ['/about', 'Từ những điều giản dị'],
+    ['/contact', 'Liên hệ TIỆM NGÀY XƯA'],
+    ['/policies/shipping', 'Chính sách giao hàng'],
+    ['/policies/returns', 'Chính sách đổi trả'],
+    ['/image-sources', 'Nguồn ảnh &amp; ghi công bản quyền'],
+    ['/duong-dan-khong-ton-tai', '404 · Không tìm thấy trang'],
+  ];
+
+  for (const [url, expectedText] of routeExpectations) {
+    const html = renderRouteDirectly(url);
+    assert.ok(html.includes(expectedText), `Route ${url} did not render expected text: ${expectedText}`);
+  }
+
+  // ============================================================================
+  // 5. BUSINESS LOGIC REGRESSION (CATALOG, CART, CHECKOUT, ACCOUNT)
+  // ============================================================================
+  const { createServer } = await import(
+    pathToFileURL(path.join(frontendDir, 'node_modules/vite/dist/node/index.js')).href
+  );
+  const server = await createServer({
+    root: frontendDir,
+    server: { middlewareMode: true },
+    appType: 'custom',
+    logLevel: 'error',
+    optimizeDeps: { noDiscovery: true },
+  });
+
+  try {
+    const productService = await server.ssrLoadModule('/src/services/productService.ts');
+    const catalogQuery = await server.ssrLoadModule('/src/utils/catalogQuery.ts');
+    const cartService = await server.ssrLoadModule('/src/services/cartService.ts');
+    const orderService = await server.ssrLoadModule('/src/services/orderService.ts');
+
+    const allProducts = productService.getAllProducts();
+    assert.equal(allProducts.length, 4);
+    assert.equal(productService.getOriginRegions().length, 4);
+    assert.equal(productService.getTasteGuides().length, 4);
+
+    // Multi-criteria filtering + price sort + invalid query handling
+    const filteredInStock = productService.getFilteredCatalogProducts({
+      ...catalogQuery.DEFAULT_CATALOG_FILTERS,
+      stock: 'in_stock',
+      sort: 'price_desc',
+    });
+    assert.equal(filteredInStock.length, 3);
+    assert.ok(
+      productService.getLowestPrice(filteredInStock[0]) >=
+        productService.getLowestPrice(filteredInStock[filteredInStock.length - 1]),
+    );
+
+    const parsedInvalid = catalogQuery.parseCatalogSearchParams(
+      new URLSearchParams('origin=bad&roast=burnt&brew=phin&sort=price_asc'),
+    );
+    assert.equal(parsedInvalid.filters.origin, 'all');
+    assert.equal(parsedInvalid.filters.roast, 'all');
+    assert.equal(parsedInvalid.filters.brew, 'phin');
+    assert.equal(parsedInvalid.invalidParams.length, 2);
+
+    // Cart accumulate, split grind, cross-grind stock cap, OOS block, corrupted storage recovery
+    const robusta = allProducts.find(
+      (p) => !productService.isProductOutOfStock(p) && productService.getGrindOptionsForProduct(p).length >= 2,
+    );
+    const oosProduct = allProducts.find((p) => productService.isProductOutOfStock(p));
+    assert.ok(robusta && oosProduct);
+    const [grind1, grind2] = productService.getGrindOptionsForProduct(robusta);
+    const variant0 = robusta.variants[0];
+
+    const step1 = cartService.addToCartState([], {
+      productId: robusta.id,
+      variantId: variant0.id,
+      grindId: grind1.id,
+      quantity: 2,
+    });
+    const step2 = cartService.addToCartState(step1.items, {
+      productId: robusta.id,
+      variantId: variant0.id,
+      grindId: grind1.id,
+      quantity: 1,
+    });
+    assert.equal(step2.items.length, 1);
+    assert.equal(step2.items[0].quantity, 3);
+
+    const step3 = cartService.addToCartState(step2.items, {
+      productId: robusta.id,
+      variantId: variant0.id,
+      grindId: grind2.id,
+      quantity: 2,
+    });
+    assert.equal(step3.items.length, 2);
+
+    // Cross-grind stock cap
+    const overStock = cartService.addToCartState(step3.items, {
+      productId: robusta.id,
+      variantId: variant0.id,
+      grindId: grind2.id,
+      quantity: variant0.stockQuantity,
+    });
+    assert.equal(overStock.result.ok, false);
+
+    // Out-of-stock block
+    const oosAttempt = cartService.addToCartState(step3.items, {
+      productId: oosProduct.id,
+      variantId: oosProduct.variants[0].id,
+      grindId: 'pour_over',
+      quantity: 1,
+    });
+    assert.equal(oosAttempt.result.ok, false);
+
+    const mem = makeMemoryStorage();
+    cartService.saveCartToStorage(step3.items, mem);
+    const reloaded = cartService.loadCartFromStorage(mem);
+    const totals = cartService.getCartTotals(reloaded.resolvedItems);
+    assert.equal(totals.totalItems, 5);
+    assert.equal(totals.totalAmount, variant0.price * 5);
+
+    mem.setItem(cartService.CART_STORAGE_KEY, '{corrupt');
+    const recoveredCart = cartService.loadCartFromStorage(mem);
+    assert.equal(recoveredCart.storedItems.length, 0);
+    assert.ok(recoveredCart.notices.length > 0);
+    cartService.saveCartToStorage(step3.items, mem);
+
+    // Checkout validation + empty-cart guard + COD simulated order + zero PII in localStorage
+    const badForm = orderService.validateCheckoutForm({
+      ...orderService.EMPTY_CHECKOUT_FORM,
+      phone: '123',
+      email: 'bad-email',
+    });
+    assert.equal(badForm.valid, false);
+    assert.equal(badForm.firstErrorField, 'fullName');
+    assert.ok(badForm.errors.phone && badForm.errors.email);
+
+    const emptyCartOrder = orderService.createSimulatedOrder({
+      form: orderService.SAMPLE_DEMO_CHECKOUT_FORM,
+      cartItems: [],
+      storage: mem,
+    });
+    assert.equal(emptyCartOrder.ok, false);
+
+    const created = orderService.createSimulatedOrder({
+      form: orderService.SAMPLE_DEMO_CHECKOUT_FORM,
+      cartItems: step3.items,
+      storage: mem,
+    });
+    assert.equal(created.ok, true);
+    assert.equal(created.order.paymentMethod, 'cod_simulated');
+    assert.equal(created.order.subtotalAmount, variant0.price * 5);
+
+    const storedOrdersRaw = mem.getItem(orderService.DEMO_ORDERS_STORAGE_KEY) ?? '';
+    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.fullName));
+    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.phone));
+    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.email));
+    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.address));
+
+    // Order history lookup, filter, sort, safe clear preserving cart, corrupted recovery
+    const loadedOrders = orderService.loadDemoOrdersWithStatus(mem);
+    assert.equal(loadedOrders.orders.length, 1);
+    assert.equal(
+      orderService.filterAndSortDemoOrders(loadedOrders.orders, {
+        query: created.order.orderCode,
+        status: 'all',
+        sort: 'newest',
+      }).length,
+      1,
+    );
+
+    orderService.clearDemoOrderHistory(mem);
+    assert.equal(orderService.loadDemoOrdersWithStatus(mem).orders.length, 0);
+    assert.equal(cartService.loadCartFromStorage(mem).storedItems.length, 2);
+
+    mem.setItem(orderService.DEMO_ORDERS_STORAGE_KEY, '[corrupt');
+    const recoveredOrders = orderService.loadDemoOrdersWithStatus(mem);
+    assert.equal(recoveredOrders.orders.length, 0);
+    assert.ok(Boolean(recoveredOrders.notice));
+
+    console.log('TNX_FRONTEND_QA_ALL_SUITES_PASSED');
+    console.log(
+      JSON.stringify({
+        staticChecks: {
+          tsxHexCount: hexMatches.length,
+          tsAnyCount: anyMatches.length,
+          uiJargonCount: jargonMatches.length,
+          webglLeftovers: webglMatches.length,
+          legacyImgRefs: legacyImgMatches.length,
+        },
+        architecture: {
+          routerFilesCount: routerFiles.length,
+          lazyRoutesCount,
+          webpAssetsVerified: expectedWebps.length,
+          mainJsChunk,
+        },
+        runtimeRoutesRendered: routeExpectations.length + 1,
+        businessLogic: {
+          catalogProducts: allProducts.length,
+          cartTotalItems: totals.totalItems,
+          cartTotalAmount: totals.totalAmount,
+          simulatedOrderCode: created.order.orderCode,
+          zeroPiiInLocalStorage: true,
+        },
+      }),
+    );
+  } finally {
+    await server.close();
+  }
+} finally {
+  if (fs.existsSync(tmpBundle)) {
+    fs.unlinkSync(tmpBundle);
+  }
+}

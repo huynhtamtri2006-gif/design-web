@@ -134,6 +134,8 @@ export function ProductsPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
+  const drawerPanelRef = useRef<HTMLDivElement>(null);
+  const drawerCloseBtnRef = useRef<HTMLButtonElement>(null);
   const hasInteractedFilterRef = useRef(false);
 
   const parsed = useMemo(() => parseCatalogSearchParams(searchParams), [searchParams]);
@@ -166,14 +168,35 @@ export function ProductsPage() {
   const products = queryOutcome.items;
   const loadError = queryOutcome.error;
 
-  /* Đóng ngăn kéo bộ lọc mobile bằng Escape và khóa cuộn nền nhẹ khi mở */
+  /* Đóng ngăn kéo bộ lọc mobile bằng Escape, quản lý focus trap (Tab/Shift+Tab) và khóa cuộn nền */
   useEffect(() => {
     if (!mobileFiltersOpen) return undefined;
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      drawerCloseBtnRef.current?.focus();
+    });
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMobileFiltersOpen(false);
         mobileToggleRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'Tab' && drawerPanelRef.current) {
+        const focusable = drawerPanelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
 
@@ -181,6 +204,7 @@ export function ProductsPage() {
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -447,7 +471,7 @@ export function ProductsPage() {
                   type="button"
                   onClick={() => updateFilters({ query: '' })}
                   aria-label="Xóa từ khóa tìm kiếm"
-                  className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--btn-radius)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+                  className="absolute top-1/2 right-0 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--btn-radius)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)] lg:right-1 lg:h-9 lg:w-9"
                 >
                   <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -520,7 +544,10 @@ export function ProductsPage() {
             className="fixed inset-0 bg-[var(--color-surface-dark-deep)]/60 backdrop-blur-xs"
           />
 
-          <div className="tnx-panel-enter relative z-10 flex h-full w-full max-w-[360px] flex-col bg-[var(--color-bg)] shadow-xl">
+          <div
+            ref={drawerPanelRef}
+            className="tnx-panel-enter relative z-10 flex h-full w-full max-w-[360px] flex-col bg-[var(--color-bg)] shadow-xl"
+          >
             <div
               data-surface="dark"
               className="flex items-center justify-between border-b border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)] px-5 py-4 text-[var(--color-text-on-dark)]"
@@ -532,6 +559,7 @@ export function ProductsPage() {
                 </p>
               </div>
               <button
+                ref={drawerCloseBtnRef}
                 type="button"
                 onClick={closeMobileDrawer}
                 aria-label="Đóng bảng bộ lọc"

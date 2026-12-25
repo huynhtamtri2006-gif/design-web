@@ -29,7 +29,7 @@ export function BrandStorySection() {
             </div>
           </div>
 
-          {/* Cột nội dung biên tập (5/12) */}
+          {/* Cột nội dung biên tập đồng bộ với câu chuyện "Hương thơm của những ngày xưa" */}
           <div className="lg:col-span-5">
             <div
               aria-hidden="true"
@@ -37,25 +37,29 @@ export function BrandStorySection() {
             />
 
             <h2 className="font-display text-[27px] leading-[1.28] font-normal text-[var(--color-text-on-dark)] sm:text-[36px] lg:text-[40px]">
-              &ldquo;Chậm lại một nhịp để giữ trọn hương thơm mộc mạc của hạt cà phê Việt.&rdquo;
+              &ldquo;Có những hương thơm đưa ta trở về.&rdquo;
             </h2>
 
             <p className="mt-6 max-w-[44ch] text-[15.5px] leading-[1.82] text-[var(--color-text-on-dark)]/85">
-              Từ những vùng trồng quen thuộc trên dải đất hình chữ S, mỗi mẻ hạt được chọn lọc rõ
-              nguồn, rang mộc vừa tầm và xay đúng cỡ cho từng cách pha — để tách cà phê mỗi sáng giữ
-              nguyên vị thật, gọn gàng mà sâu lắng.
+              Giữa nhịp sống vội vàng, vài phút ngồi chờ từng giọt phin rơi chậm lại trở thành
+              khoảng lặng dịu êm nhất của buổi sáng. TIỆM NGÀY XƯA chọn hạt cà phê Việt rang mộc,
+              xay đúng cỡ cho từng cách pha — gửi gắm trọn vẹn{' '}
+              <em className="italic text-[var(--color-highlight-on-dark)]">
+                một chút xưa, một chút thơm
+              </em>{' '}
+              vào góc bàn quen mỗi ngày.
             </p>
 
             <ul className="mt-8 mb-9 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--color-border-dark)] pt-5 text-[13.5px] text-[var(--color-highlight-on-dark)]">
               <li>Chọn hạt rõ vùng</li>
               <li aria-hidden="true">·</li>
-              <li>Rang mộc mẻ nhỏ</li>
+              <li>Rang mộc nguyên bản</li>
               <li aria-hidden="true">·</li>
               <li>Xay đúng kiểu pha</li>
             </ul>
 
             <ButtonLink to="/about" variant="outline-dark" size="lg">
-              Đọc thêm về tiệm
+              Đọc câu chuyện của tiệm
             </ButtonLink>
           </div>
         </div>

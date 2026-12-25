@@ -28,13 +28,15 @@
 
 ## 1. Câu chuyện Thương hiệu (Brand Story)
 
-### 1.1. Tinh thần cốt lõi
-Giữa nhịp sống nhanh và dày đặc thông tin hôm nay, khoảnh khắc ngồi chờ từng giọt cà phê rơi chậm xuống đáy ly vẫn mang lại một sự yên bình rất riêng của người Việt.
+### 1.1. Chủ đề: *"Hương thơm của những ngày xưa"*
+> **Tiêu đề mở đầu:** *"Có những hương thơm đưa ta trở về."*
 
-**TIỆM NGÀY XƯA** không tìm cách kể một quá khứ giả tạo hay đóng vai một thương hiệu lâu đời. Tiệm được xây dựng từ mong muốn giản dị của hiện tại: **giữ lại sự chậm rãi, mộc mạc và tử tế trong từng gói cà phê rang xay Việt Nam**.
+Có những buổi sáng chẳng cần điều gì lớn lao. Chỉ là ánh nắng sớm vừa chạm khung cửa, chiếc phin đặt ngay ngắn trên miệng ly thủy tinh, và làn hơi ấm mang theo mùi cà phê rang mộc khe khẽ lan ra khắp góc bàn quen.
 
-* **"Một chút xưa"** nằm ở cách thưởng thức thong thả, sự chỉn chu của bao bì giản dị, cảm giác ấm áp như bước vào một gian tiệm quen sáng sớm.
-* **"Một chút thơm"** là mùi hương nguyên bản từ chính hạt cà phê rang mộc — không tẩm bơ, không hương liệu nhân tạo — được tuyển chọn từ những vùng trồng cà phê Việt Nam, rang vừa tầm và xay đúng theo cách pha bạn yêu thích.
+Giữa nhịp sống vội vàng hôm nay, vài phút ngồi chờ từng giọt cà phê rơi chậm lại trở thành khoảng lặng dịu êm nhất của buổi sáng. **TIỆM NGÀY XƯA** không tìm cách kể một quá khứ xa xôi hay khoác lên mình vẻ cũ kỹ cầu kỳ; tiệm bắt đầu từ những điều giản dị của hiện tại: **giữ lại sự thong thả, mộc mạc và chân thật trong từng gói cà phê rang xay Việt Nam**.
+
+* **"Một chút xưa"** nằm ở nhịp thưởng thức khoan thai, ân cần của văn hóa cà phê phin Việt và cảm giác thân quen như ngồi bên hiên nhà buổi sáng.
+* **"Một chút thơm"** là mùi hương nguyên bản từ chính hạt cà phê rang mộc — không tẩm bơ, không hương liệu nhân tạo — được chọn từ những vùng trồng tiêu biểu của Việt Nam, rang vừa tầm và xay đúng cỡ cho từng cách pha bạn yêu thích.
 
 ### 1.2. Cam kết trung thực nội dung (Anti-Fake Policy)
 * **Không bịa đặt lịch sử:** Tuyệt đối không dùng các cụm từ như *"Từ năm 19xx"*, *"3 đời rang xay"*, *"Bí truyền gia tộc"*.

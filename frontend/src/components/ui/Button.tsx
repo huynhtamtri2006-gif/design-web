@@ -6,18 +6,13 @@ type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'ivory' | '
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--color-primary-bright)] border border-transparent motion-safe:hover:-translate-y-[1.5px]',
-  secondary:
-    'bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-[var(--btn-outline-border)] motion-safe:hover:-translate-y-[1px]',
-  outline:
-    'bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:border-[var(--color-primary)] border border-[var(--btn-outline-border)] motion-safe:hover:-translate-y-[1px]',
+  primary: 'tnx-btn-3d tnx-btn-3d-primary',
+  secondary: 'tnx-btn-3d tnx-btn-3d-secondary',
+  outline: 'tnx-btn-3d tnx-btn-3d-outline',
   ghost:
-    'bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)] border border-transparent',
-  ivory:
-    'bg-[var(--tnx-ivory-paper)] text-[var(--tnx-lacquer-ink)] hover:bg-[var(--tnx-linen-surface)] border border-transparent motion-safe:hover:-translate-y-[1.5px]',
-  'outline-dark':
-    'bg-[var(--tnx-ivory-paper)]/5 text-[var(--tnx-ivory-paper)] hover:bg-[var(--tnx-antique-brass)]/15 hover:border-[var(--color-highlight-on-dark)] border border-[var(--color-border-dark-strong)] motion-safe:hover:-translate-y-[1.5px]',
+    'bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)] border border-transparent transition-[background-color,color] duration-[var(--tnx-duration-hover)]',
+  ivory: 'tnx-btn-3d tnx-btn-3d-ivory',
+  'outline-dark': 'tnx-btn-3d tnx-btn-3d-outline-dark',
 };
 
 const rippleColorByVariant: Record<ButtonVariant, string> = {
@@ -36,7 +31,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 const baseClasses =
-  'relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-[var(--btn-radius)] font-medium transition-[background-color,border-color,color,transform,translate,scale] duration-[var(--tnx-duration-hover)] ease-[var(--tnx-ease-standard)] cursor-pointer motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0';
+  'relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-[var(--btn-radius)] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
 
 function RippleLayer({
   ripples,

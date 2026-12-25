@@ -173,10 +173,14 @@
   --btn-height-sm: 36px;
   --btn-height-md: 44px;
   --btn-height-lg: 48px;
+  --btn-depth: 2.5px;
   --btn-primary-bg: var(--color-primary);
   --btn-primary-hover-bg: var(--color-primary-hover);
   --btn-primary-fg: var(--color-primary-fg);
   --btn-outline-border: var(--color-control-border);
+
+  --tnx-tilt-perspective: 1050px;
+  --tnx-tilt-max-deg: 6deg;
 
   --input-bg: var(--color-surface-elevated);
   --input-border: var(--color-control-border);

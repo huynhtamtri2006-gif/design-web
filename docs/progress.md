@@ -1,8 +1,8 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
 > **Cập nhật lần cuối:** 25/12/2026  
-> **Trạng thái hiện tại:** **CHÍNH THỨC FRONTEND FREEZE** — Đã nghiệm thu và merge **Giai đoạn 3E.3 (PR #3 — `6a28a4d`)** vào nhánh `main` (bao gồm toàn bộ QA `3530dc3` và câu chuyện thương hiệu *"Hương thơm của những ngày xưa"* `af51202`), đồng bộ `origin/main` qua `git pull --ff-only`, xác minh lại `npm run build` (`2.29s`) & `npm run test:qa` (`17/17` route PASS) trực tiếp trên `main`. Chủ dự án đã xác nhận Frontend Freeze và chốt **Roadmap Mini Full-stack MVP (Giai đoạn 4A → 6)**.  
-> **Công việc tiếp theo:** **Giai đoạn 4A — Phân tích và thiết kế PostgreSQL** *(bắt đầu khi chủ dự án ra lệnh triển khai)*.
+> **Trạng thái hiện tại:** **ĐÃ NGHIỆM THU GIAI ĐOẠN 4A — Database Architecture Design** trên nhánh `feat/phase-4a-database-design` (tách từ `main` `512f70f` sau **FRONTEND FREEZE**): chủ dự án đã chấp thuận toàn bộ kiến trúc Mini Full-stack MVP, mô hình PostgreSQL **8 bảng**, 2 sơ đồ ERD Crow's Foot, Data Dictionary, cơ chế `X-Guest-Token` bắt buộc (`POST`/`GET`/`DELETE`), tái sử dụng & kiểm tra lại `Idempotency-Key` sau khóa `FOR UPDATE`, giới hạn Idempotency sau `DELETE`, quy tắc kiểm thử `alembic downgrade` trên DB riêng biệt và API Contract `/api/v1` tại [docs/backend/database-design.md](backend/database-design.md) & [docs/backend/backend-roadmap.md](backend/backend-roadmap.md). **Chưa chỉnh sửa `frontend/`, chưa cài thư viện, chưa triển khai Backend.**  
+> **Công việc tiếp theo:** **Chờ chủ dự án tạo & merge Pull Request `feat/phase-4a-database-design` → `main`** trước khi bắt đầu **Giai đoạn 4B — Khởi tạo Python, FastAPI, PostgreSQL**.
 
 ---
 
@@ -24,7 +24,7 @@
 | **Giai đoạn 3E.1** | Phòng thử nghiệm Chuyển động 3D độc lập (`docs/concepts/phase-3e-1/motion-lab-3d.html`, Comp-first A–F) trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
 | **Giai đoạn 3E.2** | Triển khai chính thức 3 hiệu ứng CSS+React ổn định (**A: 3D Tilt**, **B: Multi-layer Parallax**, **C: Luxury 3D Button**); đã thử nghiệm & gỡ bỏ mô hình WebGL/Three.js (F) vì lý do hiệu suất trên laptop | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
 | **Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive (`320–1920px`), Accessibility, hiệu suất, câu chuyện thương hiệu mới, tạo `npm run test:qa`, `docs/frontend-qa-report.md` & `docs/frontend-handover.md` | **Hoàn thành & đã merge vào `main` (PR #3 — `6a28a4d` · FRONTEND FREEZE)** |
-| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL:** Thiết kế ERD, bảng cốt lõi (`categories`, `products`, `product_variants`, `grind_options`, `orders`, `order_items`), kiểu dữ liệu, ràng buộc & chỉ mục | Chưa bắt đầu *(Tiếp theo)* |
+| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL:** Mô hình **8 bảng** (`categories`, `products`, `product_variants`, `grind_options`, `product_grind_options`, `product_origins`, `orders`, `order_items`), 2 sơ đồ ERD Crow's Foot, Data Dictionary, Idempotency + khóa dòng, `X-Guest-Token` bắt buộc (`POST`/`GET`/`DELETE`, 0 PII) & API Contract `/api/v1` (`docs/backend/*`) | **Đã nghiệm thu — Chờ merge PR vào `main`** |
 | **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL:** Cấu trúc 3 lớp (`routers/ → services/ → models/`), SQLAlchemy ORM, Alembic Migration & Seed dữ liệu mẫu | Chưa bắt đầu |
 | **Giai đoạn 4C** | **Xây dựng Product REST API:** API danh sách, chi tiết theo slug, lọc/tìm kiếm/sắp xếp & biến thể khối lượng/độ xay từ PostgreSQL | Chưa bắt đầu |
 | **Giai đoạn 4D** | **Xây dựng Order API mô phỏng:** Tạo đơn COD mô phỏng tính giá từ DB, kiểm tra/trừ tồn kho trong Transaction & tra cứu đơn hàng | Chưa bắt đầu |
@@ -322,7 +322,7 @@
 
 | Giai đoạn | Tên giai đoạn | Trọng tâm triển khai |
 | :--- | :--- | :--- |
-| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL** | Đối chiếu kiểu dữ liệu Frontend hiện có (`coffee.ts`, `cart.ts`, `order.ts`), thiết kế ERD, định nghĩa các bảng cốt lõi (`categories`, `products`, `product_variants`, `grind_options`, `orders`, `order_items`), khóa chính/khóa ngoại, ràng buộc toàn vẹn (`NOT NULL`, `UNIQUE`, `CHECK`), index và cấu trúc dữ liệu sẵn sàng cho Data Science sau này. |
+| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL** | Đối chiếu kiểu dữ liệu Frontend hiện có (`coffee.ts`, `cart.ts`, `order.ts`), chốt 4 quyết định kiến trúc (0 PII, 1 `X-Guest-Token` SHA-256, `DELETE /api/v1/orders`, tiền tố `/api/v1`), thiết kế 2 sơ đồ ERD cho **8 bảng** (`categories`, `products`, `product_variants`, `grind_options`, `product_grind_options`, `product_origins`, `orders`, `order_items`), Data Dictionary, Idempotency & cấu trúc dữ liệu sạch cho tương lai. |
 | **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL** | Thiết lập thư mục `backend/` với kiến trúc 3 lớp (`routers/ → services/ → models/`), kết nối PostgreSQL qua SQLAlchemy, quản lý lược đồ bằng Alembic, cấu hình `.env` / CORS an toàn và viết script seed dữ liệu cà phê chuẩn xác từ dữ liệu mẫu đã xác thực. |
 | **Giai đoạn 4C** | **Xây dựng Product REST API** | Triển khai các endpoint đọc dữ liệu sản phẩm (danh mục, danh sách sản phẩm kèm lọc/tìm kiếm/sắp xếp, chi tiết theo `slug`, biến thể khối lượng `250g/500g/1kg`, độ xay, hồ sơ hương vị) với Pydantic schema chặt chẽ và phản hồi HTTP chuẩn. |
 | **Giai đoạn 4D** | **Xây dựng Order API mô phỏng** | Triển khai endpoint tạo đơn hàng COD mô phỏng và tra cứu đơn: luôn tính tổng tiền từ giá thực trong PostgreSQL, lưu `snapshot` sản phẩm/biến thể vào `order_items`, kiểm tra và trừ tồn kho biến thể trong **Database Transaction** để chống bán âm kho. |
@@ -377,4 +377,5 @@ Toàn bộ các hạng mục dưới đây được **tạm hoãn chính thức*
 | Giai đoạn 3E.1 (3D Motion Lab) | Phòng thử nghiệm Comp-first A–F trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
 | Giai đoạn 3E.2 (3D Motion A–C ổn định, đã gỡ WebGL F) | 3D Tilt, Multi-layer Parallax & Luxury 3D Button | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
 | Giai đoạn 3E.3 (Frontend QA & Handover) | QA tự động 17 route (`test:qa`), fix `320px` + Focus Trap, `frontend-qa-report.md` & `frontend-handover.md` | **Hoàn thành & đã merge vào `main` (PR #3 — `6a28a4d` · FRONTEND FREEZE)** |
-| **Tiếp theo: Giai đoạn 4A (Phân tích và thiết kế PostgreSQL)** | Thiết kế ERD, bảng cốt lõi, ràng buộc toàn vẹn & tài liệu thiết kế PostgreSQL theo Roadmap Mini Full-stack MVP | **Sẵn sàng — chờ lệnh bắt đầu của chủ dự án** |
+| **Giai đoạn 4A (Database Architecture Design)** | Hoàn thiện & nghiệm thu `docs/backend/database-design.md` (8 bảng, 2 sơ đồ ERD Crow's Foot, Data Dictionary, `product_origins`, tinh gọn `order_items`, Idempotency kiểm tra lại sau khóa dòng, `X-Guest-Token` bắt buộc 0 PII) & `docs/backend/backend-roadmap.md` (`/api/v1`) trên nhánh `feat/phase-4a-database-design` | **Đã nghiệm thu — Chờ merge PR vào `main`** |
+| **Tiếp theo: Giai đoạn 4B (Khởi tạo Python, FastAPI, PostgreSQL)** | Dựng khung `backend/` 3 lớp, SQLAlchemy 2.0 (8 bảng), Alembic Migration `0001` & Seed dữ liệu mẫu idempotent | **Chờ xác nhận merge PR GĐ 4A** |

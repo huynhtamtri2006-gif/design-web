@@ -1,7 +1,7 @@
 # Backend — TIỆM NGÀY XƯA (Mini Full-stack MVP)
 
 > **Ngăn xếp công nghệ:** Python `3.12.10` + FastAPI + PostgreSQL `16` + SQLAlchemy `2.0` + Psycopg `3` + Alembic + Pydantic `v2` + Pytest.  
-> **Trạng thái hiện tại (Giai đoạn 4B.8):** Đã hoàn thiện nền tảng Backend Foundation — 8 SQLAlchemy 2.0 ORM models, Initial Migration `0001_initial_8_tables.py`, **37 bản ghi Seed idempotent**, ứng dụng **FastAPI (`app/main.py`)** với CORS, Swagger (`/docs`), ReDoc (`/redoc`) và endpoint **`GET /api/v1/health`** (đã vượt qua `18/18` pytest và live Uvicorn smoke test trên `127.0.0.1:8000`).
+> **Trạng thái hiện tại (Giai đoạn 4C — Hoàn thành & Nghiệm thu):** Đã hoàn thiện nền tảng Backend Foundation (PR #5) và **Product REST API** gồm 4 endpoint danh mục/sản phẩm (`/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/products/{slug}/related`), đã vượt qua bộ kiểm thử tự động `pytest` trên `tiem_ngay_xua_test`, xác minh thực nghiệm loại bỏ mô hình N+1 trên tập `4` và `8` sản phẩm (`7` câu `SELECT` cố định nhờ `selectinload`), và kiểm thử live Uvicorn trên `127.0.0.1:8000`.
 
 ---
 
@@ -59,8 +59,11 @@ Mọi lệnh Alembic chạy từ thư mục gốc dự án (`D:\DESIGN WEB COFFE
 .\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test downgrade base
 .\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test upgrade head
 
-# Chạy bộ kiểm thử tự động (ràng buộc DB + Seed idempotent) trên tiem_ngay_xua_test
+# Chạy toàn bộ bộ kiểm thử tự động (Constraints, Seed, Health, Product API) trên tiem_ngay_xua_test
 .\backend\.venv\Scripts\python.exe -m pytest backend/tests -v
+
+# Chạy riêng bộ kiểm thử Product REST API
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_products_api.py -v
 ```
 
 ---
@@ -81,7 +84,7 @@ Bắt buộc chỉ định rõ database đích (`--db test` hoặc `--db dev`, k
 
 ---
 
-## 5. Khởi chạy Máy chủ FastAPI & Kiểm tra Health Check (`127.0.0.1:8000`)
+## 5. Khởi chạy Máy chủ FastAPI & Danh sách Endpoint (`/api/v1`)
 
 Chạy trực tiếp từ thư mục gốc dự án (`D:\DESIGN WEB COFFEE`) bằng interpreter trong `backend/.venv`:
 
@@ -91,10 +94,19 @@ Chạy trực tiếp từ thư mục gốc dự án (`D:\DESIGN WEB COFFEE`) b�
 
 Sau khi máy chủ chạy thành công, mở trình duyệt hoặc PowerShell để kiểm tra:
 
-* **Health Check API:** `http://127.0.0.1:8000/api/v1/health` → trả `200 OK` với `{"status":"ok","database":"connected"}`.
 * **Swagger UI (tương tác trực tiếp):** `http://127.0.0.1:8000/docs`
 * **ReDoc (tài liệu đọc):** `http://127.0.0.1:8000/redoc`
 * **OpenAPI Schema JSON:** `http://127.0.0.1:8000/openapi.json`
+
+### Các Endpoint hiện có (Giai đoạn 4B–4C)
+
+| Method & Path | Mô tả | Tham số Query / Path chính |
+| :--- | :--- | :--- |
+| `GET /api/v1/health` | Kiểm tra tình trạng API và kết nối PostgreSQL (`200` / `503`) | — |
+| `GET /api/v1/categories` | Trả về 4 danh mục cà phê theo đúng thứ tự `sort_order` | — |
+| `GET /api/v1/products` | Danh sách sản phẩm kèm biến thể, độ xay, đa vùng trồng & tổng `total` | `q`, `category` *(N9)*, `format`, `brew`, `origin`, `bean`, `roast`, `stock` (`all`/`in_stock`), `featured`, `sort` (`default`/`price_asc`/`price_desc`), `limit` (`1..50`), `offset` (`>=0`) |
+| `GET /api/v1/products/{slug}` | Chi tiết 1 sản phẩm đang hoạt động kèm đủ biến thể active (`404` nếu không tồn tại/ẩn) | `slug` (`1–120` ký tự, khớp `^[a-z0-9-]+$`) |
+| `GET /api/v1/products/{slug}/related` | Gợi ý sản phẩm liên quan theo điểm tương đồng vùng trồng/hạt/mức rang/kiểu pha (loại trừ chính nó) | `slug` (`1–120` ký tự), `limit` (`1–6`, mặc định `3`) |
 
 Nhấn `Ctrl + C` trong PowerShell để dừng máy chủ Uvicorn khi xong.
 
@@ -123,15 +135,19 @@ backend/
 │   │   └── session.py             # SQLAlchemy Engine (psycopg 3), sessionmaker, get_db()
 │   ├── models/                    # Lớp 3 (ORM): 8 bảng PostgreSQL (category.py, product.py, order.py)
 │   ├── schemas/
-│   │   └── common.py              # Pydantic v2 HealthResponse (GĐ 4C–4D thêm product.py, order.py)
-│   ├── services/                  # Lớp 2 (Nghiệp vụ): lọc sản phẩm, Transaction trừ kho, Idempotency (GĐ 4C–4D)
+│   │   ├── common.py              # Pydantic v2 HealthResponse
+│   │   └── product.py             # CategoryOut, ProductOut, ProductVariantOut, GrindOptionOut, ProductListOut
+│   ├── services/
+│   │   └── product_service.py     # Lớp 2 (Nghiệp vụ): lọc/tìm kiếm/sắp xếp, EXISTS, selectinload, related scoring
 │   └── routers/
-│       └── health.py              # Lớp 1 (HTTP): GET /api/v1/health (200/503, không lộ thông tin nhạy cảm)
+│       ├── health.py              # Lớp 1 (HTTP): GET /api/v1/health (200/503, không lộ thông tin nhạy cảm)
+│       └── products.py            # Lớp 1 (HTTP): 4 endpoint danh mục & sản phẩm /api/v1/categories, /api/v1/products*
 ├── scripts/
 │   ├── seed_data.py               # 37 bản ghi danh mục đối chiếu 1:1 với mockProducts.ts (0 đơn hàng giả)
 │   └── seed.py                    # Script Seed idempotent, 1 transaction, kiểm tra xung đột & đồng bộ sequence
 └── tests/
     ├── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
     ├── test_seed.py                  # Kiểm thử Seed 37 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
-    └── test_health.py                # Kiểm thử FastAPI, /api/v1/health (200 & 503), Swagger, ReDoc & CORS
+    ├── test_health.py                # Kiểm thử FastAPI, /api/v1/health (200 & 503), Swagger, ReDoc & CORS
+    └── test_products_api.py          # Kiểm thử 4 endpoint Product API (59 cases: lọc, tìm kiếm, N9, inactive, 422, N+1)
 ```

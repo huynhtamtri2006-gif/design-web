@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_engine
-from app.routers import health
+from app.routers import health, products
 
 APP_TITLE = "TIỆM NGÀY XƯA — Tiem Ngay Xua Coffee API"
 APP_VERSION = "0.1.0"
@@ -58,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     application.include_router(health.router, prefix=active_settings.api_v1_prefix)
+    application.include_router(products.router, prefix=active_settings.api_v1_prefix)
 
     return application
 

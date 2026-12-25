@@ -24,20 +24,20 @@ export function BrandLogo({ variant = 'dark', size = 'md' }: BrandLogoProps) {
 
   const titleClasses =
     size === 'sm'
-      ? 'text-[18px] sm:text-[20px]'
+      ? 'text-[14.5px] min-[375px]:text-[16.5px] sm:text-[20px]'
       : size === 'lg'
-        ? 'text-[22px] sm:text-[24px]'
-        : 'text-[19px] sm:text-[22px]';
+        ? 'text-[20px] sm:text-[24px]'
+        : 'text-[14.5px] min-[375px]:text-[17px] sm:text-[22px]';
 
   return (
-    <span className="inline-flex items-center gap-3 select-none sm:gap-3.5">
+    <span className="inline-flex items-center gap-2 select-none min-[375px]:gap-2.5 sm:gap-3.5">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 46 52"
         width={iconDimensions.width}
         height={iconDimensions.height}
         aria-hidden="true"
-        className="shrink-0"
+        className="h-8 w-7 shrink-0 min-[375px]:h-9 min-[375px]:w-8 sm:h-10 sm:w-9"
       >
         <rect
           x="1"
@@ -91,14 +91,14 @@ export function BrandLogo({ variant = 'dark', size = 'md' }: BrandLogoProps) {
 
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display font-semibold tracking-[0.07em] ${titleClasses} ${
+          className={`font-display font-semibold whitespace-nowrap tracking-[0.05em] sm:tracking-[0.07em] ${titleClasses} ${
             isLight ? 'text-[var(--color-text-on-dark)]' : 'text-[var(--color-text)]'
           }`}
         >
           TIỆM NGÀY XƯA
         </span>
         <span
-          className={`mt-1 font-sans text-[10px] font-medium tracking-[0.2em] ${
+          className={`mt-1 font-sans text-[8.5px] font-medium whitespace-nowrap tracking-[0.14em] min-[375px]:text-[9.5px] sm:text-[10px] sm:tracking-[0.2em] ${
             isLight ? 'text-[var(--color-text-on-dark-muted)]' : 'text-[var(--color-text-muted)]'
           }`}
         >

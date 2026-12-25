@@ -173,7 +173,7 @@ export function SiteHeader({
           : 'border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)]/85'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[76px] lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2 px-3 min-[375px]:px-4 sm:gap-4 sm:px-6 lg:h-[76px] lg:px-8">
         {/* Logo thương hiệu trên nền tối Espresso */}
         <Link
           to="/"
@@ -216,7 +216,7 @@ export function SiteHeader({
         </nav>
 
         {/* Hành động: Nhãn demo gọn, Tìm kiếm, Tài khoản, Giỏ hàng, Menu Mobile */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 min-[375px]:gap-1 sm:gap-1.5">
           <span
             title={SITE_DEMO_NOTICE}
             className="mr-1 hidden items-center rounded-full border border-[var(--color-border-dark-strong)] bg-[var(--tnx-antique-brass)]/10 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-[var(--color-highlight-on-dark)] xl:inline-flex"
@@ -257,7 +257,7 @@ export function SiteHeader({
             onClick={closeDrawers}
             aria-label="Tài khoản khách hàng"
             aria-current={location.pathname === '/account' ? 'page' : undefined}
-            className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--btn-radius)] border border-transparent px-2.5 text-[13.5px] font-medium transition-[background-color,border-color,color,transform,translate,scale] duration-[var(--tnx-duration-hover)] hover:border-[var(--color-border-dark)] hover:bg-[var(--tnx-antique-brass)]/10 hover:text-[var(--color-highlight-on-dark)] motion-safe:active:scale-[0.96] sm:px-3 ${
+            className={`hidden h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--btn-radius)] border border-transparent px-2 text-[13.5px] font-medium transition-[background-color,border-color,color,transform,translate,scale] duration-[var(--tnx-duration-hover)] hover:border-[var(--color-border-dark)] hover:bg-[var(--tnx-antique-brass)]/10 hover:text-[var(--color-highlight-on-dark)] motion-safe:active:scale-[0.96] min-[390px]:inline-flex sm:px-3 ${
               location.pathname === '/account'
                 ? 'text-[var(--color-highlight-on-dark)]'
                 : 'text-[var(--color-text-on-dark)]'
@@ -272,7 +272,7 @@ export function SiteHeader({
             onClick={closeDrawers}
             aria-label={`Giỏ hàng (${displayCartCount} sản phẩm)`}
             aria-current={location.pathname === '/cart' ? 'page' : undefined}
-            className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--btn-radius)] border border-transparent px-2.5 text-[13.5px] font-medium transition-[background-color,border-color,color,transform,translate,scale] duration-[var(--tnx-duration-hover)] hover:border-[var(--color-border-dark)] hover:bg-[var(--tnx-antique-brass)]/10 hover:text-[var(--color-highlight-on-dark)] motion-safe:active:scale-[0.96] sm:px-3 ${
+            className={`inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-[var(--btn-radius)] border border-transparent px-1.5 text-[13.5px] font-medium transition-[background-color,border-color,color,transform,translate,scale] duration-[var(--tnx-duration-hover)] hover:border-[var(--color-border-dark)] hover:bg-[var(--tnx-antique-brass)]/10 hover:text-[var(--color-highlight-on-dark)] motion-safe:active:scale-[0.96] sm:gap-2 sm:px-3 ${
               location.pathname === '/cart'
                 ? 'text-[var(--color-highlight-on-dark)]'
                 : 'text-[var(--color-text-on-dark)]'

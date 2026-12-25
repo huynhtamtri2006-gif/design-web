@@ -1,8 +1,8 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
 > **Cập nhật lần cuối:** 25/12/2026  
-> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3E.2 — Chuyển động 3D nhẹ ổn định (A: 3D Tilt Product Card, B: Multi-layer Hero Parallax, C: Luxury 3D Button) & Loại bỏ mô hình WebGL/Three.js vì lý do hiệu suất trên laptop phổ thông** trên nhánh `feat/phase-3e-2-advanced-3d-experience` (giữ nguyên nhánh thử nghiệm `experiment/phase-3e-3d-motion` tại `faf97a3` và nhánh `main` tại `62c57da`).  
-> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra lại website sau khi gỡ WebGL và xác nhận** trước khi merge vào `main` hoặc chuyển sang **Giai đoạn 3E.3**.
+> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3E.3 — Final Frontend Quality Assurance & Frontend Freeze Preparation** trên nhánh `test/phase-3e-3-frontend-qa` (đã đồng bộ PR #2 `6113f68` + tích hợp câu chuyện thương hiệu *"Hương thơm của những ngày xưa"* `af51202`, khắc phục lỗi tràn Header `320px` & Focus Trap ngăn kéo lọc mobile, bổ sung `npm run test:qa`, hoàn thiện `docs/frontend-qa-report.md` và `docs/frontend-handover.md`).  
+> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra checklist thủ công trên trình duyệt và xác nhận Frontend Freeze + merge vào `main`** trước khi bắt đầu **Giai đoạn 4 — Backend FastAPI & PostgreSQL**.
 
 ---
 
@@ -22,8 +22,8 @@
 | **Giai đoạn 3C** | Đồng bộ Dark Cinematic Luxury cho trang Cửa hàng (`/products`), trang Chi tiết sản phẩm (`/products/:slug`) và `Breadcrumb` nền tối | **Hoàn thành** |
 | **Giai đoạn 3D** | Đồng bộ toàn bộ trang Giỏ hàng, Checkout, Xác nhận đơn, Tài khoản/Auth, Giới thiệu, Liên hệ, Chính sách, Nguồn ảnh, `404`, tách mã route (`N16`) & Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
 | **Giai đoạn 3E.1** | Phòng thử nghiệm Chuyển động 3D độc lập (`docs/concepts/phase-3e-1/motion-lab-3d.html`, Comp-first A–F) trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
-| **Giai đoạn 3E.2** | Triển khai chính thức 3 hiệu ứng CSS+React ổn định (**A: 3D Tilt**, **B: Multi-layer Parallax**, **C: Luxury 3D Button**); đã thử nghiệm & gỡ bỏ mô hình WebGL/Three.js (F) vì lý do hiệu suất trên laptop (`feat/phase-3e-2-advanced-3d-experience`) | **Hoàn thành & đã tối ưu ổn định — Chờ nghiệm thu** |
-| **Giai đoạn 3E.3** | Kiểm thử trực quan toàn diện, tối ưu hoàn thiện Storefront trước Backend | Chưa bắt đầu |
+| **Giai đoạn 3E.2** | Triển khai chính thức 3 hiệu ứng CSS+React ổn định (**A: 3D Tilt**, **B: Multi-layer Parallax**, **C: Luxury 3D Button**); đã thử nghiệm & gỡ bỏ mô hình WebGL/Three.js (F) vì lý do hiệu suất trên laptop | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
+| **Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive (`320–1920px`), Accessibility, hiệu suất, câu chuyện thương hiệu mới, tạo `npm run test:qa`, `docs/frontend-qa-report.md` & `docs/frontend-handover.md` (`test/phase-3e-3-frontend-qa`) | **Hoàn thành QA mã nguồn & hồi quy — Chờ duyệt Frontend Freeze** |
 | **Giai đoạn 4** | Backend (Python FastAPI) & Thiết lập PostgreSQL | Chưa bắt đầu |
 | **Giai đoạn 5** | Kết nối Frontend với Backend API (thay Mock Data bằng API thật) | Chưa bắt đầu |
 | **Giai đoạn 6** | Admin Dashboard (`/admin`) | Chưa bắt đầu |
@@ -294,6 +294,21 @@
 * **Kiểm thử tự động sau khi gỡ WebGL (`verify_phase_3d.mjs`):** **PASS** (`ALL_PHASE_3D_REGRESSION_AND_STATIC_CHECKS_PASSED` — `0` tham chiếu `three`/`Phin3D`/`WebGL` trong `frontend/src` và `frontend/dist/assets`, `routerFilesCount=1` duy nhất `main.tsx`, render SSR `<MemoryRouter><App /></MemoryRouter>` ra `58,584` bytes HTML không lỗi Router, `tsxHexCount=0`, `tsAnyCount=0`, `uiJargonCount=0`, hồi quy đầy đủ GĐ 2.2/3D đạt 100%).
 * **Tài liệu đã cập nhật:** [README.md](file:///d:/DESIGN%20WEB%20COFFEE/README.md), [DESIGN_SYSTEM.md](file:///d:/DESIGN%20WEB%20COFFEE/DESIGN_SYSTEM.md), [docs/architecture-3d-motion.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/architecture-3d-motion.md), [docs/image-sources.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/image-sources.md), [docs/progress.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/progress.md).
 
+### Giai đoạn 3E.3 — Final Frontend QA, Ổn định & Chuẩn bị Bàn giao Backend *(Hoàn thành trên nhánh `test/phase-3e-3-frontend-qa`)*
+
+* **Đồng bộ Git:** Đã xác nhận PR #2 (GĐ 3E.2) đã merge vào `origin/main` (`6113f68`), đồng bộ `main` bằng `git pull --ff-only`, tạo nhánh `test/phase-3e-3-frontend-qa` và đưa sạch commit tinh chỉnh câu chuyện thương hiệu *"Hương thơm của những ngày xưa"* (`fa3105e` → `af51202`) lên nhánh QA.
+* **Các lỗi thực tế đã phát hiện và khắc phục:**
+  * **QA-1 (Responsive `320px`):** Thu gọn kích thước & khoảng cách [BrandLogo.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/BrandLogo.tsx) và [SiteHeader.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/layout/SiteHeader.tsx) trên `< 390px` (Tài khoản truy cập ngay trong Mobile Menu) để loại bỏ tràn ngang `320px` nhưng vẫn giữ nút chạm `≥ 44×44px`.
+  * **QA-2 (Accessibility Focus Trap):** Bổ sung tự động focus khi mở và vòng khóa `Tab`/`Shift+Tab` cho ngăn kéo bộ lọc mobile trong [ProductsPage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/ProductsPage.tsx).
+  * **QA-3 (Vùng chạm mobile):** Nâng nút `X` xóa từ khóa tìm kiếm ở `ProductsPage.tsx` và `AccountPage.tsx` lên `44×44px` trên mobile/tablet.
+  * **QA-4 (Chống tràn ngang):** Thêm `overflow-x: clip;` cho `body` trong [index.css](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/styles/index.css) (bảo toàn `position: sticky`).
+  * **QA-5 (Đồng bộ tài liệu):** Cập nhật Mục `5.6` trong [DESIGN_SYSTEM.md](file:///d:/DESIGN%20WEB%20COFFEE/DESIGN_SYSTEM.md) khớp Header/Footer Espresso Đậm 4 cột thực tế.
+* **Bộ kiểm thử hồi quy cố định (`npm --prefix frontend run test:qa`):** Tạo [qa-verify.mjs](file:///d:/DESIGN%20WEB%20COFFEE/frontend/scripts/qa-verify.mjs) (0 dependency cài thêm) kiểm tra tĩnh, kiến trúc 1 Root Router + 13 lazy routes, `10/10` ảnh WebP, **render SSR trực tiếp 17 URL** và toàn bộ logic Catalog/Cart/Checkout/Account (`0` PII trong `localStorage`).
+* **Build & Bundle sau QA (`npm --prefix frontend run build` — `2.21s`, `0` lỗi, `0` cảnh báo):**
+  * Chunk JS ban đầu `index-CIdzUCzC.js`: **`368.21 kB` raw (`112.07 kB` gzip)** (`+0.33 kB` raw / `+0.13 kB` gzip so với `367.88 kB`).
+  * CSS `index-D1Lgrwz2.css`: **`80.59 kB` raw (`13.87 kB` gzip)**; **`0 kB` WebGL/Three.js**.
+* **Tài liệu bàn giao & nghiệm thu:** Tạo mới [docs/frontend-qa-report.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/frontend-qa-report.md) (kèm checklist 7 mục kiểm tra thủ công trên Chrome) và [docs/frontend-handover.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/frontend-handover.md) (lược đồ PostgreSQL & điểm tích hợp FastAPI dự kiến cho GĐ 4–5).
+
 ---
 
 ## 3. Backlog Đã Ghi nhận cho Các Giai đoạn Tiếp theo (`N8–N16`)
@@ -327,5 +342,6 @@
 | Giai đoạn 3C (`/products`, `/products/:slug`) | Đồng bộ Dark Cinematic Luxury cho Cửa hàng & Chi tiết sản phẩm | **Hoàn thành** |
 | Giai đoạn 3D (Commerce, Support, Splitting `N16` & Hotfix) | Đồng bộ 11 trang còn lại + tách route `React.lazy` (`-30.49%` JS đầu) + Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
 | Giai đoạn 3E.1 (3D Motion Lab) | Phòng thử nghiệm Comp-first A–F trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
-| Giai đoạn 3E.2 (3D Motion A–C ổn định, đã gỡ WebGL F) | 3D Tilt, Multi-layer Parallax & Luxury 3D Button (`feat/phase-3e-2-advanced-3d-experience`) | **Hoàn thành & đã tối ưu ổn định — Chờ nghiệm thu** |
-| **Tiếp theo: Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive, Accessibility, hiệu suất & hoàn thiện trước Backend | **Chờ xác nhận của chủ dự án** |
+| Giai đoạn 3E.2 (3D Motion A–C ổn định, đã gỡ WebGL F) | 3D Tilt, Multi-layer Parallax & Luxury 3D Button | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
+| Giai đoạn 3E.3 (Frontend QA & Handover) | QA tự động 17 route (`test:qa`), fix `320px` + Focus Trap, `frontend-qa-report.md` & `frontend-handover.md` (`test/phase-3e-3-frontend-qa`) | **Hoàn thành QA mã nguồn — Chờ duyệt Frontend Freeze** |
+| **Tiếp theo: Giai đoạn 4** | Khởi tạo Backend Python FastAPI & Thiết lập PostgreSQL (sau khi chủ dự án duyệt Freeze & merge) | **Chờ xác nhận của chủ dự án** |

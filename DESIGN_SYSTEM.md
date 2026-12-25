@@ -152,9 +152,9 @@ Bo góc `2px` (`--badge-radius`), chữ `12px` Medium, padding `2px 8px`. Không
 * `Đã hủy`: chữ `#9E2A2B`, nền `#FBECEB`
 * `Tạm hết hàng`: chữ `#FAF7F2`, nền `#231A15`
 
-### 5.6. Header, Footer & Cart Drawer / Page
-* **Header:** Sticky nhẹ, cao `76px` (`64px` mobile), nền `#FAF7F2` với đường kẻ đáy `1px #D9D0C3`. Menu tối đa 4–5 mục rõ ràng (*Sản phẩm, Câu chuyện, Vùng trồng, Chọn gu, Liên hệ* + *Tìm kiếm, Tài khoản, Giỏ hàng*). Trên mobile gom vào menu drawer sạch sẽ.
-* **Footer:** Nền `#231A15`, chữ `#FAF7F2` / `#D9D0C3`. Gồm 3 cột gọn: Giới thiệu thương hiệu & Slogan — Liên kết Cửa hàng — Chính sách (Giao hàng, Đổi trả, Liên hệ).
+### 5.6. Header, Footer & Cart Page
+* **Header:** Sticky nền tối Espresso Đậm (`#18110E/85` → `#18110E/95` khi cuộn với Scroll Morph nhẹ), cao `76px` (`64px` mobile), viền đáy Đồng cổ mờ. Menu 5 mục rõ ràng (*Sản phẩm, Câu chuyện, Vùng trồng, Chọn gu, Liên hệ*) kèm Hover Glow & Click Bounce, nhãn *Bản demo*, Tìm kiếm, Tài khoản (vào Mobile Menu ở `< 390px` để tránh tràn ngang `320px`) và Giỏ hàng đồng bộ bộ đếm.
+* **Footer:** Nền `#18110E`, chữ `#FAF7F2` / `#CFC6BB`, viền Đồng cổ mờ. Gồm 4 cột gọn: Thương hiệu & Slogan — Điều hướng — Hỗ trợ & Chính sách (bao gồm `/image-sources`) — Thông tin liên hệ trung thực.
 
 ---
 

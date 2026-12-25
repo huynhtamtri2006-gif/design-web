@@ -67,6 +67,7 @@
     background-color: var(--color-bg);
     color: var(--color-text);
     line-height: 1.65;
+    overflow-x: clip;
   }
 
   h1,

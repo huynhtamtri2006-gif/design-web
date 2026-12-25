@@ -383,7 +383,7 @@ export function AccountPage() {
                           type="button"
                           onClick={() => setSearchCode('')}
                           aria-label="Xóa từ khóa tìm mã đơn"
-                          className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--btn-radius)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+                          className="absolute top-1/2 right-0 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--btn-radius)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)] lg:right-1 lg:h-9 lg:w-9"
                         >
                           <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         </button>

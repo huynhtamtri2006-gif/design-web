@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-1F4035?style=flat&logo=typescript&logoColor=FAF7F2)
 ![Vite](https://img.shields.io/badge/Vite-6.3-231A15?style=flat&logo=vite&logoColor=C4A477)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1-1F4035?style=flat&logo=tailwindcss&logoColor=FAF7F2)
-![Status](https://img.shields.io/badge/Progress-Phase_3E.2_Completed-973F32?style=flat)
+![Status](https://img.shields.io/badge/Progress-Phase_3E.3_Frontend_QA_Complete-1F4035?style=flat)
 
 > **Educational Portfolio Notice:** **TIỆM NGÀY XƯA** (*Tiem Ngay Xua Coffee*) is a personal learning and portfolio project built by a Data Science student to practice Full-stack Web Development, UI/UX design systems, and data-ready commerce architecture. **This is not a live commercial store** — all prices, SKUs, stock counts, and COD checkout orders are simulated demo data.
 
@@ -206,11 +206,15 @@ npm run dev
 
 Open **`http://localhost:5173/`** in your browser.
 
-### Build for Production
+### Build & Automated QA Verification
 
 ```bash
 npm --prefix frontend run build
+npm --prefix frontend run test:qa
 ```
+
+* See [docs/frontend-qa-report.md](docs/frontend-qa-report.md) for the complete QA matrix, fixed issues, bundle metrics (`368.21 kB` raw / `112.07 kB` gzip entry JS), and manual browser checklist.
+* See [docs/frontend-handover.md](docs/frontend-handover.md) for the Backend (FastAPI + PostgreSQL) integration handover plan.
 
 ---
 
@@ -238,7 +242,7 @@ npm --prefix frontend run build
 - [x] **Phase 3C:** Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign
 - [x] **Phase 3D:** Sync Remaining Storefront Pages (`/cart`, `/checkout`, `/order-confirmation`, `/account`, `/login`, `/register`, `/about`, `/contact`, `/policies/*`, `/image-sources`, `404`) & Route Code-Splitting (`React.lazy` + `Suspense` + `RouteErrorBoundary`, `-30.5%` initial JS)
 - [x] **Phase 3E.1 & 3E.2:** Advanced 3D Motion Lab + Production 3D Tilt Cards, Multi-layer Hero Parallax, and Luxury 3D Buttons (WebGL Phin model evaluated & removed for everyday-device stability; see `docs/architecture-3d-motion.md`)
-- [ ] **Phase 3E.3:** End-to-End Responsive, Accessibility & Performance QA
+- [x] **Phase 3E.3:** Final Frontend QA & Stabilization (`npm run test:qa` 17-route SSR + logic suite, `320px` header & mobile drawer focus-trap fixes, `docs/frontend-qa-report.md` & `docs/frontend-handover.md`) — *Awaiting owner manual browser sign-off for Frontend Freeze*
 - [ ] **Phase 4:** Backend (Python FastAPI) & PostgreSQL Database Setup
 - [ ] **Phase 5:** Connect Frontend Services to Live FastAPI REST API
 - [ ] **Phase 6:** Admin Dashboard (`/admin` — Product, Inventory & Order Management)

@@ -108,11 +108,11 @@ Bo góc `4px` (`--btn-radius`), chiều cao chuẩn `44px` (đạt vùng chạm 
 | **Outline** | Trong suốt *(hover `#EFEAE0`)* | `#231A15` | `1px #8A7D70` | Nút lọc, chọn quy cách, hủy thao tác |
 | **Ghost** | Trong suốt *(hover `#EFEAE0`)* | `#231A15` | Không | Nút đóng modal, liên kết phụ |
 
-* **Chuyển động 3D & Tương tác nâng cao (Giai đoạn 3E.2):**
+* **Chuyển động 3D & Tương tác nâng cao (Giai đoạn 3E.2 — Thuần CSS + React, không WebGL):**
   * **Luxury 3D Button (`Button.tsx`):** Độ dày gờ vật lý `--btn-depth: 2.5px`, ánh sáng cạnh trên, hover nâng `-2px`, lún nhấn vật lý kết hợp Ripple theo tọa độ click/bàn phím.
   * **3D Tilt Product Card (`useTilt.ts`, `ProductCard.tsx`):** `perspective(1050px)`, `preserve-3d` 3 tầng độ sâu, góc nghiêng tối đa `6°` kèm ánh sáng Đồng cổ theo con trỏ chuột qua `requestAnimationFrame` (tự tắt trên cảm ứng & `prefers-reduced-motion`).
   * **Cinematic Multi-layer Parallax (`HeroSection.tsx`):** 3 lớp chiều sâu độc lập (ảnh phin, ánh sáng vàng ấm, tiền cảnh chữ khóa `≤ 3.5px`), tự dừng khi khuất viewport hoặc ẩn tab.
-  * **Khám phá Phin Cà Phê 360° (`Phin3DSection.tsx` → lazy `Phin3DViewer.tsx`):** Mô hình hình học 3D thực dựng nguyên bản bằng Three.js, tải theo nhu cầu khi người dùng bấm mở, không ảnh hưởng bundle ban đầu và có ảnh tĩnh dự phòng. Chi tiết xem tại [docs/architecture-3d-motion.md](docs/architecture-3d-motion.md).
+  * **Ghi chú loại bỏ WebGL:** Mô hình Phin 3D bằng Three.js đã được thử nghiệm thực tế và loại bỏ để tránh giật lag/mất WebGL context trên laptop phổ thông, bảo đảm hiệu suất ổn định cho toàn bộ website. Chi tiết xem tại [docs/architecture-3d-motion.md](docs/architecture-3d-motion.md).
 
 * **Trạng thái bắt buộc:** `default`, `hover`, `active`, `focus-visible` (viền vòng `2px solid #1F4035`, `outline-offset: 2px`), `disabled` (`opacity: 0.45`, `cursor: not-allowed`), `loading` (hiển thị spinner mảnh + khóa bấm).
 

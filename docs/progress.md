@@ -1,8 +1,8 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
-> **Cập nhật lần cuối:** 24/12/2026  
-> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3D — Đồng bộ Dark Cinematic Luxury toàn bộ các trang Thương mại/Tài khoản/Thông tin, Tách mã theo route (`N16`) & Hotfix Duplicate Router**, đã **merge Pull Request #1 vào `main`** (`a465d2a`) và đồng bộ `origin/main` (giảm bundle JS chính từ `524.67 kB` xuống `364.71 kB`, `-30.49%`).  
-> **Công việc tiếp theo:** **Chờ xác nhận của chủ dự án** trước khi triển khai **Giai đoạn 3E** (Kiểm thử tổng thể Storefront).
+> **Cập nhật lần cuối:** 25/12/2026  
+> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3E.2 — Chuyển động 3D nhẹ ổn định (A: 3D Tilt Product Card, B: Multi-layer Hero Parallax, C: Luxury 3D Button) & Loại bỏ mô hình WebGL/Three.js vì lý do hiệu suất trên laptop phổ thông** trên nhánh `feat/phase-3e-2-advanced-3d-experience` (giữ nguyên nhánh thử nghiệm `experiment/phase-3e-3d-motion` tại `faf97a3` và nhánh `main` tại `62c57da`).  
+> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra lại website sau khi gỡ WebGL và xác nhận** trước khi merge vào `main` hoặc chuyển sang **Giai đoạn 3E.3**.
 
 ---
 
@@ -21,7 +21,9 @@
 | **Giai đoạn 3B** | Triển khai Phương án A lên Trang chủ, thành phần dùng chung (`SiteHeader`, `SiteFooter`, `SiteLayout`, `Button`, `ProductCard`, `FlavorProfileBar`), Design Tokens v2.0 & 8 ảnh WebP | **Hoàn thành** |
 | **Giai đoạn 3C** | Đồng bộ Dark Cinematic Luxury cho trang Cửa hàng (`/products`), trang Chi tiết sản phẩm (`/products/:slug`) và `Breadcrumb` nền tối | **Hoàn thành** |
 | **Giai đoạn 3D** | Đồng bộ toàn bộ trang Giỏ hàng, Checkout, Xác nhận đơn, Tài khoản/Auth, Giới thiệu, Liên hệ, Chính sách, Nguồn ảnh, `404`, tách mã route (`N16`) & Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
-| **Giai đoạn 3E** | Kiểm thử trực quan, responsive, accessibility & hiệu suất tổng thể toàn storefront | Chưa bắt đầu |
+| **Giai đoạn 3E.1** | Phòng thử nghiệm Chuyển động 3D độc lập (`docs/concepts/phase-3e-1/motion-lab-3d.html`, Comp-first A–F) trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
+| **Giai đoạn 3E.2** | Triển khai chính thức 3 hiệu ứng CSS+React ổn định (**A: 3D Tilt**, **B: Multi-layer Parallax**, **C: Luxury 3D Button**); đã thử nghiệm & gỡ bỏ mô hình WebGL/Three.js (F) vì lý do hiệu suất trên laptop (`feat/phase-3e-2-advanced-3d-experience`) | **Hoàn thành & đã tối ưu ổn định — Chờ nghiệm thu** |
+| **Giai đoạn 3E.3** | Kiểm thử trực quan toàn diện, tối ưu hoàn thiện Storefront trước Backend | Chưa bắt đầu |
 | **Giai đoạn 4** | Backend (Python FastAPI) & Thiết lập PostgreSQL | Chưa bắt đầu |
 | **Giai đoạn 5** | Kết nối Frontend với Backend API (thay Mock Data bằng API thật) | Chưa bắt đầu |
 | **Giai đoạn 6** | Admin Dashboard (`/admin`) | Chưa bắt đầu |
@@ -275,6 +277,23 @@
   * Kiểm thử Runtime SSR & hồi quy (`verify_phase_3d.mjs`): **PASS** (`ALL_PHASE_3D_REGRESSION_AND_STATIC_CHECKS_PASSED` — `routerFilesCount=1`, render thật `<MemoryRouter><App /></MemoryRouter>` ra `59,566` bytes HTML không lỗi Router, `tsxHexCount=0`, `tsAnyCount=0`, `uiJargonCount=0`, `10/10` WebP, `13` lazy routes, bộ lọc/URL query, giỏ hàng cộng dồn/tách độ xay/chặn hết hàng/khôi phục `localStorage` hỏng, COD checkout validation/tính tổng/`0` PII trong `localStorage`, tìm kiếm/xóa lịch sử đơn giữ nguyên giỏ hàng).
   * **Kiểm thử thủ công trên trình duyệt (chủ dự án thực hiện trước khi merge PR #1):** Đã xác nhận hết lỗi màn hình trắng/Duplicate Router, kiểm tra hoạt động các trang Storefront và duyệt merge PR #1 vào `main`. *(Kiểm thử tự động qua Chrome DevTools MCP, đo Lighthouse thực tế và rà soát toàn diện responsive/accessibility sẽ thuộc phạm vi Giai đoạn 3E).*
 
+### Giai đoạn 3E.2 — Chuyển động 3D Nhẹ (A, B, C) & Gỡ bỏ WebGL để Ổn định Hiệu suất *(Hoàn thành trên nhánh `feat/phase-3e-2-advanced-3d-experience`)*
+
+* **Quy trình Git an toàn:** Bảo toàn lịch sử đầy đủ (không `git reset --hard`), giữ nguyên nhánh thử nghiệm `experiment/phase-3e-3d-motion` (`faf97a3` lưu bản nghiên cứu Motion Lab `docs/concepts/phase-3e-1/`) và nhánh ổn định `main` (`62c57da`).
+* **3 hiệu ứng CSS + React được giữ lại (nhẹ, ổn định, 0 dependency ngoài):**
+  * **A — 3D Tilt Product Card:** Hook tái sử dụng [useTilt.ts](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/hooks/useTilt.ts) tích hợp vào [ProductCard.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/product/ProductCard.tsx) (Trang chủ, `/products` và Sản phẩm liên quan). Góc nghiêng tối đa `6°`, 3 lớp `preserve-3d` + ánh sáng Đồng cổ qua `rAF` (0 `setState` mỗi `pointermove`), tắt trên cảm ứng & `prefers-reduced-motion`, bảo toàn stretched link và ảnh `4:5`.
+  * **B — Cinematic Multi-layer Parallax:** Nâng cấp [HeroSection.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/home/HeroSection.tsx) thành 3 lớp độc lập (ảnh `hero-phin.webp` phóng `1.07` chống hở mép, luồng sáng vàng ấm khí quyển, tiền cảnh chữ/CTA khóa `≤ 3.5px`), tự ngắt `rAF` khi khuất viewport (`IntersectionObserver`) hoặc ẩn tab (`visibilitychange`), không scroll hijacking, không ảnh hưởng LCP.
+  * **C — Luxury 3D Button:** Nâng cấp [Button.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/components/ui/Button.tsx), [motion.css](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/styles/motion.css) và đồng bộ token `--btn-depth: 2.5px` trên các biến thể Xanh Rừng, Kem Cổ Điển, Viền Đồng Cổ (+ Outline/Secondary) kết hợp `useRipple`.
+* **Quyết định gỡ bỏ Hiệu ứng F (WebGL / Three.js) sau trải nghiệm thực tế:**
+  * Sau khi thử nghiệm trên laptop thực tế, mô hình WebGL/Three.js (`13b09d7`) gây giật khung hình và mất `WebGL context`, không phù hợp mục tiêu ổn định trên thiết bị phổ thông.
+  * Đã gỡ bỏ hoàn toàn mục *"Khám phá phin cà phê 360°"* khỏi [HomePage.tsx](file:///d:/DESIGN%20WEB%20COFFEE/frontend/src/pages/HomePage.tsx), xóa `Phin3DSection.tsx`, `Phin3DViewer.tsx`, `frontend/src/three/createVietnamesePhinModel.ts`, gỡ `three` và `@types/three` (8 gói) đồng bộ `package.json` & `package-lock.json`.
+* **So sánh dung lượng Bundle thực tế trước và sau khi gỡ Three.js (`npm --prefix frontend run build` — `7.61s`, `0` lỗi, `0` cảnh báo):**
+  * **Trước khi gỡ Three.js (có Hiệu ứng F):** Chunk JS đầu `index-kxeLpons.js` = `377.14 kB` (`114.07 kB` gzip) + Chunk 3D `Phin3DViewer-Dt5gO_8J.js` = **`608.46 kB` (`152.19 kB` gzip)** + CSS `81.89 kB` (`13.96 kB` gzip) *(có cảnh báo Vite > 500 kB)*.
+  * **Sau khi gỡ Three.js (chỉ giữ A, B, C):** Chunk JS đầu `index-BrZBzz2Q.js` = **`367.76 kB` raw (`111.90 kB` gzip)** (`-9.38 kB` raw / `-2.17 kB` gzip), Chunk WebGL/3D = **`0 kB` (`-608.46 kB` raw / `-152.19 kB` gzip)**, CSS = **`79.61 kB` (`13.70 kB` gzip)**, **hết hoàn toàn cảnh báo chunk > 500 kB**.
+  * **So với mốc GĐ 3D (`364.71 kB` / `110.86 kB` gzip):** Toàn bộ 3 hiệu ứng A, B, C chỉ cộng thêm **`+3.05 kB` raw (`+1.04 kB` gzip)**.
+* **Kiểm thử tự động sau khi gỡ WebGL (`verify_phase_3d.mjs`):** **PASS** (`ALL_PHASE_3D_REGRESSION_AND_STATIC_CHECKS_PASSED` — `0` tham chiếu `three`/`Phin3D`/`WebGL` trong `frontend/src` và `frontend/dist/assets`, `routerFilesCount=1` duy nhất `main.tsx`, render SSR `<MemoryRouter><App /></MemoryRouter>` ra `58,584` bytes HTML không lỗi Router, `tsxHexCount=0`, `tsAnyCount=0`, `uiJargonCount=0`, hồi quy đầy đủ GĐ 2.2/3D đạt 100%).
+* **Tài liệu đã cập nhật:** [README.md](file:///d:/DESIGN%20WEB%20COFFEE/README.md), [DESIGN_SYSTEM.md](file:///d:/DESIGN%20WEB%20COFFEE/DESIGN_SYSTEM.md), [docs/architecture-3d-motion.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/architecture-3d-motion.md), [docs/image-sources.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/image-sources.md), [docs/progress.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/progress.md).
+
 ---
 
 ## 3. Backlog Đã Ghi nhận cho Các Giai đoạn Tiếp theo (`N8–N16`)
@@ -307,4 +326,6 @@
 | Giai đoạn 3B (Trang chủ & Shared UI) | Triển khai Dark Cinematic Luxury lên Trang chủ, Header/Footer/Tokens & 8 ảnh WebP | **Hoàn thành** |
 | Giai đoạn 3C (`/products`, `/products/:slug`) | Đồng bộ Dark Cinematic Luxury cho Cửa hàng & Chi tiết sản phẩm | **Hoàn thành** |
 | Giai đoạn 3D (Commerce, Support, Splitting `N16` & Hotfix) | Đồng bộ 11 trang còn lại + tách route `React.lazy` (`-30.49%` JS đầu) + Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
-| **Tiếp theo: Giai đoạn 3E** | Kiểm thử toàn diện Responsive, Accessibility, hiệu suất & hoàn thiện trước Backend | **Chờ xác nhận của chủ dự án** |
+| Giai đoạn 3E.1 (3D Motion Lab) | Phòng thử nghiệm Comp-first A–F trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
+| Giai đoạn 3E.2 (3D Motion A–C ổn định, đã gỡ WebGL F) | 3D Tilt, Multi-layer Parallax & Luxury 3D Button (`feat/phase-3e-2-advanced-3d-experience`) | **Hoàn thành & đã tối ưu ổn định — Chờ nghiệm thu** |
+| **Tiếp theo: Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive, Accessibility, hiệu suất & hoàn thiện trước Backend | **Chờ xác nhận của chủ dự án** |

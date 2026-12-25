@@ -164,10 +164,15 @@
       "height-sm": { "$value": "36px", "$type": "dimension" },
       "height-md": { "$value": "44px", "$type": "dimension" },
       "height-lg": { "$value": "48px", "$type": "dimension" },
+      "depth": { "$value": "2.5px", "$type": "dimension" },
       "primary-bg": { "$value": "{semantic.color.primary}", "$type": "color" },
       "primary-hover-bg": { "$value": "{semantic.color.primary-hover}", "$type": "color" },
       "primary-fg": { "$value": "{semantic.color.primary-fg}", "$type": "color" },
       "outline-border": { "$value": "{semantic.color.control-border}", "$type": "color" }
+    },
+    "tilt": {
+      "perspective": { "$value": "1050px", "$type": "dimension" },
+      "max-deg": { "$value": "6deg", "$type": "other" }
     },
     "input": {
       "bg": { "$value": "{semantic.color.surface-elevated}", "$type": "color" },

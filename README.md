@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-1F4035?style=flat&logo=typescript&logoColor=FAF7F2)
 ![Vite](https://img.shields.io/badge/Vite-6.3-231A15?style=flat&logo=vite&logoColor=C4A477)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1-1F4035?style=flat&logo=tailwindcss&logoColor=FAF7F2)
-![Status](https://img.shields.io/badge/Progress-Phase_3D_Completed-973F32?style=flat)
+![Status](https://img.shields.io/badge/Progress-Phase_3E.2_Completed-973F32?style=flat)
 
 > **Educational Portfolio Notice:** **TIỆM NGÀY XƯA** (*Tiem Ngay Xua Coffee*) is a personal learning and portfolio project built by a Data Science student to practice Full-stack Web Development, UI/UX design systems, and data-ready commerce architecture. **This is not a live commercial store** — all prices, SKUs, stock counts, and COD checkout orders are simulated demo data.
 
@@ -18,7 +18,7 @@
 1. [Project Overview & Learning Goals](#1-project-overview--learning-goals)
 2. [Design Direction — Dark Cinematic Luxury](#2-design-direction--dark-cinematic-luxury)
 3. [Technology Stack](#3-technology-stack)
-4. [Completed Features (Through Phase 3D)](#4-completed-features-through-phase-3d)
+4. [Completed Features (Through Phase 3E.2)](#4-completed-features-through-phase-3e2)
 5. [System Architecture](#5-system-architecture)
 6. [Directory Structure](#6-directory-structure)
 7. [Getting Started](#7-getting-started)
@@ -64,7 +64,7 @@ The visual system blends **Luxury Coffee Editorial × Vietnamese Nostalgia × Mo
 
 ## 3. Technology Stack
 
-### Currently Implemented (Frontend — Phases 1 to 3D)
+### Currently Implemented (Frontend — Phases 1 to 3E.2)
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ The visual system blends **Luxury Coffee Editorial × Vietnamese Nostalgia × Mo
 
 ---
 
-## 4. Completed Features (Through Phase 3D)
+## 4. Completed Features (Through Phase 3E.2)
 
 * **Dark Cinematic Homepage (`/`):**
   * Sticky Espresso glass Header with **Header Scroll Morph**, `2px` Antique Brass **Scroll Progress Bar**, **Hover Glow**, **Click Bounce**, live Search drawer (`Escape` + mutex), **Account (`/account`)**, and synchronized **Cart (`/cart`)** badge pop.
@@ -106,9 +106,14 @@ The visual system blends **Luxury Coffee Editorial × Vietnamese Nostalgia × Mo
   * Live price & stock synchronization against `productService`, cross-grind variant stock enforcement, resilient `localStorage` sanitization.
   * Form validation with auto-focus on first invalid field, synchronous double-submit lock, simulated COD order generation with **zero PII stored in `localStorage`**, and Dark Espresso animated Antique Brass Success Checkmark.
   * Boutique customer account with order history search, status filter, date sort, expandable detail view, safe history clearing (preserving cart), and locked preview-only `/login` & `/register` forms (zero fake auth/JWT).
+* **Advanced 3D Motion Interactions (`Phase 3E.2` — Lightweight CSS + React, Zero Extra Dependencies):**
+  * **3D Tilt Product Card (`useTilt.ts` + `ProductCard.tsx`):** CSS `perspective(1050px)` + `preserve-3d` layered depth (`max 6°`), cursor-tracking Antique Brass sheen via `requestAnimationFrame` (`0` React state updates on `pointermove`), auto-disabled on touch & `prefers-reduced-motion`.
+  * **Cinematic Multi-layer Parallax (`HeroSection.tsx`):** 3 independent depth layers (right-aligned phin photo, warm golden light shaft, foreground typography locked `≤ 3.5px`), auto-paused when offscreen or hidden.
+  * **Luxury 3D Button (`Button.tsx` + `motion.css`):** Restrained `2.5px` physical bevel depth, hover lift, tactile press depression, and pointer-coordinate Ripple across Forest Green, Classic Cream, and Antique Brass Outline variants.
+  * **WebGL Decision Note:** An experimental Three.js 3D coffee phin model was prototyped and evaluated on a standard laptop; it was intentionally **removed** due to frame stutter and WebGL context loss so the storefront stays fast, stable, and accessible on everyday hardware (`367.76 kB` raw / `111.90 kB` gzip entry JS, `0` WebGL chunks). See [docs/architecture-3d-motion.md](docs/architecture-3d-motion.md).
 * **Brand, Support, Legal Pages & Route-Level Code Splitting (`N16`) — Phase 3D:**
   * Synchronized `/about` (alternating Cream, Deep Forest Green & Warm Be with 4 local regional landscapes), `/contact` (locked preview form, no fabricated contact details), `/policies/shipping` & `/policies/returns` (explicitly labeled draft policies), `/image-sources`, and `404`.
-  * Route-level `React.lazy` + `Suspense` + `RouteErrorBoundary` inside `SiteLayout` (keeping `HomePage` eager and `Header/Footer/CartContext` persistent), cutting initial entry JS from **`524.67 kB`** (`140.57 kB` gzip) down to **`364.73 kB`** (`110.92 kB` gzip).
+  * Route-level `React.lazy` + `Suspense` + `RouteErrorBoundary` inside `SiteLayout` (keeping `HomePage` eager and `Header/Footer/CartContext` persistent), cutting initial entry JS from **`524.67 kB`** (`140.57 kB` gzip) down to **`364.71 kB`** (`110.86 kB` gzip) in Phase 3D (`367.76 kB` / `111.90 kB` gzip after Phase 3E.2 CSS+React 3D interactions).
 
 ---
 
@@ -116,7 +121,7 @@ The visual system blends **Luxury Coffee Editorial × Vietnamese Nostalgia × Mo
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│                        FRONTEND (Implemented: Phase 3D)                  │
+│                        FRONTEND (Implemented: Phase 3E.2)                │
 │  React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router 7         │
 │                                                                          │
 │  Pages (/ , /products, /products/:slug, /cart, /checkout, /account, ...) │
@@ -232,7 +237,8 @@ npm --prefix frontend run build
 - [x] **Phase 3B:** Dark Cinematic Luxury Homepage, Shared UI & 8 Verified WebP Assets
 - [x] **Phase 3C:** Product Catalog (`/products`) & Product Detail (`/products/:slug`) Redesign
 - [x] **Phase 3D:** Sync Remaining Storefront Pages (`/cart`, `/checkout`, `/order-confirmation`, `/account`, `/login`, `/register`, `/about`, `/contact`, `/policies/*`, `/image-sources`, `404`) & Route Code-Splitting (`React.lazy` + `Suspense` + `RouteErrorBoundary`, `-30.5%` initial JS)
-- [ ] **Phase 3E:** End-to-End Responsive, Accessibility & Performance QA
+- [x] **Phase 3E.1 & 3E.2:** Advanced 3D Motion Lab + Production 3D Tilt Cards, Multi-layer Hero Parallax, and Luxury 3D Buttons (WebGL Phin model evaluated & removed for everyday-device stability; see `docs/architecture-3d-motion.md`)
+- [ ] **Phase 3E.3:** End-to-End Responsive, Accessibility & Performance QA
 - [ ] **Phase 4:** Backend (Python FastAPI) & PostgreSQL Database Setup
 - [ ] **Phase 5:** Connect Frontend Services to Live FastAPI REST API
 - [ ] **Phase 6:** Admin Dashboard (`/admin` — Product, Inventory & Order Management)

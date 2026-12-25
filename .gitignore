@@ -11,6 +11,7 @@ build/
 
 # Python & Backend (Phase 4+)
 .venv/
+backend/.venv/
 venv/
 __pycache__/
 *.py[cod]
@@ -18,11 +19,15 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
 
 # Secrets, credentials & environment variables
 .env
 .env.*
 !.env.example
+!backend/.env.example
 *.pem
 *.key
 *.p12

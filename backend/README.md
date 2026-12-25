@@ -1,7 +1,7 @@
 # Backend — TIỆM NGÀY XƯA (Mini Full-stack MVP)
 
 > **Ngăn xếp công nghệ:** Python `3.12.10` + FastAPI + PostgreSQL `16` + SQLAlchemy `2.0` + Psycopg `3` + Alembic + Pydantic `v2` + Pytest.  
-> **Trạng thái hiện tại (Giai đoạn 4B.5):** Đã khởi tạo môi trường ảo `backend/.venv`, cài đặt các thư viện cốt lõi trong `backend/requirements.txt`, và thiết lập lớp cấu hình + kết nối PostgreSQL an toàn (`app/core/config.py`, `app/db/base.py`, `app/db/session.py`).
+> **Trạng thái hiện tại (Giai đoạn 4B.6):** Đã hoàn thiện 8 SQLAlchemy 2.0 ORM models, cấu hình Alembic an toàn (chặn downgrade trên DB chính), áp dụng Initial Migration `0001_initial_8_tables.py` lên cả `tiem_ngay_xua` và `tiem_ngay_xua_test`, và vượt qua bộ kiểm thử ràng buộc `pytest`.
 
 ---
 
@@ -30,35 +30,65 @@ py -3.12 -m venv backend/.venv
 ## 2. Cấu hình Biến Môi trường An toàn (`backend/.env`)
 
 1. Tệp mẫu [`.env.example`](.env.example) chỉ chứa placeholder mật khẩu và được theo dõi trên Git.
-2. Sao chép tệp mẫu thành `backend/.env` trên máy cá nhân (tệp này đã bị `.gitignore` loại trừ):
+2. Sao chép tệp mẫu thành `backend/.env` trên máy cá nhân (đã được `.gitignore` loại trừ):
    ```powershell
    Copy-Item backend\.env.example backend\.env
    ```
-3. Tự thay `CHANGE_ME_LOCAL_PASSWORD` trong `backend/.env` bằng mật khẩu cục bộ của role ứng dụng **`tnx_app`** (tuyệt đối **không** dùng tài khoản quản trị `postgres`).
+3. Tự điền mật khẩu cục bộ của role ứng dụng **`tnx_app`** (tuyệt đối **không** dùng tài khoản quản trị `postgres`).
 4. **Nếu mật khẩu chứa ký tự đặc biệt (`@`, `#`, `:`, `/`, `%`, `?`, `&`):**
-   * *Cách A:* URL-encode các ký tự đặc biệt trong `DATABASE_URL` và `TEST_DATABASE_URL` (VD: `@` → `%40`, `#` → `%23`, `:` → `%3A`, `/` → `%2F`, `%` → `%25`).
-   * *Cách B (dễ hơn, không lo mã hóa sai):* Xóa/comment 2 dòng `DATABASE_URL` & `TEST_DATABASE_URL`, rồi bỏ `#` và điền khối `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `TEST_DB_NAME` để `app/core/config.py` tự lắp ghép an toàn bằng `sqlalchemy.engine.URL.create`.
-5. **Quy tắc bảo mật:** Không bao giờ commit `backend/.env`, không chia sẻ mật khẩu trong chat và không in `DATABASE_URL` ra terminal/log.
+   * *Cách A:* URL-encode các ký tự đặc biệt trong `DATABASE_URL` và `TEST_DATABASE_URL`.
+   * *Cách B (khuyến nghị):* Dùng khối `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `TEST_DB_NAME` để `app/core/config.py` tự ghép an toàn bằng `sqlalchemy.engine.URL.create` (bọc mật khẩu bằng dấu nháy đơn `'...'` nếu có `#` hoặc `$`).
+5. **Quy tắc bảo mật:** Không commit `backend/.env`, không chia sẻ mật khẩu trong chat và không in `DATABASE_URL` ra terminal/log.
 
 ---
 
-## 3. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
+## 3. Chạy Alembic Migration & Kiểm thử Ràng buộc
+
+Mọi lệnh Alembic chạy từ thư mục gốc dự án (`D:\DESIGN WEB COFFEE`) và phải chỉ định rõ database đích (`-x db=dev` hoặc `-x db=test`):
+
+```powershell
+# Kiểm tra trạng thái & độ khớp ORM <-> PostgreSQL
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=dev current
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=dev check
+
+# Nâng cấp lược đồ lên phiên bản mới nhất
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test upgrade head
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=dev upgrade head
+
+# Chỉ được phép kiểm thử downgrade trên database kiểm thử riêng biệt (DB chính bị env.py chặn cứng)
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test downgrade base
+.\backend\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini -x db=test upgrade head
+
+# Chạy bộ kiểm thử ràng buộc PostgreSQL trên tiem_ngay_xua_test
+.\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_database_constraints.py -v
+```
+
+---
+
+## 4. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
 
 ```text
 backend/
-├── .venv/               # Môi trường ảo Python 3.12.10 cục bộ (đã loại trừ trong .gitignore)
-├── .env.example         # Mẫu biến môi trường an toàn (chỉ placeholder)
-├── requirements.txt     # Danh sách thư viện cốt lõi đã ghim phiên bản (GĐ 4B.5)
-├── README.md            # Hướng dẫn môi trường và cấu trúc Backend
+├── .venv/                         # Môi trường ảo Python 3.12.10 cục bộ (bị .gitignore ẩn)
+├── .env.example                   # Mẫu biến môi trường an toàn (chỉ placeholder)
+├── requirements.txt               # 9 thư viện cốt lõi đã ghim phiên bản
+├── alembic.ini                    # Cấu hình Alembic (không hardcode URL/mật khẩu)
+├── README.md                      # Hướng dẫn môi trường, Alembic và cấu trúc Backend
+├── alembic/
+│   ├── env.py                     # Nạp Base.metadata từ 8 models, chọn dev/test, chặn downgrade DB chính
+│   ├── script.py.mako             # Template sinh tệp migration
+│   └── versions/
+│       └── 0001_initial_8_tables.py  # Initial Migration tạo 8 bảng nghiệp vụ + đầy đủ ràng buộc & Index
 ├── app/
 │   ├── core/
-│   │   └── config.py    # Đọc .env qua pydantic-settings (SecretStr, chặn postgres, không fallback test DB)
+│   │   └── config.py              # Đọc .env qua pydantic-settings (SecretStr, URL.create, chặn postgres)
 │   ├── db/
-│   │   ├── base.py      # SQLAlchemy 2.0 DeclarativeBase + NAMING_CONVENTION cho Alembic
-│   │   └── session.py   # SQLAlchemy Engine (psycopg 3), sessionmaker, get_db() & kiểm tra kết nối chỉ đọc
-│   ├── models/          # Lớp 3 (ORM): 8 bảng PostgreSQL (triển khai ở GĐ 4B.6)
-│   ├── schemas/         # Hợp đồng Pydantic v2 cho dữ liệu vào/ra API (GĐ 4C–4D)
-│   ├── services/        # Lớp 2 (Nghiệp vụ): lọc sản phẩm, Transaction trừ kho, Idempotency (GĐ 4C–4D)
-│   └── routers/         # Lớp 1 (HTTP): endpoint REST dưới tiền tố /api/v1 (GĐ 4B.7–4D)
-└── tests/               # Bộ kiểm thử tự động pytest (chạy riêng trên tiem_ngay_xua_test)
+│   │   ├── base.py                # SQLAlchemy 2.0 DeclarativeBase + NAMING_CONVENTION
+│   │   └── session.py             # SQLAlchemy Engine (psycopg 3), sessionmaker, get_db()
+│   ├── models/                    # Lớp 3 (ORM): 8 bảng PostgreSQL (category.py, product.py, order.py)
+│   ├── schemas/                   # Hợp đồng Pydantic v2 cho dữ liệu vào/ra API (GĐ 4C–4D)
+│   ├── services/                  # Lớp 2 (Nghiệp vụ): lọc sản phẩm, Transaction trừ kho, Idempotency (GĐ 4C–4D)
+│   └── routers/                   # Lớp 1 (HTTP): endpoint REST dưới tiền tố /api/v1 (GĐ 4B.7–4D)
+└── tests/
+    └── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
 ```

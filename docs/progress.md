@@ -1,12 +1,12 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
 > **Cập nhật lần cuối:** 25/12/2026  
-> **Trạng thái hiện tại:** Đã hoàn thành **Giai đoạn 3E.3 — Final Frontend Quality Assurance & Frontend Freeze Preparation** trên nhánh `test/phase-3e-3-frontend-qa` (đã đồng bộ PR #2 `6113f68` + tích hợp câu chuyện thương hiệu *"Hương thơm của những ngày xưa"* `af51202`, khắc phục lỗi tràn Header `320px` & Focus Trap ngăn kéo lọc mobile, bổ sung `npm run test:qa`, hoàn thiện `docs/frontend-qa-report.md` và `docs/frontend-handover.md`).  
-> **Công việc tiếp theo:** **Chờ chủ dự án kiểm tra checklist thủ công trên trình duyệt và xác nhận Frontend Freeze + merge vào `main`** trước khi bắt đầu **Giai đoạn 4 — Backend FastAPI & PostgreSQL**.
+> **Trạng thái hiện tại:** **CHÍNH THỨC FRONTEND FREEZE** — Đã nghiệm thu và merge **Giai đoạn 3E.3 (PR #3 — `6a28a4d`)** vào nhánh `main` (bao gồm toàn bộ QA `3530dc3` và câu chuyện thương hiệu *"Hương thơm của những ngày xưa"* `af51202`), đồng bộ `origin/main` qua `git pull --ff-only`, xác minh lại `npm run build` (`2.29s`) & `npm run test:qa` (`17/17` route PASS) trực tiếp trên `main`. Chủ dự án đã xác nhận Frontend Freeze và chốt **Roadmap Mini Full-stack MVP (Giai đoạn 4A → 6)**.  
+> **Công việc tiếp theo:** **Giai đoạn 4A — Phân tích và thiết kế PostgreSQL** *(bắt đầu khi chủ dự án ra lệnh triển khai)*.
 
 ---
 
-## 1. Tổng quan Lộ trình 7 Giai đoạn
+## 1. Tổng quan Lộ trình Dự án (Mini Full-stack MVP)
 
 | Giai đoạn | Nội dung | Trạng thái |
 | :--- | :--- | :--- |
@@ -23,11 +23,15 @@
 | **Giai đoạn 3D** | Đồng bộ toàn bộ trang Giỏ hàng, Checkout, Xác nhận đơn, Tài khoản/Auth, Giới thiệu, Liên hệ, Chính sách, Nguồn ảnh, `404`, tách mã route (`N16`) & Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
 | **Giai đoạn 3E.1** | Phòng thử nghiệm Chuyển động 3D độc lập (`docs/concepts/phase-3e-1/motion-lab-3d.html`, Comp-first A–F) trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
 | **Giai đoạn 3E.2** | Triển khai chính thức 3 hiệu ứng CSS+React ổn định (**A: 3D Tilt**, **B: Multi-layer Parallax**, **C: Luxury 3D Button**); đã thử nghiệm & gỡ bỏ mô hình WebGL/Three.js (F) vì lý do hiệu suất trên laptop | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
-| **Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive (`320–1920px`), Accessibility, hiệu suất, câu chuyện thương hiệu mới, tạo `npm run test:qa`, `docs/frontend-qa-report.md` & `docs/frontend-handover.md` (`test/phase-3e-3-frontend-qa`) | **Hoàn thành QA mã nguồn & hồi quy — Chờ duyệt Frontend Freeze** |
-| **Giai đoạn 4** | Backend (Python FastAPI) & Thiết lập PostgreSQL | Chưa bắt đầu |
-| **Giai đoạn 5** | Kết nối Frontend với Backend API (thay Mock Data bằng API thật) | Chưa bắt đầu |
-| **Giai đoạn 6** | Admin Dashboard (`/admin`) | Chưa bắt đầu |
-| **Giai đoạn 7** | Kiểm thử toàn diện & Triển khai (Deploy) | Chưa bắt đầu |
+| **Giai đoạn 3E.3** | Kiểm thử toàn diện Responsive (`320–1920px`), Accessibility, hiệu suất, câu chuyện thương hiệu mới, tạo `npm run test:qa`, `docs/frontend-qa-report.md` & `docs/frontend-handover.md` | **Hoàn thành & đã merge vào `main` (PR #3 — `6a28a4d` · FRONTEND FREEZE)** |
+| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL:** Thiết kế ERD, bảng cốt lõi (`categories`, `products`, `product_variants`, `grind_options`, `orders`, `order_items`), kiểu dữ liệu, ràng buộc & chỉ mục | Chưa bắt đầu *(Tiếp theo)* |
+| **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL:** Cấu trúc 3 lớp (`routers/ → services/ → models/`), SQLAlchemy ORM, Alembic Migration & Seed dữ liệu mẫu | Chưa bắt đầu |
+| **Giai đoạn 4C** | **Xây dựng Product REST API:** API danh sách, chi tiết theo slug, lọc/tìm kiếm/sắp xếp & biến thể khối lượng/độ xay từ PostgreSQL | Chưa bắt đầu |
+| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng:** Tạo đơn COD mô phỏng tính giá từ DB, kiểm tra/trừ tồn kho trong Transaction & tra cứu đơn hàng | Chưa bắt đầu |
+| **Giai đoạn 5A** | **Kết nối Frontend với Backend:** Chuyển `productService` & `orderService` sang gọi FastAPI thật (giữ nguyên toàn bộ UI đã Freeze) | Chưa bắt đầu |
+| **Giai đoạn 5B** | **Kiểm thử toàn hệ thống:** Kiểm thử luồng End-to-End Frontend ↔ FastAPI ↔ PostgreSQL, xử lý lỗi mạng, CORS & tính toàn vẹn dữ liệu | Chưa bắt đầu |
+| **Giai đoạn 6** | **Deployment và Portfolio Release V1.0:** Hoàn thiện `README.md`, cấu hình môi trường & triển khai bản Full-stack Portfolio cho bạn bè trải nghiệm | Chưa bắt đầu |
+| **Future Roadmap** | **Tạm hoãn (ngoài phạm vi MVP hiện tại):** Authentication JWT, đăng nhập/đăng ký thật, bảng `users`, Admin Dashboard, RBAC, Email/OTP, thanh toán & vận chuyển thật | Tạm hoãn *(Sau V1.0)* |
 
 ---
 
@@ -308,6 +312,35 @@
   * Chunk JS ban đầu `index-CIdzUCzC.js`: **`368.21 kB` raw (`112.07 kB` gzip)** (`+0.33 kB` raw / `+0.13 kB` gzip so với `367.88 kB`).
   * CSS `index-D1Lgrwz2.css`: **`80.59 kB` raw (`13.87 kB` gzip)**; **`0 kB` WebGL/Three.js**.
 * **Tài liệu bàn giao & nghiệm thu:** Tạo mới [docs/frontend-qa-report.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/frontend-qa-report.md) (kèm checklist 7 mục kiểm tra thủ công trên Chrome) và [docs/frontend-handover.md](file:///d:/DESIGN%20WEB%20COFFEE/docs/frontend-handover.md) (lược đồ PostgreSQL & điểm tích hợp FastAPI dự kiến cho GĐ 4–5).
+* **Mốc Frontend Freeze chính thức (25/12/2026):** Chủ dự án đã nghiệm thu và merge **PR #3 (`6a28a4d`)** vào `main`, đồng bộ cục bộ qua `git pull --ff-only`, xác minh lại `npm --prefix frontend run build` (`2.29s`, `0` lỗi) và `npm --prefix frontend run test:qa` (`TNX_FRONTEND_QA_ALL_SUITES_PASSED`, `17/17` route) trực tiếp trên `main`. Kể từ mốc này, **giao diện và thiết kế Dark Cinematic Luxury được khóa ổn định** để tập trung sang Backend.
+
+---
+
+## 2B. Roadmap Mini Full-stack MVP (Giai đoạn 4A → 6)
+
+> **Định hướng phạm vi:** Đây là **dự án học tập Full-stack Web, Khoa học dữ liệu và portfolio cá nhân**, chỉ dành cho bạn bè trải nghiệm, **không phải hệ thống kinh doanh thương mại thực tế**. Vì vậy, lộ trình Backend & Triển khai được tinh gọn tối đa, tập trung vào giá trị cốt lõi (PostgreSQL → FastAPI → REST API → Kết nối Frontend → Kiểm thử → Deploy V1.0), tránh over-engineering và tránh các tính năng vận hành thương mại chưa cần thiết ở bản V1.0.
+
+| Giai đoạn | Tên giai đoạn | Trọng tâm triển khai |
+| :--- | :--- | :--- |
+| **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL** | Đối chiếu kiểu dữ liệu Frontend hiện có (`coffee.ts`, `cart.ts`, `order.ts`), thiết kế ERD, định nghĩa các bảng cốt lõi (`categories`, `products`, `product_variants`, `grind_options`, `orders`, `order_items`), khóa chính/khóa ngoại, ràng buộc toàn vẹn (`NOT NULL`, `UNIQUE`, `CHECK`), index và cấu trúc dữ liệu sẵn sàng cho Data Science sau này. |
+| **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL** | Thiết lập thư mục `backend/` với kiến trúc 3 lớp (`routers/ → services/ → models/`), kết nối PostgreSQL qua SQLAlchemy, quản lý lược đồ bằng Alembic, cấu hình `.env` / CORS an toàn và viết script seed dữ liệu cà phê chuẩn xác từ dữ liệu mẫu đã xác thực. |
+| **Giai đoạn 4C** | **Xây dựng Product REST API** | Triển khai các endpoint đọc dữ liệu sản phẩm (danh mục, danh sách sản phẩm kèm lọc/tìm kiếm/sắp xếp, chi tiết theo `slug`, biến thể khối lượng `250g/500g/1kg`, độ xay, hồ sơ hương vị) với Pydantic schema chặt chẽ và phản hồi HTTP chuẩn. |
+| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng** | Triển khai endpoint tạo đơn hàng COD mô phỏng và tra cứu đơn: luôn tính tổng tiền từ giá thực trong PostgreSQL, lưu `snapshot` sản phẩm/biến thể vào `order_items`, kiểm tra và trừ tồn kho biến thể trong **Database Transaction** để chống bán âm kho. |
+| **Giai đoạn 5A** | **Kết nối Frontend với Backend** | Kết nối lớp `frontend/src/services/` (`productService`, `orderService`) sang FastAPI thật, giữ nguyên 100% giao diện Dark Cinematic Luxury đã **Frontend Freeze** và giữ nguyên 4 trạng thái UI (`Loading`, `Error`, `Empty`, `Out of Stock`). |
+| **Giai đoạn 5B** | **Kiểm thử toàn hệ thống** | Kiểm thử End-to-End từ trình duyệt → FastAPI → PostgreSQL (lọc/tìm sản phẩm, thêm giỏ, đặt đơn COD mô phỏng, kiểm tra trừ tồn kho trong DB, xem lại đơn), kiểm thử lỗi biên & hồi quy `npm run test:qa`. |
+| **Giai đoạn 6** | **Deployment và Portfolio Release V1.0** | Rà soát bảo mật/biến môi trường, hoàn thiện tài liệu giới thiệu (`README.md`, hướng dẫn chạy), triển khai bản công khai cho bạn bè trải nghiệm và gắn thẻ phát hành **Portfolio Release V1.0**. |
+
+### Future Roadmap (Tạm hoãn — Ngoài phạm vi MVP hiện tại)
+
+Toàn bộ các hạng mục dưới đây được **tạm hoãn chính thức** và đưa vào định hướng mở rộng sau bản V1.0 (chưa xây dựng trong Mini Full-stack MVP):
+
+* **Authentication JWT** (cấp phát/làm mới token, quản lý phiên đăng nhập).
+* **Đăng nhập, đăng ký thật** (các trang `/login`, `/register` giữ ở chế độ giao diện xem trước cho đến khi kích hoạt pha mở rộng).
+* **Bảng `users`** (chỉ thiết kế và bổ sung khi thực sự có nghiệp vụ tài khoản người dùng).
+* **Admin Dashboard (`/admin`)** (giao diện quản trị sản phẩm, tồn kho, đơn hàng).
+* **RBAC** (phân quyền vai trò quản trị viên / khách hàng).
+* **Email, OTP** (xác thực tài khoản, thông báo đơn hàng tự động).
+* **Thanh toán và vận chuyển thật** (cổng thanh toán trực tuyến, tính phí vận chuyển theo đơn vị giao nhận).
 
 ---
 
@@ -343,5 +376,5 @@
 | Giai đoạn 3D (Commerce, Support, Splitting `N16` & Hotfix) | Đồng bộ 11 trang còn lại + tách route `React.lazy` (`-30.49%` JS đầu) + Hotfix Duplicate Router | **Hoàn thành & đã merge vào `main` (PR #1 — `a465d2a`)** |
 | Giai đoạn 3E.1 (3D Motion Lab) | Phòng thử nghiệm Comp-first A–F trên nhánh `experiment/phase-3e-3d-motion` (`faf97a3`) | **Hoàn thành** |
 | Giai đoạn 3E.2 (3D Motion A–C ổn định, đã gỡ WebGL F) | 3D Tilt, Multi-layer Parallax & Luxury 3D Button | **Hoàn thành & đã merge vào `main` (PR #2 — `6113f68`)** |
-| Giai đoạn 3E.3 (Frontend QA & Handover) | QA tự động 17 route (`test:qa`), fix `320px` + Focus Trap, `frontend-qa-report.md` & `frontend-handover.md` (`test/phase-3e-3-frontend-qa`) | **Hoàn thành QA mã nguồn — Chờ duyệt Frontend Freeze** |
-| **Tiếp theo: Giai đoạn 4** | Khởi tạo Backend Python FastAPI & Thiết lập PostgreSQL (sau khi chủ dự án duyệt Freeze & merge) | **Chờ xác nhận của chủ dự án** |
+| Giai đoạn 3E.3 (Frontend QA & Handover) | QA tự động 17 route (`test:qa`), fix `320px` + Focus Trap, `frontend-qa-report.md` & `frontend-handover.md` | **Hoàn thành & đã merge vào `main` (PR #3 — `6a28a4d` · FRONTEND FREEZE)** |
+| **Tiếp theo: Giai đoạn 4A (Phân tích và thiết kế PostgreSQL)** | Thiết kế ERD, bảng cốt lõi, ràng buộc toàn vẹn & tài liệu thiết kế PostgreSQL theo Roadmap Mini Full-stack MVP | **Sẵn sàng — chờ lệnh bắt đầu của chủ dự án** |

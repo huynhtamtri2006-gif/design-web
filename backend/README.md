@@ -1,7 +1,7 @@
 # Backend — TIỆM NGÀY XƯA (Mini Full-stack MVP)
 
 > **Ngăn xếp công nghệ:** Python `3.12.10` + FastAPI + PostgreSQL `16` + SQLAlchemy `2.0` + Psycopg `3` + Alembic + Pydantic `v2` + Pytest.  
-> **Trạng thái hiện tại (Giai đoạn 4B.7):** Đã hoàn thiện 8 SQLAlchemy 2.0 ORM models, Initial Migration `0001_initial_8_tables.py`, và nạp thành công **37 bản ghi danh mục cà phê mẫu** (`4` danh mục, `5` độ xay, `4` sản phẩm, `10` biến thể, `9` liên kết độ xay, `5` liên kết vùng trồng; `0` đơn hàng giả) bằng script Seed idempotent trên cả `tiem_ngay_xua_test` và `tiem_ngay_xua`.
+> **Trạng thái hiện tại (Giai đoạn 4B.8):** Đã hoàn thiện nền tảng Backend Foundation — 8 SQLAlchemy 2.0 ORM models, Initial Migration `0001_initial_8_tables.py`, **37 bản ghi Seed idempotent**, ứng dụng **FastAPI (`app/main.py`)** với CORS, Swagger (`/docs`), ReDoc (`/redoc`) và endpoint **`GET /api/v1/health`** (đã vượt qua `18/18` pytest và live Uvicorn smoke test trên `127.0.0.1:8000`).
 
 ---
 
@@ -81,7 +81,26 @@ Bắt buộc chỉ định rõ database đích (`--db test` hoặc `--db dev`, k
 
 ---
 
-## 5. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
+## 5. Khởi chạy Máy chủ FastAPI & Kiểm tra Health Check (`127.0.0.1:8000`)
+
+Chạy trực tiếp từ thư mục gốc dự án (`D:\DESIGN WEB COFFEE`) bằng interpreter trong `backend/.venv`:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+```
+
+Sau khi máy chủ chạy thành công, mở trình duyệt hoặc PowerShell để kiểm tra:
+
+* **Health Check API:** `http://127.0.0.1:8000/api/v1/health` → trả `200 OK` với `{"status":"ok","database":"connected"}`.
+* **Swagger UI (tương tác trực tiếp):** `http://127.0.0.1:8000/docs`
+* **ReDoc (tài liệu đọc):** `http://127.0.0.1:8000/redoc`
+* **OpenAPI Schema JSON:** `http://127.0.0.1:8000/openapi.json`
+
+Nhấn `Ctrl + C` trong PowerShell để dừng máy chủ Uvicorn khi xong.
+
+---
+
+## 6. Cấu trúc Thư mục (Kiến trúc 3 Lớp Tinh gọn)
 
 ```text
 backend/
@@ -96,19 +115,23 @@ backend/
 │   └── versions/
 │       └── 0001_initial_8_tables.py  # Initial Migration tạo 8 bảng nghiệp vụ + đầy đủ ràng buộc & Index
 ├── app/
+│   ├── main.py                    # Khởi tạo FastAPI, lifespan shutdown, CORS & gắn router /api/v1
 │   ├── core/
 │   │   └── config.py              # Đọc .env qua pydantic-settings (SecretStr, URL.create, chặn postgres)
 │   ├── db/
 │   │   ├── base.py                # SQLAlchemy 2.0 DeclarativeBase + NAMING_CONVENTION
 │   │   └── session.py             # SQLAlchemy Engine (psycopg 3), sessionmaker, get_db()
 │   ├── models/                    # Lớp 3 (ORM): 8 bảng PostgreSQL (category.py, product.py, order.py)
-│   ├── schemas/                   # Hợp đồng Pydantic v2 cho dữ liệu vào/ra API (GĐ 4C–4D)
+│   ├── schemas/
+│   │   └── common.py              # Pydantic v2 HealthResponse (GĐ 4C–4D thêm product.py, order.py)
 │   ├── services/                  # Lớp 2 (Nghiệp vụ): lọc sản phẩm, Transaction trừ kho, Idempotency (GĐ 4C–4D)
-│   └── routers/                   # Lớp 1 (HTTP): endpoint REST dưới tiền tố /api/v1 (GĐ 4B.7–4D)
+│   └── routers/
+│       └── health.py              # Lớp 1 (HTTP): GET /api/v1/health (200/503, không lộ thông tin nhạy cảm)
 ├── scripts/
 │   ├── seed_data.py               # 37 bản ghi danh mục đối chiếu 1:1 với mockProducts.ts (0 đơn hàng giả)
 │   └── seed.py                    # Script Seed idempotent, 1 transaction, kiểm tra xung đột & đồng bộ sequence
 └── tests/
     ├── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
-    └── test_seed.py                  # Kiểm thử Seed 37 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
+    ├── test_seed.py                  # Kiểm thử Seed 37 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
+    └── test_health.py                # Kiểm thử FastAPI, /api/v1/health (200 & 503), Swagger, ReDoc & CORS
 ```

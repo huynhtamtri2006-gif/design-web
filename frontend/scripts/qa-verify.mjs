@@ -115,6 +115,10 @@ const expectedWebps = [
   'beans-arabica-caudat.webp',
   'beans-blend-ngayxua.webp',
   'beans-arabica-khesanh.webp',
+  'beans-arabica-sonla-light.webp',
+  'beans-robusta-daklak-dark.webp',
+  'beans-arabica-khesanh-medium.webp',
+  'beans-blend-5050.webp',
   'region-caudat.webp',
   'region-bmt.webp',
   'region-sonla.webp',
@@ -268,7 +272,12 @@ try {
   const routeExpectations = [
     ['/products', 'Cửa hàng cà phê rang mộc'],
     ['/products?origin=cau-dat&brew=pour_over&sort=price_asc', 'Arabica Cầu Đất'],
+    ['/products?origin=dak-lak&roast=dark', 'Robusta Đắk Lắk rang đậm'],
     ['/products/robusta-buon-ma-thuot-rang-moc', 'Robusta Buôn Ma Thuột'],
+    ['/products/arabica-son-la-rang-sang', 'Arabica Sơn La rang sáng'],
+    ['/products/robusta-dak-lak-rang-dam', 'Robusta Đắk Lắk rang đậm'],
+    ['/products/arabica-khe-sanh-rang-vua', 'Arabica Khe Sanh rang vừa'],
+    ['/products/robusta-arabica-blend-50-50', 'Robusta &amp; Arabica Blend (50/50)'],
     ['/products/khong-ton-tai-slug', '404 · Không tìm thấy sản phẩm'],
     ['/cart', 'Giỏ hàng của bạn'],
     ['/checkout', 'Đặt hàng mô phỏng'],
@@ -319,20 +328,51 @@ try {
     const orderService = await server.ssrLoadModule('/src/services/orderService.ts');
 
     const allProducts = productService.getAllProducts();
-    assert.equal(allProducts.length, 4);
+    assert.equal(allProducts.length, 8);
+    assert.equal(
+      allProducts.reduce((sum, p) => sum + p.variants.length, 0),
+      18,
+    );
+    assert.equal(productService.getFeaturedProducts().length, 8);
     assert.equal(productService.getOriginRegions().length, 4);
     assert.equal(productService.getTasteGuides().length, 4);
 
-    // Multi-criteria filtering + price sort + invalid query handling
+    // Multi-criteria filtering + multi-origin + N9 + price sort + invalid query handling
     const filteredInStock = productService.getFilteredCatalogProducts({
       ...catalogQuery.DEFAULT_CATALOG_FILTERS,
       stock: 'in_stock',
       sort: 'price_desc',
     });
-    assert.equal(filteredInStock.length, 3);
+    assert.equal(filteredInStock.length, 7);
     assert.ok(
       productService.getLowestPrice(filteredInStock[0]) >=
         productService.getLowestPrice(filteredInStock[filteredInStock.length - 1]),
+    );
+
+    const dakLakProducts = productService.getFilteredCatalogProducts({
+      ...catalogQuery.DEFAULT_CATALOG_FILTERS,
+      origin: 'dak-lak',
+    });
+    assert.deepEqual(
+      dakLakProducts.map((p) => p.id),
+      [103, 106, 108],
+    );
+
+    const sonLaProducts = productService.getFilteredCatalogProducts({
+      ...catalogQuery.DEFAULT_CATALOG_FILTERS,
+      origin: 'son-la',
+    });
+    assert.deepEqual(
+      sonLaProducts.map((p) => p.id),
+      [103, 105, 108],
+    );
+
+    // Whole-bean grind options for new products (105..108)
+    const blend50 = productService.getProductBySlug('robusta-arabica-blend-50-50');
+    assert.ok(blend50);
+    assert.deepEqual(
+      productService.getGrindOptionsForProduct(blend50).map((g) => g.id),
+      ['whole_bean', 'espresso', 'phin'],
     );
 
     const parsedInvalid = catalogQuery.parseCatalogSearchParams(

@@ -19,10 +19,11 @@ import type {
  *    - Khe Sanh (Hướng Hóa, Quảng Trị): chủ lực Arabica Catimor trên đất bazan,
  *      áp dụng sơ chế mật ong (giữ một phần lớp nhầy khi phơi), chua thanh kết hợp hậu ngọt mật.
  * 2. Dữ liệu sản phẩm giả lập (chưa phải giá bán thật hay tồn kho thật):
- *    - Giá tham khảo, mã SKU, khối lượng đóng gói, số lượng tồn kho và công thức
- *      "Phối Trộn Ngày Xưa (70/30)" đều là dữ liệu mẫu phục vụ giao diện trước Giai đoạn 4–5.
+ *    - Toàn bộ 8 dòng sản phẩm (18 biến thể), giá tham khảo, mã SKU, khối lượng đóng gói,
+ *      số lượng tồn kho, điểm cảm quan mẫu và các công thức phối trộn (70/30, 50/50)
+ *      đều là dữ liệu mẫu phục vụ Mini Full-stack MVP, đồng bộ 1:1 với `backend/scripts/seed_data.py`.
  * 3. Hình ảnh minh họa nguồn mở (Wikimedia Commons):
- *    - 4 ảnh chụp hạt cà phê thật (đã đồng bộ khung 4:5 800×1000 WebP, không bao bì/logo/AI).
+ *    - 8 ảnh chụp hạt cà phê thật (đã đồng bộ khung 4:5 800×1000 WebP, không bao bì/logo/AI).
  *    - 4 ảnh cảnh quan địa phương thật của 4 vùng (khung 16:10 960×600 WebP) — phân biệt rõ
  *      ảnh cảnh quan vùng miền với ảnh vườn cà phê thương mại cụ thể.
  *    - Ghi công đầy đủ tác giả, nguồn và giấy phép tại `docs/image-sources.md` và `/image-sources`.
@@ -78,6 +79,7 @@ export const MOCK_PRODUCTS: CoffeeProduct[] = [
     categorySlug: 'rang-xay-pha-phin',
     format: 'ground',
     origin: 'Buôn Ma Thuột, Đắk Lắk',
+    originCodes: ['buon-ma-thuot'],
     beanType: '100% Robusta',
     processMethod: 'Sơ chế khô tự nhiên',
     roastLevel: 'dark',
@@ -108,6 +110,7 @@ export const MOCK_PRODUCTS: CoffeeProduct[] = [
     categorySlug: 'ca-phe-hat',
     format: 'whole_bean',
     origin: 'Cầu Đất, Đà Lạt',
+    originCodes: ['cau-dat'],
     beanType: '100% Arabica',
     processMethod: 'Sơ chế ướt',
     roastLevel: 'medium',
@@ -137,6 +140,7 @@ export const MOCK_PRODUCTS: CoffeeProduct[] = [
     categorySlug: 'rang-xay-pha-may',
     format: 'ground',
     origin: 'Đắk Lắk & Sơn La',
+    originCodes: ['dak-lak', 'son-la'],
     beanType: 'Công thức dự kiến: 70% Robusta · 30% Arabica',
     processMethod: 'Sơ chế khô và sơ chế ướt',
     roastLevel: 'medium',
@@ -167,6 +171,7 @@ export const MOCK_PRODUCTS: CoffeeProduct[] = [
     categorySlug: 'rang-xay-pour-over',
     format: 'ground',
     origin: 'Khe Sanh, Quảng Trị',
+    originCodes: ['khe-sanh'],
     beanType: '100% Arabica Catimor',
     processMethod: 'Sơ chế mật ong',
     roastLevel: 'light',
@@ -188,6 +193,130 @@ export const MOCK_PRODUCTS: CoffeeProduct[] = [
       // Minh họa trạng thái Out of Stock (tạm hết hàng) theo Design System
       { id: 1041, sku: 'TNX-KS-250', weightGrams: 250, price: 195000, stockQuantity: 0 },
       { id: 1042, sku: 'TNX-KS-500', weightGrams: 500, price: 370000, stockQuantity: 0 },
+    ],
+  },
+  {
+    id: 105,
+    slug: 'arabica-son-la-rang-sang',
+    name: 'Arabica Sơn La rang sáng',
+    categorySlug: 'ca-phe-hat',
+    format: 'whole_bean',
+    origin: 'Sơn La',
+    originCodes: ['son-la'],
+    beanType: '100% Arabica',
+    processMethod: 'Chưa công bố (dữ liệu mẫu)',
+    roastLevel: 'light',
+    roastLabel: 'Rang sáng',
+    acidityScore: 5,
+    bitternessScore: 1,
+    bodyScore: 2,
+    flavorNotes: ['Chua thanh sáng', 'Đắng nhẹ', 'Thể chất gọn'],
+    recommendedBrews: ['pour_over'],
+    shortDescription:
+      'Hồ sơ hương vị mẫu thiên về vị chua thanh, đắng nhẹ và thể chất gọn — phù hợp pha giấy lọc từ hạt Arabica nguyên hạt rang sáng.',
+    imageUrl: '/images/beans-arabica-sonla-light.webp',
+    imageAlt:
+      'Ảnh chụp cận cảnh hạt cà phê Arabica rang sáng–vừa minh họa cho Arabica Sơn La rang sáng',
+    imageCaption: 'Ảnh minh họa hạt Arabica rang sáng–vừa',
+    imageWidth: 800,
+    imageHeight: 1000,
+    isFeatured: true,
+    variants: [
+      { id: 1051, sku: 'TNX-SL-250', weightGrams: 250, price: 175000, stockQuantity: 20 },
+      { id: 1052, sku: 'TNX-SL-500', weightGrams: 500, price: 330000, stockQuantity: 12 },
+    ],
+  },
+  {
+    id: 106,
+    slug: 'robusta-dak-lak-rang-dam',
+    name: 'Robusta Đắk Lắk rang đậm',
+    categorySlug: 'ca-phe-hat',
+    format: 'whole_bean',
+    origin: 'Đắk Lắk',
+    originCodes: ['dak-lak'],
+    beanType: '100% Robusta',
+    processMethod: 'Chưa công bố (dữ liệu mẫu)',
+    roastLevel: 'dark',
+    roastLabel: 'Rang đậm',
+    acidityScore: 1,
+    bitternessScore: 5,
+    bodyScore: 5,
+    flavorNotes: ['Đắng rõ', 'Đậm mạnh', 'Ít chua'],
+    recommendedBrews: ['phin'],
+    shortDescription:
+      'Hồ sơ hương vị mẫu đậm mạnh, vị đắng rõ và ít chua nhờ mức rang đậm — phù hợp pha phin truyền thống từ hạt Robusta nguyên hạt.',
+    imageUrl: '/images/beans-robusta-daklak-dark.webp',
+    imageAlt:
+      'Ảnh chụp cận cảnh hạt cà phê nguyên hạt rang đậm minh họa cho Robusta Đắk Lắk rang đậm',
+    imageCaption: 'Ảnh minh họa hạt cà phê nguyên hạt rang đậm',
+    imageWidth: 800,
+    imageHeight: 1000,
+    isFeatured: true,
+    variants: [
+      { id: 1061, sku: 'TNX-DL-250', weightGrams: 250, price: 150000, stockQuantity: 25 },
+      { id: 1062, sku: 'TNX-DL-500', weightGrams: 500, price: 280000, stockQuantity: 15 },
+    ],
+  },
+  {
+    id: 107,
+    slug: 'arabica-khe-sanh-rang-vua',
+    name: 'Arabica Khe Sanh rang vừa',
+    categorySlug: 'ca-phe-hat',
+    format: 'whole_bean',
+    origin: 'Khe Sanh, Quảng Trị',
+    originCodes: ['khe-sanh'],
+    beanType: '100% Arabica',
+    processMethod: 'Chưa công bố (dữ liệu mẫu)',
+    roastLevel: 'medium',
+    roastLabel: 'Rang vừa',
+    acidityScore: 3,
+    bitternessScore: 2,
+    bodyScore: 3,
+    flavorNotes: ['Chua và đắng cân bằng', 'Thể chất vừa', 'Dễ uống'],
+    recommendedBrews: ['espresso', 'pour_over'],
+    shortDescription:
+      'Hồ sơ hương vị mẫu cân bằng giữa vị chua và đắng ở mức rang vừa — linh hoạt cho cả pha máy lẫn pha giấy lọc từ hạt Arabica nguyên hạt.',
+    imageUrl: '/images/beans-arabica-khesanh-medium.webp',
+    imageAlt:
+      'Ảnh chụp cận cảnh hạt cà phê Arabica rang vừa minh họa cho Arabica Khe Sanh rang vừa',
+    imageCaption: 'Ảnh minh họa hạt Arabica rang vừa',
+    imageWidth: 800,
+    imageHeight: 1000,
+    isFeatured: true,
+    variants: [
+      { id: 1071, sku: 'TNX-KSM-250', weightGrams: 250, price: 190000, stockQuantity: 16 },
+      { id: 1072, sku: 'TNX-KSM-500', weightGrams: 500, price: 360000, stockQuantity: 8 },
+    ],
+  },
+  {
+    id: 108,
+    slug: 'robusta-arabica-blend-50-50',
+    name: 'Robusta & Arabica Blend (50/50)',
+    categorySlug: 'ca-phe-hat',
+    format: 'whole_bean',
+    origin: 'Đắk Lắk & Sơn La',
+    originCodes: ['dak-lak', 'son-la'],
+    beanType: 'Công thức mẫu: 50% Robusta · 50% Arabica',
+    processMethod: 'Chưa công bố (dữ liệu mẫu)',
+    roastLevel: 'medium',
+    roastLabel: 'Rang vừa',
+    acidityScore: 2,
+    bitternessScore: 3,
+    bodyScore: 4,
+    flavorNotes: ['Đậm vừa cân bằng', 'Đắng dịu', 'Chua nhẹ hài hòa'],
+    recommendedBrews: ['espresso', 'phin'],
+    shortDescription:
+      'Công thức phối trộn mẫu gồm 50% Robusta và 50% Arabica ở mức rang vừa, cân bằng giữa độ đậm, vị đắng và độ chua nhẹ cho pha máy lẫn pha phin.',
+    imageUrl: '/images/beans-blend-5050.webp',
+    imageAlt:
+      'Ảnh chụp cận cảnh hạt cà phê phối trộn rang minh họa cho Robusta & Arabica Blend (50/50)',
+    imageCaption: 'Ảnh minh họa hạt cà phê phối trộn rang',
+    imageWidth: 800,
+    imageHeight: 1000,
+    isFeatured: true,
+    variants: [
+      { id: 1081, sku: 'TNX-BLD50-250', weightGrams: 250, price: 170000, stockQuantity: 18 },
+      { id: 1082, sku: 'TNX-BLD50-500', weightGrams: 500, price: 320000, stockQuantity: 10 },
     ],
   },
 ];
@@ -213,9 +342,10 @@ export const COFFEE_ORIGIN_REGIONS: CoffeeOriginRegion[] = [
     regionName: 'Buôn Ma Thuột',
     province: 'Đắk Lắk',
     signatureBeans: 'Robusta (Cà phê vối) · Chỉ dẫn địa lý 00004',
-    tastingCharacter: 'Hương thơm nồng, vị đắng dịu, thể chất đậm đà và hậu vị ngọt thanh.',
+    tastingCharacter:
+      'Hương thơm nồng, vị đắng dịu, thể chất đậm đà và hậu vị ngọt thanh; khi rang đậm hơn, sắc đắng và độ đậm mạnh thể hiện rõ nét.',
     storyNote:
-      'Vùng đất đỏ bazan gắn liền với chỉ dẫn địa lý Cà phê Buôn Ma Thuột, quen thuộc trong văn hóa cà phê phin Việt Nam.',
+      'Vùng đất đỏ bazan Đắk Lắk gắn liền với chỉ dẫn địa lý Cà phê Buôn Ma Thuột, nổi bật với giống Robusta đậm vị cho phin truyền thống — từ sắc đắng dịu ở mức rang vừa đậm đến vị đắng rõ của các mẻ rang đậm.',
     imageUrl: '/images/region-bmt.webp',
     imageAlt: 'Cảnh quan cao nguyên xanh vùng Đắk Lắk',
     imageCaption:
@@ -229,9 +359,9 @@ export const COFFEE_ORIGIN_REGIONS: CoffeeOriginRegion[] = [
     province: 'Tây Bắc',
     signatureBeans: 'Arabica Catimor · Chỉ dẫn địa lý 00058',
     tastingCharacter:
-      'Nước màu nâu cánh gián trong, vị chua thanh sáng, đắng nhẹ và hương trái cây tươi.',
+      'Nước màu nâu cánh gián trong, vị chua thanh sáng, đắng nhẹ và hương trái cây tươi — rõ nét hơn khi rang sáng cho pha giấy lọc.',
     storyNote:
-      'Vùng trồng Arabica chủ lực ở miền Bắc với biên độ nhiệt ngày đêm rõ rệt, phù hợp cả pha đơn nguồn lẫn phối trộn.',
+      'Vùng trồng Arabica chủ lực ở miền Bắc với biên độ nhiệt ngày đêm rõ rệt, linh hoạt từ dòng Arabica rang sáng (hồ sơ vị mẫu thiên chua thanh, đắng nhẹ cho pha giấy lọc) đến phối trộn cùng Robusta Đắk Lắk.',
     imageUrl: '/images/region-sonla.webp',
     imageAlt: 'Cảnh quan núi đồi và thung lũng xanh tỉnh Sơn La, Tây Bắc',
     imageCaption:
@@ -243,10 +373,11 @@ export const COFFEE_ORIGIN_REGIONS: CoffeeOriginRegion[] = [
     id: 'khe-sanh',
     regionName: 'Khe Sanh',
     province: 'Hướng Hóa, Quảng Trị',
-    signatureBeans: 'Arabica Catimor sơ chế mật ong',
-    tastingCharacter: 'Vị chua thanh sáng kết hợp hậu ngọt dịu, nổi bật khi áp dụng sơ chế mật ong.',
+    signatureBeans: 'Arabica (chủ lực Catimor)',
+    tastingCharacter:
+      'Vị chua thanh sáng kết hợp hậu ngọt dịu; cân bằng giữa chua và đắng ở mức rang vừa, và đậm hậu ngọt mật khi áp dụng sơ chế mật ong.',
     storyNote:
-      'Vùng đất bazan miền Trung có khí hậu mát vùng đồi núi Hướng Hóa, ngày càng quen mặt với các mẻ Arabica sơ chế kỹ.',
+      'Vùng đất bazan miền Trung có khí hậu mát vùng đồi núi Hướng Hóa, thể hiện trọn nét Arabica qua cả dòng rang vừa cân bằng cho pha máy và giấy lọc lẫn các mẻ sơ chế mật ong đặc trưng.',
     imageUrl: '/images/region-khesanh.webp',
     imageAlt: 'Cảnh quan sườn đồi xanh vùng quê Hướng Hóa trên đường vào Khe Sanh, Quảng Trị',
     imageCaption:

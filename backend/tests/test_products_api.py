@@ -127,7 +127,7 @@ def test_categories_returns_4_ordered_items_matching_frontend_contract(
 # ==============================================================================
 
 
-def test_products_default_returns_4_products_10_variants_matching_seed(
+def test_products_default_returns_8_products_18_variants_matching_seed(
     api_client: TestClient,
 ) -> None:
     res = api_client.get("/api/v1/products")
@@ -135,13 +135,13 @@ def test_products_default_returns_4_products_10_variants_matching_seed(
 
     payload = res.json()
     assert set(payload.keys()) == {"items", "total"}
-    assert payload["total"] == 4
+    assert payload["total"] == 8
     items = payload["items"]
-    assert [p["id"] for p in items] == [101, 102, 103, 104]
+    assert [p["id"] for p in items] == [101, 102, 103, 104, 105, 106, 107, 108]
 
-    # Kiểm tra tổng đúng 10 biến thể khớp ID, SKU, weightGrams, price, stockQuantity
+    # Kiểm tra tổng đúng 18 biến thể khớp ID, SKU, weightGrams, price, stockQuantity
     all_variants = [v for p in items for v in p["variants"]]
-    assert len(all_variants) == 10
+    assert len(all_variants) == 18
     by_id = {v["id"]: v for v in all_variants}
     for seed_v in SEED_PRODUCT_VARIANTS:
         got = by_id[seed_v["id"]]
@@ -158,7 +158,26 @@ def test_products_default_returns_4_products_10_variants_matching_seed(
         assert len(defaults) == 1
         assert isinstance(defaults[0]["id"], str)
 
-    # Sản phẩm 104 (Arabica Khe Sanh) vẫn xuất hiện khi stock=all và đánh dấu hết hàng
+    # Xác minh 4 sản phẩm mới (105..108) đúng định dạng nguyên hạt, độ xay mặc định whole_bean & điểm cảm quan
+    expected_new_scores = {
+        105: (5, 1, 2, ["son-la"], ["pour_over"]),
+        106: (1, 5, 5, ["dak-lak"], ["phin"]),
+        107: (3, 2, 3, ["khe-sanh"], ["espresso", "pour_over"]),
+        108: (2, 3, 4, ["dak-lak", "son-la"], ["espresso", "phin"]),
+    }
+    for pid, (acid, bitter, body, origins, brews) in expected_new_scores.items():
+        prod = next(p for p in items if p["id"] == pid)
+        assert prod["format"] == "whole_bean"
+        assert prod["acidityScore"] == acid
+        assert prod["bitternessScore"] == bitter
+        assert prod["bodyScore"] == body
+        assert prod["originCodes"] == origins
+        assert prod["recommendedBrews"] == brews
+        assert prod["isOutOfStock"] is False
+        default_grind = next(g for g in prod["grindOptions"] if g["isDefault"])
+        assert default_grind["id"] == "whole_bean"
+
+    # Sản phẩm 104 (Arabica Khe Sanh sơ chế mật) vẫn xuất hiện khi stock=all và đánh dấu hết hàng
     khe_sanh = next(p for p in items if p["id"] == 104)
     assert khe_sanh["isOutOfStock"] is True
     assert all(v["stockQuantity"] == 0 for v in khe_sanh["variants"])
@@ -167,41 +186,42 @@ def test_products_default_returns_4_products_10_variants_matching_seed(
 @pytest.mark.parametrize(
     ("params", "expected_ids"),
     [
-        # Lọc vùng trồng (bao gồm sản phẩm phối trộn 103 ở cả Sơn La lẫn Đắk Lắk)
+        # Lọc vùng trồng (bao gồm 2 dòng phối trộn 103, 108 ở cả Sơn La lẫn Đắk Lắk — không nhân dòng)
         ({"origin": "buon-ma-thuot"}, [101]),
         ({"origin": "cau-dat"}, [102]),
-        ({"origin": "son-la"}, [103]),
-        ({"origin": "dak-lak"}, [103]),
-        ({"origin": "khe-sanh"}, [104]),
+        ({"origin": "son-la"}, [103, 105, 108]),
+        ({"origin": "dak-lak"}, [103, 106, 108]),
+        ({"origin": "khe-sanh"}, [104, 107]),
         # Lọc loại hạt
-        ({"bean": "robusta"}, [101]),
-        ({"bean": "arabica"}, [102, 104]),
-        ({"bean": "blend"}, [103]),
+        ({"bean": "robusta"}, [101, 106]),
+        ({"bean": "arabica"}, [102, 104, 105, 107]),
+        ({"bean": "blend"}, [103, 108]),
         # Lọc dạng cà phê
-        ({"format": "whole_bean"}, [102]),
+        ({"format": "whole_bean"}, [102, 105, 106, 107, 108]),
         ({"format": "ground"}, [101, 103, 104]),
         # Lọc mức rang
-        ({"roast": "light"}, [104]),
-        ({"roast": "medium"}, [102, 103]),
-        ({"roast": "dark"}, [101]),
+        ({"roast": "light"}, [104, 105]),
+        ({"roast": "medium"}, [102, 103, 107, 108]),
+        ({"roast": "dark"}, [101, 106]),
         # Lọc kiểu pha
-        ({"brew": "phin"}, [101, 103]),
-        ({"brew": "espresso"}, [101, 103]),
-        ({"brew": "pour_over"}, [102, 104]),
+        ({"brew": "phin"}, [101, 103, 106, 108]),
+        ({"brew": "espresso"}, [101, 103, 107, 108]),
+        ({"brew": "pour_over"}, [102, 104, 105, 107]),
         ({"brew": "cold_brew"}, [102, 104]),
         # Lọc tồn kho & nổi bật
-        ({"stock": "in_stock"}, [101, 102, 103]),
-        ({"featured": "true"}, [101, 102, 103, 104]),
+        ({"stock": "in_stock"}, [101, 102, 103, 105, 106, 107, 108]),
+        ({"featured": "true"}, [101, 102, 103, 104, 105, 106, 107, 108]),
         ({"featured": "false"}, []),
         # Luật lọc danh mục N9 của Frontend
-        ({"category": "ca-phe-hat"}, [102]),
-        ({"category": "rang-xay-pha-phin"}, [101, 103]),
-        ({"category": "rang-xay-pha-may"}, [101, 103]),
-        ({"category": "rang-xay-pour-over"}, [102, 104]),
+        ({"category": "ca-phe-hat"}, [102, 105, 106, 107, 108]),
+        ({"category": "rang-xay-pha-phin"}, [101, 103, 106, 108]),
+        ({"category": "rang-xay-pha-may"}, [101, 103, 107, 108]),
+        ({"category": "rang-xay-pour-over"}, [102, 104, 105, 107]),
         # Lọc kết hợp đa tiêu chí & kết quả rỗng
-        ({"bean": "arabica", "stock": "in_stock"}, [102]),
-        ({"brew": "phin", "roast": "medium"}, [103]),
-        ({"origin": "son-la", "brew": "espresso", "stock": "in_stock"}, [103]),
+        ({"bean": "arabica", "stock": "in_stock"}, [102, 105, 107]),
+        ({"brew": "phin", "roast": "medium"}, [103, 108]),
+        ({"origin": "son-la", "brew": "espresso", "stock": "in_stock"}, [103, 108]),
+        ({"origin": "khe-sanh", "roast": "medium", "stock": "in_stock"}, [107]),
         ({"bean": "robusta", "roast": "light"}, []),
     ],
 )
@@ -226,11 +246,13 @@ def test_products_filters_individual_combined_n9_and_empty(
         ("Mật ong", [104]),
         ("mật ong", [104]),
         ("CẦU ĐẤT", [102]),
-        ("Nguyên hạt", [102]),
-        ("Phin", [101, 103]),
+        ("Nguyên hạt", [102, 105, 106, 107, 108]),
+        ("Phin", [101, 103, 106, 108]),
         ("cold brew", [102, 104]),
-        ("pour-over", [102, 104]),
-        ("Sơn La", [103]),
+        ("pour-over", [102, 104, 105, 107]),
+        ("Sơn La", [103, 105, 108]),
+        ("50/50", [108]),
+        ("Đắk Lắk", [101, 103, 106, 108]),
         # Ký tự đặc biệt LIKE/ILIKE phải được escape an toàn, không khớp wildcard bừa
         ("%%", []),
         ("___", []),
@@ -258,8 +280,12 @@ def test_products_sorting_and_pagination_preserve_total_before_slicing(
     asc_items = asc_res.json()["items"]
     assert [(p["id"], p["lowestPrice"]) for p in asc_items] == [
         (101, 145000),
+        (106, 150000),
         (103, 165000),
+        (108, 170000),
+        (105, 175000),
         (102, 185000),
+        (107, 190000),
         (104, 195000),
     ]
 
@@ -268,23 +294,27 @@ def test_products_sorting_and_pagination_preserve_total_before_slicing(
     desc_items = desc_res.json()["items"]
     assert [(p["id"], p["lowestPrice"]) for p in desc_items] == [
         (104, 195000),
+        (107, 190000),
         (102, 185000),
+        (105, 175000),
+        (108, 170000),
         (103, 165000),
+        (106, 150000),
         (101, 145000),
     ]
 
     page_res = api_client.get(
         "/api/v1/products",
-        params={"sort": "price_asc", "limit": 2, "offset": 1},
+        params={"sort": "price_asc", "limit": 3, "offset": 2},
     )
     assert page_res.status_code == 200
     page_body = page_res.json()
-    assert page_body["total"] == 4
-    assert [p["id"] for p in page_body["items"]] == [103, 102]
+    assert page_body["total"] == 8
+    assert [p["id"] for p in page_body["items"]] == [103, 108, 105]
 
-    beyond_res = api_client.get("/api/v1/products", params={"limit": 2, "offset": 10})
+    beyond_res = api_client.get("/api/v1/products", params={"limit": 2, "offset": 20})
     assert beyond_res.status_code == 200
-    assert beyond_res.json() == {"items": [], "total": 4}
+    assert beyond_res.json() == {"items": [], "total": 8}
 
 
 def test_products_hide_inactive_product_inactive_variant_and_zero_active_variant_product(
@@ -374,7 +404,7 @@ def test_products_hide_inactive_product_inactive_variant_and_zero_active_variant
     assert list_res.status_code == 200
     body = list_res.json()
     returned_ids = [p["id"] for p in body["items"]]
-    assert returned_ids == [101, 102, 103, 104]
+    assert returned_ids == [101, 102, 103, 104, 105, 106, 107, 108]
     assert inactive_prod.id not in returned_ids
     assert no_active_var_prod.id not in returned_ids
 
@@ -465,6 +495,20 @@ def test_product_detail_valid_404_and_422(api_client: TestClient) -> None:
     for forbidden in ("created_at", "updated_at", "createdAt", "price_vnd", "password"):
         assert forbidden not in p
 
+    # Xác minh chi tiết cho cả 4 sản phẩm mới (105..108)
+    for slug, expected_id, expected_price in [
+        ("arabica-son-la-rang-sang", 105, 175000),
+        ("robusta-dak-lak-rang-dam", 106, 150000),
+        ("arabica-khe-sanh-rang-vua", 107, 190000),
+        ("robusta-arabica-blend-50-50", 108, 170000),
+    ]:
+        detail_res = api_client.get(f"/api/v1/products/{slug}")
+        assert detail_res.status_code == 200
+        detail_body = detail_res.json()
+        assert detail_body["id"] == expected_id
+        assert detail_body["lowestPrice"] == expected_price
+        assert len(detail_body["variants"]) == 2
+
     # Slug không tồn tại -> 404
     not_found = api_client.get("/api/v1/products/slug-khong-ton-tai")
     assert not_found.status_code == 404
@@ -483,30 +527,34 @@ def test_product_detail_valid_404_and_422(api_client: TestClient) -> None:
 def test_related_products_scoring_order_limit_and_errors(api_client: TestClient) -> None:
     # Robusta BMT (101: phin, espresso, buon-ma-thuot, dark):
     # - 103: +4 (phin+espresso) +1 (in_stock) = 5
-    # - 102: +1 (in_stock) = 1
-    # - 104: 0 (hết hàng)
+    # - 108: +4 (phin+espresso) +1 (in_stock) = 5
+    # - 106: +2 (phin) +1 (dark) +1 (in_stock) = 4
+    # - 107: +2 (espresso) +1 (in_stock) = 3
     res_101 = api_client.get("/api/v1/products/robusta-buon-ma-thuot-rang-moc/related")
     assert res_101.status_code == 200
     related_101 = res_101.json()
-    assert [p["id"] for p in related_101] == [103, 102, 104]
+    assert [p["id"] for p in related_101] == [103, 108, 106]
     assert all(p["id"] != 101 for p in related_101)
 
     # Arabica Cầu Đất (102: pour_over, cold_brew, cau-dat, medium):
     # - 104: +4 (pour_over+cold_brew) = 4
+    # - 107: +2 (pour_over) +1 (medium) +1 (in_stock) = 4
+    # - 105: +2 (pour_over) +1 (in_stock) = 3
     # - 103: +1 (medium) +1 (in_stock) = 2
+    # - 108: +1 (medium) +1 (in_stock) = 2
     # - 101: +1 (in_stock) = 1
     res_102 = api_client.get("/api/v1/products/arabica-cau-dat-da-lat/related", params={"limit": 2})
     assert res_102.status_code == 200
-    assert [p["id"] for p in res_102.json()] == [104, 103]
+    assert [p["id"] for p in res_102.json()] == [104, 107]
 
-    # Xác minh biên hợp lệ theo API Contract (limit 1–6)
+    # Xác minh biên hợp lệ theo API Contract (limit 1–6) trên danh mục 8 sản phẩm
     res_limit_1 = api_client.get("/api/v1/products/arabica-cau-dat-da-lat/related", params={"limit": 1})
     assert res_limit_1.status_code == 200
     assert [p["id"] for p in res_limit_1.json()] == [104]
 
     res_limit_6 = api_client.get("/api/v1/products/arabica-cau-dat-da-lat/related", params={"limit": 6})
     assert res_limit_6.status_code == 200
-    assert [p["id"] for p in res_limit_6.json()] == [104, 103, 101]
+    assert [p["id"] for p in res_limit_6.json()] == [104, 107, 105, 103, 108, 101]
 
     # Slug không tồn tại -> 404; limit sai biên (ngoài 1–6) -> 422
     assert api_client.get("/api/v1/products/khong-ton-tai/related").status_code == 404
@@ -539,14 +587,14 @@ def test_products_endpoint_has_constant_query_count_no_n_plus_1(
 
     event.listen(engine, "before_cursor_execute", _on_before_execute)
     try:
-        # 1. Đo số câu SELECT khi có 4 sản phẩm (dữ liệu Seed hiện tại)
+        # 1. Đo số câu SELECT khi có 8 sản phẩm (dữ liệu Seed hiện tại)
         executed_sql.clear()
-        res_4 = client.get("/api/v1/products")
-        assert res_4.status_code == 200
-        assert res_4.json()["total"] == 4
-        query_count_with_4 = len(executed_sql)
+        res_8 = client.get("/api/v1/products")
+        assert res_8.status_code == 200
+        assert res_8.json()["total"] == 8
+        query_count_with_8 = len(executed_sql)
 
-        # 2. Thêm tạm 4 sản phẩm mới (mỗi sản phẩm có biến thể, độ xay, đa vùng trồng) -> tổng 8 sản phẩm
+        # 2. Thêm tạm 4 sản phẩm mới (mỗi sản phẩm có biến thể, độ xay, đa vùng trồng) -> tổng 12 sản phẩm
         for idx in range(4):
             base_seed = SEED_PRODUCTS[idx]
             extra_prod = Product(
@@ -564,7 +612,7 @@ def test_products_endpoint_has_constant_query_count_no_n_plus_1(
                 bitterness_score=base_seed["bitterness_score"],
                 body_score=base_seed["body_score"],
                 flavor_notes=list(base_seed["flavor_notes"]),
-                short_description="Kiểm thử O(1) query count với selectinload.",
+                short_description="Kiểm thử query count không tăng tuyến tính với selectinload.",
                 image_url=base_seed["image_url"],
                 image_alt=base_seed["image_alt"],
                 image_caption=base_seed["image_caption"],
@@ -610,16 +658,16 @@ def test_products_endpoint_has_constant_query_count_no_n_plus_1(
         db.flush()
         db.expire_all()
 
-        # 3. Đo lại số câu SELECT khi số sản phẩm tăng gấp đôi (4 -> 8)
+        # 3. Đo lại số câu SELECT khi số sản phẩm tăng từ 8 -> 12
         executed_sql.clear()
-        res_8 = client.get("/api/v1/products")
-        assert res_8.status_code == 200
-        assert res_8.json()["total"] == 8
-        assert len(res_8.json()["items"]) == 8
-        query_count_with_8 = len(executed_sql)
+        res_12 = client.get("/api/v1/products")
+        assert res_12.status_code == 200
+        assert res_12.json()["total"] == 12
+        assert len(res_12.json()["items"]) == 12
+        query_count_with_12 = len(executed_sql)
     finally:
         event.remove(engine, "before_cursor_execute", _on_before_execute)
 
-    # Chứng minh thực nghiệm không có N+1: tăng gấp đôi số sản phẩm, số câu SQL giữ nguyên hằng số!
-    assert query_count_with_4 > 0
-    assert query_count_with_8 == query_count_with_4
+    # Xác minh thực nghiệm không phát sinh N+1 tuyến tính giữa 8 và 12 sản phẩm
+    assert query_count_with_8 > 0
+    assert query_count_with_12 == query_count_with_8

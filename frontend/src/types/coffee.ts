@@ -12,6 +12,8 @@ export type BrewMethodId = 'phin' | 'espresso' | 'pour_over' | 'cold_brew';
 
 export type OriginRegionId = 'cau-dat' | 'buon-ma-thuot' | 'son-la' | 'khe-sanh';
 
+export type OriginCode = OriginRegionId | 'dak-lak';
+
 export type BeanTypeFilter = 'robusta' | 'arabica' | 'blend';
 
 export type CatalogSortOption = 'default' | 'price_asc' | 'price_desc';
@@ -28,7 +30,7 @@ export interface GrindOption {
 
 export interface CatalogFilters {
   query: string;
-  origin: OriginRegionId | 'all';
+  origin: OriginCode | 'all';
   beanType: BeanTypeFilter | 'all';
   format: CoffeeFormat | 'all';
   roast: RoastLevel | 'all';
@@ -67,6 +69,7 @@ export interface CoffeeProduct {
   categorySlug: CategorySlug;
   format: CoffeeFormat;
   origin: string;
+  originCodes: OriginCode[];
   beanType: string;
   processMethod: string;
   roastLevel: RoastLevel;

@@ -14,7 +14,7 @@ import type {
   CoffeeOriginRegion,
   CoffeeProduct,
   GrindOption,
-  OriginRegionId,
+  OriginCode,
   ProductVariant,
   RoastLevel,
   TasteGuideProfile,
@@ -33,9 +33,9 @@ const FORMAT_LABELS: Record<CoffeeFormat, string> = {
 };
 
 const ROAST_LABELS: Record<RoastLevel, string> = {
-  light: 'Rang sáng vừa',
+  light: 'Rang sáng',
   medium: 'Rang vừa',
-  dark: 'Rang vừa đậm',
+  dark: 'Rang đậm',
 };
 
 const BEAN_TYPE_LABELS: Record<BeanTypeFilter, string> = {
@@ -44,12 +44,13 @@ const BEAN_TYPE_LABELS: Record<BeanTypeFilter, string> = {
   blend: 'Phối trộn Robusta & Arabica',
 };
 
-const ORIGIN_MATCH_KEYWORDS: Record<OriginRegionId, string> = {
-  'cau-dat': 'cầu đất',
-  'buon-ma-thuot': 'buôn ma thuột',
-  'son-la': 'sơn la',
-  'khe-sanh': 'khe sanh',
-};
+const ORIGIN_FILTER_OPTIONS: Array<{ value: OriginCode; label: string }> = [
+  { value: 'cau-dat', label: 'Cầu Đất' },
+  { value: 'buon-ma-thuot', label: 'Buôn Ma Thuột' },
+  { value: 'dak-lak', label: 'Đắk Lắk' },
+  { value: 'son-la', label: 'Sơn La' },
+  { value: 'khe-sanh', label: 'Khe Sanh' },
+];
 
 const GRIND_DETAIL_BY_BREW: Record<BrewMethodId, { label: string; hint: string }> = {
   phin: {
@@ -95,16 +96,17 @@ export function getBrewMethodLabels(methods: BrewMethodId[]): string[] {
   return methods.map((method) => BREW_METHOD_LABELS[method]);
 }
 
-export function getOriginRegionLabel(originId: OriginRegionId): string {
-  const region = COFFEE_ORIGIN_REGIONS.find((item) => item.id === originId);
-  return region ? region.regionName : originId;
+export function getOriginFilterOptions(): Array<{ value: OriginCode; label: string }> {
+  return ORIGIN_FILTER_OPTIONS;
 }
 
-export function getOriginIdForProduct(product: CoffeeProduct): OriginRegionId | null {
-  const lowerOrigin = product.origin.toLowerCase();
-  const entries = Object.entries(ORIGIN_MATCH_KEYWORDS) as Array<[OriginRegionId, string]>;
-  const matched = entries.find(([, keyword]) => lowerOrigin.includes(keyword));
-  return matched ? matched[0] : null;
+export function getOriginRegionLabel(originId: OriginCode): string {
+  const matched = ORIGIN_FILTER_OPTIONS.find((item) => item.value === originId);
+  return matched ? matched.label : originId;
+}
+
+export function getOriginIdForProduct(product: CoffeeProduct): OriginCode | null {
+  return product.originCodes[0] ?? null;
 }
 
 function classifyProductBeanType(product: CoffeeProduct): BeanTypeFilter {
@@ -190,8 +192,7 @@ export function getFilteredCatalogProducts(filters: CatalogFilters): CoffeeProdu
     if (!matchesSearchQuery(product, normalizedQuery)) return false;
 
     if (filters.origin !== 'all') {
-      const keyword = ORIGIN_MATCH_KEYWORDS[filters.origin];
-      if (!product.origin.toLowerCase().includes(keyword)) return false;
+      if (!product.originCodes.includes(filters.origin)) return false;
     }
 
     if (filters.beanType !== 'all' && classifyProductBeanType(product) !== filters.beanType) {
@@ -251,7 +252,7 @@ export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
   const current = getProductBySlug(slug);
   if (!current) return MOCK_PRODUCTS.slice(0, limit);
 
-  const currentOriginId = getOriginIdForProduct(current);
+  const currentOrigins = new Set(current.originCodes);
 
   return MOCK_PRODUCTS.filter((item) => item.slug !== slug)
     .map((candidate) => {
@@ -260,7 +261,7 @@ export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
         current.recommendedBrews.includes(brew),
       ).length;
       score += sharedBrews * 2;
-      if (currentOriginId && getOriginIdForProduct(candidate) === currentOriginId) score += 2;
+      if (candidate.originCodes.some((code) => currentOrigins.has(code))) score += 2;
       if (candidate.roastLevel === current.roastLevel) score += 1;
       if (!isProductOutOfStock(candidate)) score += 1;
       return { candidate, score };

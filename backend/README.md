@@ -1,7 +1,7 @@
 # Backend — TIỆM NGÀY XƯA (Mini Full-stack MVP)
 
 > **Ngăn xếp công nghệ:** Python `3.12.10` + FastAPI + PostgreSQL `16` + SQLAlchemy `2.0` + Psycopg `3` + Alembic + Pydantic `v2` + Pytest.  
-> **Trạng thái hiện tại (Giai đoạn 4C — Hoàn thành & Nghiệm thu):** Đã hoàn thiện nền tảng Backend Foundation (PR #5) và **Product REST API** gồm 4 endpoint danh mục/sản phẩm (`/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/products/{slug}/related`), đã vượt qua bộ kiểm thử tự động `pytest` trên `tiem_ngay_xua_test`, xác minh thực nghiệm loại bỏ mô hình N+1 trên tập `4` và `8` sản phẩm (`7` câu `SELECT` cố định nhờ `selectinload`), và kiểm thử live Uvicorn trên `127.0.0.1:8000`.
+> **Trạng thái hiện tại (Giai đoạn 4C.4.2 — Mở rộng danh mục 4 → 8 sản phẩm):** Đã hoàn thiện Backend Foundation (PR #5), Product REST API (PR #6) và mở rộng đồng bộ danh mục lên **8 sản phẩm / 18 biến thể / 64 bản ghi danh mục** (`0` thay đổi schema/migration, `0` đơn hàng), vượt qua **`80/80` pytest** trên `tiem_ngay_xua_test`, xác minh Seed idempotent & `alembic check` trên cả hai database và kiểm thử HTTP thực tế trên `127.0.0.1:8000`.
 
 ---
 
@@ -70,7 +70,7 @@ Mọi lệnh Alembic chạy từ thư mục gốc dự án (`D:\DESIGN WEB COFFE
 
 ## 4. Chạy Seed Dữ liệu & Kiểm tra Toàn vẹn (`backend/scripts/seed.py`)
 
-Script Seed nạp chính xác **37 bản ghi danh mục cà phê** đối chiếu 1:1 với `frontend/src/data/mockProducts.ts`, chạy trong **1 transaction duy nhất**, có tính **idempotent** (chạy nhiều lần không tạo trùng, không tự ghi đè tồn kho đã thay đổi), báo lỗi và rollback khi gặp xung đột, đồng bộ Identity Sequence không làm lùi sequence, và **không tạo đơn hàng giả** (`orders = 0`, `order_items = 0`).
+Script Seed nạp chính xác **64 bản ghi danh mục cà phê** (`4` categories, `5` grind_options, `8` products, `18` product_variants, `19` product_grind_options, `10` product_origins) đối chiếu 1:1 với `frontend/src/data/mockProducts.ts`, chạy trong **1 transaction duy nhất**, có tính **idempotent** (chạy nhiều lần không tạo trùng, không tự ghi đè tồn kho đã thay đổi), báo lỗi và rollback khi gặp xung đột, đồng bộ Identity Sequence không làm lùi sequence, và **không tạo đơn hàng giả** (`orders = 0`, `order_items = 0`).
 
 Bắt buộc chỉ định rõ database đích (`--db test` hoặc `--db dev`, không tự fallback):
 
@@ -143,11 +143,11 @@ backend/
 │       ├── health.py              # Lớp 1 (HTTP): GET /api/v1/health (200/503, không lộ thông tin nhạy cảm)
 │       └── products.py            # Lớp 1 (HTTP): 4 endpoint danh mục & sản phẩm /api/v1/categories, /api/v1/products*
 ├── scripts/
-│   ├── seed_data.py               # 37 bản ghi danh mục đối chiếu 1:1 với mockProducts.ts (0 đơn hàng giả)
+│   ├── seed_data.py               # 64 bản ghi danh mục (8 SP / 18 biến thể) đối chiếu 1:1 với mockProducts.ts (0 đơn hàng)
 │   └── seed.py                    # Script Seed idempotent, 1 transaction, kiểm tra xung đột & đồng bộ sequence
 └── tests/
     ├── test_database_constraints.py  # Kiểm thử PK, FK, UK, CHECK, Partial UK, Multi-origin & Idempotency
-    ├── test_seed.py                  # Kiểm thử Seed 37 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
+    ├── test_seed.py                  # Kiểm thử Seed 64 bản ghi, idempotent, giữ nguyên tồn kho, sequence & rollback
     ├── test_health.py                # Kiểm thử FastAPI, /api/v1/health (200 & 503), Swagger, ReDoc & CORS
-    └── test_products_api.py          # Kiểm thử 4 endpoint Product API (59 cases: lọc, tìm kiếm, N9, inactive, 422, N+1)
+    └── test_products_api.py          # Kiểm thử 4 endpoint Product API (62 cases: 8 SP, lọc, tìm kiếm, N9, inactive, 422, N+1)
 ```

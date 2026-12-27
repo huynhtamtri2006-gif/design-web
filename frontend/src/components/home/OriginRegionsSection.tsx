@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CoffeeOriginRegion, OriginRegionId } from '../../types/coffee';
-import { ButtonLink } from '../ui/Button';
 import { CoffeeImage } from '../ui/CoffeeImage';
 import { ScrollReveal } from '../ui/ScrollReveal';
 
@@ -147,13 +146,7 @@ export function OriginRegionsSection({ regions }: OriginRegionsSectionProps) {
                     </span>
                   </p>
 
-                  <div className="mt-5">
-                    <ButtonLink to={`/products?origin=${activeRegion.id}`} variant="primary" size="md">
-                      Xem cà phê vùng {activeRegion.regionName}
-                    </ButtonLink>
-                  </div>
-
-                  <p className="mt-4 text-[12px] leading-relaxed text-[var(--color-text-muted)]">
+                  <p className="mt-5 text-[12px] leading-relaxed text-[var(--color-text-muted)]">
                     {activeRegion.imageCaption}
                   </p>
                 </div>

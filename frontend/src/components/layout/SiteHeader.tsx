@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { SITE_DEMO_NOTICE } from '../../data/mockProducts';
 import {
   formatVnd,
   getFeaturedProducts,
@@ -19,8 +18,7 @@ interface SiteHeaderProps {
 
 const NAV_LINKS = [
   { label: 'Sản phẩm', href: '/#san-pham' },
-  { label: 'Câu chuyện', href: '/#cau-chuyen' },
-  { label: 'Vùng trồng', href: '/#vung-nguyen-lieu' },
+  { label: 'Câu chuyện', href: '/about' },
   { label: 'Chọn gu', href: '/#chon-gu' },
   { label: 'Liên hệ', href: '/contact' },
 ];
@@ -154,9 +152,6 @@ export function SiteHeader({
     if (href === '/#san-pham' && location.pathname.startsWith('/products')) {
       return 'page';
     }
-    if (href === '/#cau-chuyen' && location.pathname === '/about') {
-      return 'page';
-    }
     if (href.startsWith('/#')) {
       return location.pathname === '/' && location.hash === href.slice(1) ? 'location' : undefined;
     }
@@ -173,19 +168,22 @@ export function SiteHeader({
           : 'border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)]/85'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2 px-3 min-[375px]:px-4 sm:gap-4 sm:px-6 lg:h-[76px] lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2 px-3 min-[375px]:px-4 sm:gap-4 sm:px-6 lg:grid lg:h-[76px] lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6 lg:px-8">
         {/* Logo thương hiệu trên nền tối Espresso */}
         <Link
           to="/"
           onClick={closeDrawers}
-          className="flex min-h-[44px] shrink-0 items-center py-1 transition-opacity duration-[var(--tnx-duration-hover)] hover:opacity-90"
+          className="flex min-h-[44px] shrink-0 items-center justify-self-start py-1 transition-opacity duration-[var(--tnx-duration-hover)] hover:opacity-90"
           aria-label="TIỆM NGÀY XƯA — Về trang chủ"
         >
           <BrandLogo variant="light" size="md" />
         </Link>
 
-        {/* Điều hướng chính (Desktop) — Hover Glow Đồng cổ + Underline Sweep + Click Bounce */}
-        <nav aria-label="Điều hướng chính" className="hidden items-center gap-7 lg:flex">
+        {/* Điều hướng chính (Desktop) — 4 mục giãn đều, căn giữa hài hòa giữa logo và tiện ích */}
+        <nav
+          aria-label="Điều hướng chính"
+          className="hidden items-center justify-center gap-8 whitespace-nowrap lg:flex xl:gap-12"
+        >
           {NAV_LINKS.map((item) => {
             const current = getActiveState(item.href);
             return (
@@ -194,7 +192,7 @@ export function SiteHeader({
                 to={item.href}
                 onClick={() => handleNavClick(item.href)}
                 aria-current={current}
-                className="tnx-nav-link inline-flex min-h-[44px] items-center text-[14px] font-medium text-[var(--color-text-on-dark)]/90"
+                className="tnx-nav-link inline-flex min-h-[44px] items-center whitespace-nowrap text-[14px] font-medium text-[var(--color-text-on-dark)]/90"
               >
                 <span
                   ref={(el) => {
@@ -215,14 +213,8 @@ export function SiteHeader({
           })}
         </nav>
 
-        {/* Hành động: Nhãn demo gọn, Tìm kiếm, Tài khoản, Giỏ hàng, Menu Mobile */}
-        <div className="flex shrink-0 items-center gap-0.5 min-[375px]:gap-1 sm:gap-1.5">
-          <span
-            title={SITE_DEMO_NOTICE}
-            className="mr-1 hidden items-center rounded-full border border-[var(--color-border-dark-strong)] bg-[var(--tnx-antique-brass)]/10 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-[var(--color-highlight-on-dark)] xl:inline-flex"
-          >
-            Bản demo
-          </span>
+        {/* Hành động: Tìm kiếm, Tài khoản, Giỏ hàng, Menu Mobile */}
+        <div className="flex shrink-0 items-center justify-self-end gap-0.5 whitespace-nowrap min-[375px]:gap-1 sm:gap-1.5">
 
           <button
             ref={searchToggleRef}
@@ -446,9 +438,6 @@ export function SiteHeader({
                 </Link>
               </li>
             </ul>
-            <p className="pt-3 pb-2 text-[12px] text-[var(--color-highlight-on-dark)]">
-              Bản demo học tập · Dữ liệu sản phẩm và đơn hàng là dữ liệu mẫu.
-            </p>
           </div>
         </nav>
       )}

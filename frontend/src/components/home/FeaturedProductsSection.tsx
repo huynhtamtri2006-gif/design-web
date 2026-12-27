@@ -189,10 +189,10 @@ export function FeaturedProductsSection({
               aria-busy="true"
               aria-label="Đang tải danh sách sản phẩm cà phê"
             >
-              <ProductCardSkeleton />
-              <ProductCardSkeleton />
-              <ProductCardSkeleton />
-              <ProductCardSkeleton />
+              <ProductCardSkeleton showDetailCta={false} />
+              <ProductCardSkeleton showDetailCta={false} />
+              <ProductCardSkeleton showDetailCta={false} />
+              <ProductCardSkeleton showDetailCta={false} />
             </div>
           ) : error ? (
             <div
@@ -252,7 +252,7 @@ export function FeaturedProductsSection({
             <>
               <div className="mt-10 grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
                 {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} showDetailCta={false} />
                 ))}
               </div>
               <p className="mt-7 text-[12.5px] text-[var(--color-text-muted)]">

@@ -1,18 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { Button, ButtonLink } from '../ui/Button';
 import { CoffeeImage } from '../ui/CoffeeImage';
-
-interface HeroSectionProps {
-  onExploreProducts: () => void;
-}
 
 /**
  * HeroSection — Dark Cinematic Luxury kết hợp Cinematic Multi-layer Parallax.
- * - Phân tách 3 lớp độc lập: ảnh phin cà phê (nền), lớp ánh sáng vàng ấm (khí quyển) và khối chữ/CTA (tiền cảnh ≤ 3.5px).
+ * - Phân tách 3 lớp độc lập: ảnh phin cà phê (nền), lớp ánh sáng vàng ấm (khí quyển) và khối chữ (tiền cảnh ≤ 3.5px).
  * - Phản hồi theo chuột và mức cuộn trang qua 1 vòng rAF có điều kiện; tự dừng khi Hero khuất viewport hoặc tab ẩn.
  * - Tắt hoàn toàn trên mobile/thiết bị cảm ứng và prefers-reduced-motion; không dùng scroll hijacking, không cản LCP.
  */
-export function HeroSection({ onExploreProducts }: HeroSectionProps) {
+export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const photoLayerRef = useRef<HTMLDivElement>(null);
   const glowLayerRef = useRef<HTMLDivElement>(null);
@@ -178,7 +173,7 @@ export function HeroSection({ onExploreProducts }: HeroSectionProps) {
     <section
       ref={sectionRef}
       data-surface="dark"
-      className="relative flex min-h-[530px] items-center overflow-hidden border-b border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)] lg:min-h-[620px]"
+      className="relative flex min-h-[450px] items-center overflow-hidden border-b border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)] sm:min-h-[490px] lg:min-h-[560px]"
     >
       {/* Lớp 1 (Nền ảnh): Phin cà phê lệch phải — ưu tiên tải LCP, phóng nhẹ chống hở mép */}
       <div className="pointer-events-none absolute top-0 right-0 h-[232px] w-full overflow-hidden sm:h-[280px] lg:bottom-0 lg:h-full lg:w-[66%]">
@@ -234,57 +229,34 @@ export function HeroSection({ onExploreProducts }: HeroSectionProps) {
       <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div
           ref={contentLayerRef}
-          className="max-w-[540px] pt-[186px] pb-11 will-change-transform sm:pt-[228px] sm:pb-14 lg:py-24"
+          className="max-w-[600px] pt-[192px] pb-10 will-change-transform sm:pt-[236px] sm:pb-12 lg:pt-20 lg:pb-24"
         >
           <div
             aria-hidden="true"
-            className="mb-4 h-[1.5px] w-11 bg-[var(--color-highlight-on-dark)] lg:mb-6"
+            className="mb-5 h-[1.5px] w-11 bg-[var(--color-highlight-on-dark)] lg:mb-6"
           />
 
           <h1
-            className="tnx-hero-enter font-display text-[35px] leading-[1.1] font-medium tracking-[-0.02em] text-[var(--color-text-on-dark)] sm:text-[48px] lg:text-[64px]"
+            className="tnx-hero-enter font-display text-[26px] leading-[1.2] font-medium tracking-[0.02em] text-[var(--color-text-on-dark)] min-[375px]:text-[30px] sm:text-[42px] lg:text-[54px]"
             style={{ animationDelay: '0ms' }}
           >
-            Một chút xưa,
-            <br />
-            <em className="font-medium italic text-[var(--color-highlight-on-dark)]">
-              một chút thơm.
+            <span className="block">MỘT CHÚT XƯA,</span>
+            <em className="mt-1 block pl-5 font-medium italic text-[var(--color-highlight-on-dark)] min-[375px]:pl-7 sm:mt-1.5 sm:pl-12 lg:pl-16">
+              MỘT CHÚT THƠM.
             </em>
           </h1>
 
           <p
-            className="tnx-hero-enter mt-3.5 max-w-[42ch] text-[14.5px] leading-[1.72] text-[var(--color-text-on-dark-muted)] sm:mt-5 sm:text-[16px]"
+            className="tnx-hero-enter mt-5 max-w-[42ch] text-[14.5px] leading-[1.75] text-[var(--color-text-on-dark-muted)] sm:mt-6 sm:text-[16px]"
             style={{ animationDelay: '80ms' }}
           >
             Cà phê hạt nguyên chất và rang xay mộc từ bốn vùng trồng tiêu biểu của Việt Nam — rang
             vừa tầm giữ vị thật cho từng cách pha.
           </p>
 
-          <div
-            className="tnx-hero-enter mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
-            style={{ animationDelay: '155ms' }}
-          >
-            <Button
-              variant="ivory"
-              size="lg"
-              onClick={onExploreProducts}
-              className="w-full sm:w-auto"
-            >
-              Khám phá sản phẩm
-            </Button>
-            <ButtonLink
-              to="/#chon-gu"
-              variant="outline-dark"
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              Tìm gu cà phê
-            </ButtonLink>
-          </div>
-
           <p
-            className="tnx-hero-enter mt-5 text-[12.5px] tracking-[0.02em] text-[var(--color-text-on-dark-muted)]/80 sm:mt-9"
-            style={{ animationDelay: '220ms' }}
+            className="tnx-hero-enter mt-5 max-w-[38ch] border-t border-[var(--color-border-dark)] pt-4 text-[12.5px] tracking-[0.02em] text-[var(--color-text-on-dark-muted)]/85 sm:mt-6 sm:pt-4.5"
+            style={{ animationDelay: '155ms' }}
           >
             Nguyên hạt &amp; rang xay · Rang mộc không tẩm ướp
           </p>

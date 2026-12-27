@@ -231,8 +231,39 @@ try {
 
   const homeHtml = renderAppHome();
   assert.ok(homeHtml.includes('TIỆM NGÀY XƯA'));
-  assert.ok(homeHtml.includes('Một chút xưa'));
+  assert.ok(homeHtml.includes('MỘT CHÚT XƯA,'));
+  assert.ok(homeHtml.includes('MỘT CHÚT THƠM.'));
   assert.ok(homeHtml.includes('Có những hương thơm đưa ta trở về.'));
+
+  // Phase 4C.4.1 UI & Navigation checks
+  const headerMatch = homeHtml.match(/<header[\s\S]*?<\/header>/);
+  assert.ok(headerMatch, 'Header markup missing on HomePage');
+  assert.ok(headerMatch[0].includes('href="/about"'), 'Header Câu chuyện must link directly to /about');
+  assert.ok(!headerMatch[0].includes('Vùng trồng'), 'Header must not include Vùng trồng link');
+  assert.ok(!headerMatch[0].includes('Bản demo'), 'Header must not display Bản demo badge');
+
+  const heroMatch = homeHtml.match(/<main[\s\S]*?<section[\s\S]*?<\/section>/);
+  assert.ok(heroMatch, 'Hero section missing on HomePage');
+  assert.ok(!heroMatch[0].includes('Khám phá sản phẩm'), 'Hero must not render Khám phá sản phẩm CTA');
+  assert.ok(!heroMatch[0].includes('Tìm gu cà phê'), 'Hero must not render Tìm gu cà phê CTA');
+  assert.ok(heroMatch[0].includes('CUỘN KHÁM PHÁ'), 'Hero must retain CUỘN KHÁM PHÁ scroll cue');
+
+  const featuredMatch = homeHtml.match(/<section id="san-pham"[\s\S]*?<\/section>/);
+  assert.ok(featuredMatch, 'FeaturedProductsSection missing on HomePage');
+  assert.ok(!featuredMatch[0].includes('>Xem chi tiết<'), 'HomePage product cards must not render Xem chi tiết text');
+  const robustaLinks = featuredMatch[0].match(/href="\/products\/robusta-buon-ma-thuot-rang-moc"/g) ?? [];
+  assert.equal(
+    robustaLinks.length,
+    2,
+    'HomePage product card must expose links on both image and product title',
+  );
+
+  const originMatch = homeHtml.match(/<section id="vung-nguyen-lieu"[\s\S]*?<\/section>/);
+  assert.ok(originMatch, 'OriginRegionsSection missing on HomePage');
+  assert.ok(
+    !originMatch[0].includes('Xem cà phê vùng'),
+    'OriginRegionsSection must not render Xem cà phê vùng buttons',
+  );
 
   const routeExpectations = [
     ['/products', 'Cửa hàng cà phê rang mộc'],
@@ -256,6 +287,15 @@ try {
   for (const [url, expectedText] of routeExpectations) {
     const html = renderRouteDirectly(url);
     assert.ok(html.includes(expectedText), `Route ${url} did not render expected text: ${expectedText}`);
+    if (url === '/products') {
+      assert.ok(html.includes('>Xem chi tiết<'), 'Storefront /products cards must retain Xem chi tiết CTA');
+    }
+    if (url === '/products/robusta-buon-ma-thuot-rang-moc') {
+      assert.ok(html.includes('>Xem chi tiết<'), 'Related product cards must retain Xem chi tiết CTA');
+    }
+    if (url === '/about') {
+      assert.ok(html.includes('Xem cà phê vùng'), 'AboutPage must retain origin links');
+    }
   }
 
   // ============================================================================

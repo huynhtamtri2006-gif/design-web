@@ -37,7 +37,22 @@ export type CheckoutFieldName = keyof CheckoutFormInput;
 export type CheckoutFormErrors = Partial<Record<CheckoutFieldName, string>>;
 
 /**
- * Snapshot sản phẩm tại thời điểm đặt hàng mô phỏng (khớp cấu trúc order_items của Giai đoạn 4).
+ * Request DTO gửi lên `POST /api/v1/orders` — khớp chặt `OrderCreateItemIn` & `OrderCreateIn`.
+ * TUYỆT ĐỐI KHÔNG chứa giá bán, phí vận chuyển, tổng tiền hay PII khách hàng.
+ */
+export interface OrderCreateItemIn {
+  variantId: number;
+  grindCode: GrindOptionId;
+  quantity: number;
+}
+
+export interface OrderCreateIn {
+  items: OrderCreateItemIn[];
+  paymentMethod: PaymentMethod;
+}
+
+/**
+ * Snapshot sản phẩm tại thời điểm đặt hàng mô phỏng — khớp 1:1 `OrderItemOut` ở Backend.
  * Không chứa thông tin cá nhân nhạy cảm.
  */
 export interface OrderItemSnapshot {
@@ -54,9 +69,48 @@ export interface OrderItemSnapshot {
   lineTotal: number;
 }
 
+export type OrderItemOut = OrderItemSnapshot;
+
 /**
- * Bản ghi đơn hàng mô phỏng lưu cục bộ cho trang xác nhận & chuẩn bị Giai đoạn 2.2D.
- * TUYỆT ĐỐI KHÔNG chứa tên, số điện thoại, email, tỉnh/thành hay địa chỉ của người dùng.
+ * Response DTO chặt khớp 1:1 với `OrderOut` trong `backend/app/schemas/order.py`.
+ * Không chứa `guest_session_hash`, `idempotency_key` hay `request_fingerprint`.
+ */
+export interface OrderOut {
+  orderCode: string;
+  isSimulated: true;
+  status: DemoOrderStatus;
+  statusLabel: string;
+  paymentMethod: PaymentMethod;
+  paymentMethodLabel: string;
+  createdAt: string;
+  items: OrderItemOut[];
+  totalItems: number;
+  subtotalAmount: number;
+  shippingFee: 0;
+  totalAmount: number;
+  shippingNote: string;
+}
+
+/** Wrapper response của `POST /api/v1/orders` (`201 Created` hoặc `200 OK` replay). */
+export interface OrderCreatedOut {
+  order: OrderOut;
+  replayed: boolean;
+}
+
+/** Wrapper response của `GET /api/v1/orders`. */
+export interface OrderListOut {
+  items: OrderOut[];
+  total: number;
+}
+
+/** Wrapper response của `DELETE /api/v1/orders`. */
+export interface OrderDeleteOut {
+  deletedCount: number;
+}
+
+/**
+ * Bản ghi đơn hàng mô phỏng dùng trong UI giai đoạn chuyển tiếp (tương thích cả dữ liệu cục bộ cũ
+ * và `OrderOut` từ Backend ở 5A.3). TUYỆT ĐỐI KHÔNG chứa PII người dùng.
  */
 export interface DemoOrderRecord {
   orderCode: string;
@@ -69,6 +123,8 @@ export interface DemoOrderRecord {
   items: OrderItemSnapshot[];
   totalItems: number;
   subtotalAmount: number;
+  shippingFee?: number;
+  totalAmount?: number;
   shippingNote: string;
 }
 

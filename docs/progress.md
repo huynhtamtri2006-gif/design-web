@@ -1,20 +1,29 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
-> **Cập nhật lần cuối:** 28/12/2026 *(Hoàn thành Giai đoạn 5A.0 — Kiểm toán & Lập kế hoạch tích hợp Frontend ↔ Backend trên nhánh `feat/phase-5a-frontend-backend-integration`)*  
-> **Trạng thái hiện tại:** **ĐÃ MERGE PR #8 (`9c34d04`) VÀ HOÀN THÀNH KIỂM TOÁN GIAI ĐOẠN 5A.0** trên nhánh mới `feat/phase-5a-frontend-backend-integration` (chưa triển khai mã nguồn tích hợp, chưa commit):
-> * **Mốc `main` mới nhất:** **`9c34d04`** (`Merge pull request #8 from huynhtamtri2006-gif/feat/phase-4d-order-rest-api`) — đã đồng bộ `--ff-only` sạch.
-> * **Baseline kiểm thử trước khi tích hợp 5A:**
->   * Frontend Build (`npm --prefix frontend run build`): **PASS** (`3.14s`, chunk chính `index-CXIdNQc0.js` `379.03 kB` / `114.84 kB` gzip, CSS `83.57 kB`).
->   * Frontend QA (`npm --prefix frontend run test:qa`): **PASS** (`TNX_FRONTEND_QA_ALL_SUITES_PASSED`, `22/22` route SSR, `500/500` tổ hợp Manhattan, `14/14` WebP, `0` hex/any/jargon/WebGL).
->   * Backend pytest: **`215/215` PASS** (`9.25s`, `1` cảnh báo upstream `StarletteDeprecationWarning`).
->   * PostgreSQL (`tiem_ngay_xua` & `tiem_ngay_xua_test`): Đều có **64 bản ghi danh mục**, **8 sản phẩm**, **18 biến thể**, tổng tồn kho **`213`**, **`orders = 0`**, **`order_items = 0`**, Alembic **`0001`**.
-> * **Lộ trình đề xuất Giai đoạn 5A (`5A.1 → 5A.4` — dùng `fetch` + `AbortController` thuần, không cài thêm dependency):**
->   * **5A.1:** API Client (`VITE_API_BASE_URL`, timeout, ánh xạ lỗi `401/404/409/413/422/429/503`), `guestSessionService.ts` (`crypto.getRandomValues` 256-bit `tnx_guest_token_v1`), tách dữ liệu biên tập tĩnh (`editorialContent.ts`) & đồng bộ TypeScript types (`badgeText?: string | null`, `grindOptions?`, `shippingFee`, `totalAmount`).
->   * **5A.2:** Nối Product REST API cho `HomePage`, `ProductsPage`, `ProductDetailPage`, `TasteGuideSection` (giữ nguyên Manhattan + tie-break), và hydrate giỏ hàng `CartContext`/`cartService` theo dữ liệu thật từ Backend (chống race condition bằng `AbortController` + `requestId`, tuyệt đối không âm thầm fallback về mock data).
->   * **5A.3:** Nối Order REST API (`POST/GET/DELETE /api/v1/orders`, `GET /api/v1/orders/{order_code}`) cho `CheckoutPage` (`Idempotency-Key` theo ý định đặt hàng, chống double-click, 0 PII gửi lên server, dùng tổng tiền từ Backend, đồng bộ lại tồn kho sau đặt hàng), `OrderConfirmationPage` và `AccountPage`.
->   * **5A.4:** Cập nhật `qa-verify.mjs`, kiểm thử tích hợp thực tế Frontend ↔ FastAPI trên `tiem_ngay_xua_test`, xác minh hồi quy `build` + `test:qa` + `215` pytest & chuẩn bị PR.
-> * **Giữ nguyên 5 Known Limitations của GĐ 4D** (in-memory rate limit, CSPRNG token ở 5A, `DELETE /orders` bản demo, deadlock mitigation scope, `StarletteDeprecationWarning`).
-> * **Mốc tiếp tục:** **Chờ chủ dự án phê duyệt kế hoạch 5A.0** trước khi triển khai **Giai đoạn 5A.1**.
+> **Cập nhật lần cuối:** 28/12/2026 *(Checkpoint tạm dừng dự án — Đã nghiệm thu Giai đoạn 5A.1 trên nhánh `feat/phase-5a-frontend-backend-integration`)*
+> **Trạng thái hiện tại:** **ĐÃ HOÀN THÀNH & NGHIỆM THU GIAI ĐOẠN 5A.1 (`API Client, Guest Token CSPRNG & Type Synchronization`)** trên nhánh `feat/phase-5a-frontend-backend-integration`:
+> * **Mốc Git đã lưu:**
+>   * **PR #8 (Giai đoạn 4D)** đã merge vào `main` tại commit **`9c34d04`**.
+>   * **Giai đoạn 5A.0** đã commit cục bộ tại **`5ce35f6`** (`docs(integration): audit frontend and plan backend API integration`).
+>   * **Giai đoạn 5A.1** đã được chủ dự án nghiệm thu và lưu checkpoint cục bộ (`5` tệp mới: `frontend/.env.example`, `frontend/src/vite-env.d.ts`, `frontend/src/services/apiClient.ts`, `frontend/src/services/guestSessionService.ts`, `frontend/src/data/editorialContent.ts`; `6` tệp cập nhật: `.gitignore`, `coffee.ts`, `order.ts`, `mockProducts.ts`, `qa-verify.mjs`, `docs/progress.md`).
+> * **Kết quả kiểm thử tổng hợp tại mốc tạm dừng:**
+>   * Frontend Build (`npm --prefix frontend run build`): **PASS** (`3.05s`, `0` lỗi).
+>   * Kiểm thử mới 5A.1 (`qa-verify.mjs`): **`7/7` nhóm PASS**.
+>   * Frontend SSR: **`22/22` route PASS**.
+>   * Manhattan Taste Recommendation: **`500/500` tổ hợp PASS**.
+>   * Backend pytest: **`215/215` PASS** (`9.82s`, `1` cảnh báo upstream `StarletteDeprecationWarning`).
+> * **Trạng thái hai PostgreSQL Database (`tiem_ngay_xua` & `tiem_ngay_xua_test`):** Nguyên vẹn **64 bản ghi danh mục**, **213 gói tồn kho**, **`orders = 0`**, **`order_items = 0`**, Alembic revision **`0001`**.
+> * **5 Known Limitations của Giai đoạn 4D (giữ nguyên):**
+>   1. **Rate Limiting in-memory:** Cân nhắc **Redis** khi triển khai nhiều worker.
+>   2. **Guest Token (`X-Guest-Token`):** Sinh bằng **`crypto.getRandomValues`** phía Frontend (đã triển khai trong `guestSessionService.ts`, tích hợp vào Order API ở 5A.3).
+>   3. **`DELETE /api/v1/orders`:** Giới hạn của bản demo (xóa thật + xóa `idempotency_key` gắn kèm + không hoàn tồn kho); nghiên cứu **Soft Delete**, tách lưu **Idempotency** và **nghiệp vụ hủy đơn** khi chuyển sang thương mại thật.
+>   4. **Deadlock:** Cân nhắc **`lock_timeout`** và **bounded retry** khi mở rộng.
+>   5. **`StarletteDeprecationWarning`:** Xử lý trong đợt bảo trì dependencies riêng.
+> * **Lưu ý bắt buộc cho các bước tích hợp tiếp theo (`5A.2 – 5A.3`):**
+>   * **Idempotency-Key:** Lưu bền vững `Idempotency-Key` gắn theo ý định đặt hàng (kèm chữ ký giỏ hàng) qua thao tác tải lại trang (reload) tại Checkout; xử lý trơn tru đơn đã commit trên Backend nhưng mất phản hồi HTTP (`200` replay + `Idempotent-Replayed: true`); xoay key mới sau khi đặt xong, đổi giỏ hoặc xóa lịch sử.
+>   * **Guest Token:** Luôn khởi tạo/tái sử dụng `tnx_guest_token_v1` từ `guestSessionService.ts` trước khi gọi Order API, không truyền qua URL hay log ra console.
+>   * **Đồng bộ giá & tồn kho:** Hydrate giỏ hàng `tnx_cart_v1` theo dữ liệu thật từ Backend, hiển thị thông báo rõ ràng khi giá hoặc tồn kho thay đổi, và gọi `refreshCatalog()` ngay sau khi đặt hàng thành công.
+> * **Mốc tiếp tục khi quay lại:** **Giai đoạn 5A.2 — Product API, Taste Guide & Live Cart Hydration** (trên nhánh `feat/phase-5a-frontend-backend-integration`).
 
 ---
 
@@ -41,7 +50,7 @@
 | **Giai đoạn 4C** | **Xây dựng Product REST API (`4C.1–4C.3`):** 4 endpoint `/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/products/{slug}/related` (`limit` `1–6`), lọc/tìm kiếm tiếng Việt/sắp xếp/phân trang/N9/đa vùng trồng, `selectinload` loại bỏ N+1 trên tập thử nghiệm & `77/77` pytest PASS | **Hoàn thành & đã merge vào `main` (PR #6 — `4723073`)** |
 | **Giai đoạn 4C.4** | **Frontend & Product Catalog Refinement (`4C.4.0–4C.4.5`):** Mở rộng danh mục `8` SP / `18` biến thể / `64` bản ghi mỗi DB / `213` tồn kho mẫu / `0` migration, tinh chỉnh Header/Hero/Card và nâng cấp Chọn gu Manhattan (`500/500` tổ hợp PASS) | **Hoàn thành & đã merge vào `main` (PR #7 — `4268411`)** |
 | **Giai đoạn 4D** | **Xây dựng Order API mô phỏng (`4D.0–4D.4`):** 4 endpoint `/api/v1/orders*`, Transaction `FOR UPDATE`, Idempotency 3 lớp, Rate Limit, `215/215` pytest, `11/11` Live HTTP Smoke Test & nghiệm thu thủ công `10/10` | **Hoàn thành & đã merge vào `main` (PR #8 — `9c34d04`)** |
-| **Giai đoạn 5A** | **Kết nối Frontend với Backend (`5A.0–5A.4`):** Hoàn thành kiểm toán & lập kế hoạch `5A.0` trên nhánh `feat/phase-5a-frontend-backend-integration` (chờ duyệt trước khi triển khai `5A.1`) | **Đang triển khai (Hoàn thành 5A.0 — Chờ phê duyệt)** |
+| **Giai đoạn 5A** | **Kết nối Frontend với Backend (`5A.0–5A.4`):** Đã commit `5A.0` (`5ce35f6`) & nghiệm thu `5A.1` (`apiClient.ts`, `guestSessionService.ts`, `editorialContent.ts`, đồng bộ DTO types, `7/7` nhóm kiểm thử mới, `22/22` SSR, `500/500` Manhattan, `215/215` pytest PASS) | **Tạm dừng tại checkpoint 5A.1 — Tiếp theo: 5A.2** |
 | **Giai đoạn 5B** | **Kiểm thử toàn hệ thống:** Kiểm thử luồng End-to-End Frontend ↔ FastAPI ↔ PostgreSQL, xử lý lỗi mạng, CORS & tính toàn vẹn dữ liệu | Chưa bắt đầu |
 | **Giai đoạn 6** | **Deployment và Portfolio Release V1.0:** Hoàn thiện `README.md`, cấu hình môi trường & triển khai bản Full-stack Portfolio cho bạn bè trải nghiệm | Chưa bắt đầu |
 | **Future Roadmap** | **Tạm hoãn (ngoài phạm vi MVP hiện tại):** Authentication JWT, đăng nhập/đăng ký thật, bảng `users`, Admin Dashboard, RBAC, Email/OTP, thanh toán & vận chuyển thật | Tạm hoãn *(Sau V1.0)* |
@@ -411,5 +420,6 @@ Toàn bộ các hạng mục dưới đây được **tạm hoãn chính thức*
 | **Giai đoạn 4D.2 (Order Service, Atomic Transaction & REST Router)** | Tạo `app/services/order_service.py`, `app/routers/orders.py`, cập nhật `app/main.py` & `tests/test_orders_api.py` (`16` tests); tổng **`199/199` pytest PASS** | **Hoàn thành & đã nghiệm thu (commit `88bddee`)** |
 | **Giai đoạn 4D.3 (Order API Concurrency, Atomicity & Security Testing)** | `tests/test_order_concurrency.py` (`15` tests), ASGI chunked `413` không `Content-Length`, củng cố `order_service.py` (Session clean `in_transaction() is False`), OpenAPI `503` & mục `Known Limitations` trong `backend/README.md`; tổng **`215/215` pytest PASS** | **Hoàn thành & đã nghiệm thu (commit `5368bd5`)** |
 | **Giai đoạn 4D.4 (Order API Final Verification & Pull Request)** | Final Code Review, `pip check`, Alembic `0001` parity, `11/11` Live HTTP Smoke Test, nghiệm thu thủ công `10/10` Swagger/pgAdmin 4, `215/215` pytest & merge PR #8 vào `main` (`9c34d04`) | **Hoàn thành & đã merge vào `main` (PR #8 — `9c34d04`)** |
-| **Giai đoạn 5A.0 (Frontend & Backend Integration Audit & Planning)** | Đồng bộ `main` (`9c34d04`), tạo nhánh `feat/phase-5a-frontend-backend-integration`, kiểm toán toàn bộ tệp Frontend, đối chiếu 9 API Contract (7 khác biệt cần đồng bộ), chạy baseline (`build` `3.14s`, `test:qa` `22/22` SSR / `500/500` Manhattan, `215/215` pytest, 2 DB `64/213/0/0`) và lập lộ trình `5A.1–5A.4` | **Hoàn thành — Chờ chủ dự án phê duyệt (chưa triển khai code/chưa commit)** |
-| **Tiếp theo: Giai đoạn 5A.1 – 5A.4 (Frontend ↔ Backend Integration)** | `5A.1` API Client + Guest Token CSPRNG + Types → `5A.2` Product API + Cart live hydration → `5A.3` Order API + Idempotency + Account → `5A.4` QA & Live Integration Smoke Test (`tiem_ngay_xua_test`) | **Chờ phê duyệt kế hoạch 5A.0** |
+| **Giai đoạn 5A.0 (Frontend & Backend Integration Audit & Planning)** | Đồng bộ `main` (`9c34d04`), tạo nhánh `feat/phase-5a-frontend-backend-integration`, kiểm toán toàn bộ tệp Frontend, đối chiếu 9 API Contract, chạy baseline & chốt lộ trình `5A.1–5A.4` | **Hoàn thành & đã phê duyệt (commit `5ce35f6`)** |
+| **Giai đoạn 5A.1 (API Client, Guest Token CSPRNG & Type Synchronization)** | Tạo `frontend/.env.example`, `vite-env.d.ts`, `apiClient.ts`, `guestSessionService.ts`, `editorialContent.ts`, đồng bộ DTO chặt `types/coffee.ts` & `types/order.ts` và `7/7` nhóm kiểm thử mới trong `qa-verify.mjs`; Frontend Build + `22/22` SSR + `500/500` Manhattan + `215/215` pytest PASS, 2 DB nguyên vẹn (`64/213/0/0`) | **Hoàn thành & đã nghiệm thu (Checkpoint tạm dừng 28/12/2026)** |
+| **Tiếp theo: Giai đoạn 5A.2 (Product API, Taste Guide & Live Cart Hydration)** | Nối Product REST API cho `HomePage`, `ProductsPage`, `ProductDetailPage`, `TasteGuideSection` và hydrate giỏ hàng `CartContext`/`cartService` theo giá & tồn kho thật từ Backend (kèm thông báo đổi giá/tồn kho), sau đó `5A.3` (Order API + `Idempotency-Key` qua reload + replay mất phản hồi) và `5A.4` (Live Integration Smoke Test & PR) | **Mốc tiếp tục ở phiên làm việc tiếp theo** |

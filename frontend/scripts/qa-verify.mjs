@@ -804,6 +804,300 @@ try {
     assert.equal(recoveredOrders.orders.length, 0);
     assert.ok(Boolean(recoveredOrders.notice));
 
+    // ========================================================================
+    // 6. PHASE 5A.1 — API CLIENT, GUEST TOKEN CSPRNG & EDITORIAL CONTENT SPLIT
+    // ========================================================================
+    const apiClientMod = await server.ssrLoadModule('/src/services/apiClient.ts');
+    const guestSessionMod = await server.ssrLoadModule('/src/services/guestSessionService.ts');
+    const editorialMod = await server.ssrLoadModule('/src/data/editorialContent.ts');
+    const mockProductsMod = await server.ssrLoadModule('/src/data/mockProducts.ts');
+
+    let phase5a1Checks = 0;
+
+    // 6.1 Editorial content split preserves exact data & re-export compatibility
+    assert.equal(editorialMod.COFFEE_ORIGIN_REGIONS.length, 4);
+    assert.equal(editorialMod.TASTE_GUIDE_PROFILES.length, 4);
+    assert.strictEqual(mockProductsMod.COFFEE_ORIGIN_REGIONS, editorialMod.COFFEE_ORIGIN_REGIONS);
+    assert.strictEqual(mockProductsMod.TASTE_GUIDE_PROFILES, editorialMod.TASTE_GUIDE_PROFILES);
+    phase5a1Checks += 1;
+
+    // 6.2 Base URL normalization & query parameters
+    assert.equal(apiClientMod.resolveApiBaseUrl('http://127.0.0.1:8000/'), 'http://127.0.0.1:8000');
+    assert.equal(apiClientMod.resolveApiBaseUrl('http://127.0.0.1:8001/api/v1/'), 'http://127.0.0.1:8001');
+    assert.equal(
+      apiClientMod.buildApiUrl(
+        '/products',
+        { origin: 'cau-dat', q: 'cà phê', featured: true, empty: '', skipNull: null, skipUndef: undefined },
+        'http://127.0.0.1:8001/api/v1/',
+      ),
+      'http://127.0.0.1:8001/api/v1/products?origin=cau-dat&q=c%C3%A0+ph%C3%AA&featured=true',
+    );
+    assert.equal(
+      apiClientMod.buildApiUrl('/api/v1/health', undefined, 'http://127.0.0.1:8000'),
+      'http://127.0.0.1:8000/api/v1/health',
+    );
+    for (const badBase of ['', 'not-a-url', 'javascript:alert(1)', 'http://user:pass@127.0.0.1:8000', 'http://127.0.0.1:8000?a=1']) {
+      assert.throws(
+        () => apiClientMod.resolveApiBaseUrl(badBase),
+        (err) => apiClientMod.isApiError(err) && err.kind === 'config',
+      );
+    }
+    assert.throws(
+      () => apiClientMod.buildApiUrl('https://evil.example/steal', undefined, 'http://127.0.0.1:8000'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'config',
+    );
+    phase5a1Checks += 1;
+
+    // 6.3 GET, POST, DELETE success + Retry-After / Idempotent-Replayed headers
+    const capturedCalls = [];
+    const okFetch = async (url, init) => {
+      capturedCalls.push({ url: String(url), method: init?.method, headers: init?.headers, body: init?.body });
+      if (init?.method === 'GET') {
+        return new Response(JSON.stringify({ status: 'ok', database: 'connected' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ order: { orderCode: 'TNX-DEMO-20261228-ABCD1234' }, replayed: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Idempotent-Replayed': 'true' },
+        });
+      }
+      return new Response(JSON.stringify({ deletedCount: 2 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const testClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: okFetch,
+    });
+    const getRes = await testClient.get('/health');
+    assert.equal(getRes.status, 200);
+    assert.equal(getRes.data.status, 'ok');
+    assert.equal(getRes.idempotentReplayed, false);
+
+    const postRes = await testClient.post(
+      '/orders',
+      { items: [{ variantId: 1011, grindCode: 'phin', quantity: 1 }], paymentMethod: 'cod_simulated' },
+      { headers: { 'X-Guest-Token': 'a'.repeat(64), 'Idempotency-Key': '12345678-1234-4123-8123-123456789012' } },
+    );
+    assert.equal(postRes.status, 200);
+    assert.equal(postRes.idempotentReplayed, true);
+    assert.equal(postRes.data.replayed, true);
+
+    const delRes = await testClient.delete('/orders', {
+      headers: { 'X-Guest-Token': 'a'.repeat(64) },
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.data.deletedCount, 2);
+    assert.equal(capturedCalls.length, 3);
+    phase5a1Checks += 1;
+
+    // 6.4 Empty response & non-JSON / malformed JSON handling
+    const emptyClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () => new Response(null, { status: 204 }),
+    });
+    await assert.rejects(
+      () => emptyClient.get('/products'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'parse',
+    );
+    const allowedEmpty = await emptyClient.delete('/orders', { allowEmptyResponse: true });
+    assert.equal(allowedEmpty.status, 204);
+    assert.equal(allowedEmpty.data, undefined);
+
+    const empty200Client = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () => new Response('', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    });
+    await assert.rejects(
+      () => empty200Client.get('/products'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'parse',
+    );
+
+    const htmlClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () => new Response('<html>bad gateway</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    });
+    await assert.rejects(
+      () => htmlClient.get('/products'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'parse',
+    );
+
+    const brokenJsonClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () => new Response('{broken', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    });
+    await assert.rejects(
+      () => brokenJsonClient.get('/products'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'parse',
+    );
+    phase5a1Checks += 1;
+
+    // 6.5 Timeout vs Caller AbortSignal vs Network failure (no mock fallback, no auto retry on POST/DELETE)
+    const hangingFetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          'abort',
+          () => reject(new DOMException('Aborted', 'AbortError')),
+          { once: true },
+        );
+      });
+    const timeoutClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: hangingFetch,
+      defaultGetTimeoutMs: 25,
+    });
+    await assert.rejects(
+      () => timeoutClient.get('/products'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'timeout' && err.isTimeout && !err.isAborted,
+    );
+
+    const callerAbortController = new AbortController();
+    const abortClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: hangingFetch,
+      defaultGetTimeoutMs: 5000,
+    });
+    const pendingReq = abortClient.get('/products', { signal: callerAbortController.signal });
+    callerAbortController.abort();
+    await assert.rejects(
+      () => pendingReq,
+      (err) => apiClientMod.isApiError(err) && err.kind === 'aborted' && err.isAborted && !err.isTimeout,
+    );
+
+    let postAttempts = 0;
+    let deleteAttempts = 0;
+    const failingNetClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async (_url, init) => {
+        if (init?.method === 'POST') postAttempts += 1;
+        if (init?.method === 'DELETE') deleteAttempts += 1;
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    await assert.rejects(
+      () => failingNetClient.post('/orders', { items: [], paymentMethod: 'cod_simulated' }),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'network' && err.isNetworkError,
+    );
+    await assert.rejects(
+      () => failingNetClient.delete('/orders'),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'network' && err.isNetworkError,
+    );
+    assert.equal(postAttempts, 1, 'POST must never auto-retry on network failure');
+    assert.equal(deleteAttempts, 1, 'DELETE must never auto-retry on network failure');
+    phase5a1Checks += 1;
+
+    // 6.6 HTTP 401/404/409/413/422/429/503 mapping + no token/secret reflection + 409 nuance
+    const httpErrorScenarios = [
+      { status: 401, body: { detail: 'X-Guest-Token=deadbeef invalid' }, headers: {}, expectNotContain: 'deadbeef' },
+      { status: 404, body: { detail: 'Không tìm thấy đơn hàng mô phỏng bạn yêu cầu.' }, headers: {}, expectContain: 'Không tìm thấy' },
+      { status: 409, body: { detail: 'Khóa chống trùng lặp (Idempotency-Key) đã được sử dụng cho một nội dung đơn hàng khác.' }, headers: {}, expectContain: 'xung đột' },
+      { status: 409, body: {}, headers: {}, expectNotContain: 'hết hàng' },
+      { status: 413, body: { detail: 'Payload too large' }, headers: {}, expectContain: 'dung lượng' },
+      { status: 422, body: { detail: [{ loc: ['body', 'quantity'], msg: 'Số lượng phải từ 1 đến 20' }] }, headers: {}, expectContain: 'Số lượng' },
+      { status: 429, body: { detail: 'Too many requests' }, headers: { 'Retry-After': '45' }, expectContain: '45 giây', expectRetryAfter: 45 },
+      { status: 503, body: { detail: 'FATAL postgresql://tnx_app:secret@127.0.0.1' }, headers: {}, expectNotContain: 'postgresql' },
+    ];
+    for (const sc of httpErrorScenarios) {
+      let mutCalls = 0;
+      const errClient = apiClientMod.createApiClient({
+        baseUrl: 'http://127.0.0.1:8001',
+        fetchImpl: async () => {
+          mutCalls += 1;
+          return new Response(JSON.stringify(sc.body), {
+            status: sc.status,
+            headers: { 'Content-Type': 'application/json', ...sc.headers },
+          });
+        },
+      });
+      await assert.rejects(
+        () => errClient.post('/orders', { items: [], paymentMethod: 'cod_simulated' }),
+        (err) => {
+          assert.ok(apiClientMod.isApiError(err));
+          assert.equal(err.kind, 'http');
+          assert.equal(err.status, sc.status);
+          if (sc.expectRetryAfter !== undefined) {
+            assert.equal(err.retryAfterSeconds, sc.expectRetryAfter);
+          }
+          if (sc.expectContain && sc.status !== 409) {
+            assert.ok(err.message.includes(sc.expectContain), `Expected "${sc.expectContain}" in "${err.message}"`);
+          }
+          if (sc.status === 409 && sc.body.detail) {
+            // 409 idempotency conflict (with safe Vietnamese message or sanitized fallback) must NOT be mislabeled as out-of-stock
+            assert.ok(!err.message.toLowerCase().includes('hết hàng'), `409 idempotency must not claim out-of-stock: ${err.message}`);
+          }
+          if (sc.expectNotContain) {
+            assert.ok(!err.message.toLowerCase().includes(sc.expectNotContain.toLowerCase()));
+          }
+          return true;
+        },
+      );
+      assert.equal(mutCalls, 1, `POST must not auto-retry on HTTP ${sc.status}`);
+    }
+    phase5a1Checks += 1;
+
+    // 6.7 Guest Token CSPRNG: 64 hex, persistence, invalid replacement, unavailable storage, SSR, zero leaks
+    const guestMemA = makeMemoryStorage();
+    const guestMemB = makeMemoryStorage();
+    const tokenA1 = guestSessionMod.getOrCreateGuestToken({ storage: guestMemA });
+    const tokenA2 = guestSessionMod.getOrCreateGuestToken({ storage: guestMemA });
+    const tokenB1 = guestSessionMod.getOrCreateGuestToken({ storage: guestMemB });
+
+    assert.ok(guestSessionMod.isValidGuestToken(tokenA1));
+    assert.equal(tokenA1.length, 64);
+    assert.match(tokenA1, /^[0-9a-f]{64}$/);
+    assert.equal(tokenA2, tokenA1, 'Valid guest token must be reused across calls/reloads');
+    assert.notEqual(tokenA1, tokenB1, 'Two distinct sessions must receive distinct CSPRNG tokens');
+    assert.equal(guestMemA.getItem(guestSessionMod.GUEST_TOKEN_STORAGE_KEY), tokenA1);
+
+    // Invalid stored token is replaced cleanly
+    const badRawToken = 'INVALID_SECRET_TOKEN_XYZ_123';
+    guestMemA.setItem(guestSessionMod.GUEST_TOKEN_STORAGE_KEY, badRawToken);
+    assert.equal(guestSessionMod.readStoredGuestToken(guestMemA), null);
+    const replacedToken = guestSessionMod.getOrCreateGuestToken({ storage: guestMemA });
+    assert.ok(guestSessionMod.isValidGuestToken(replacedToken));
+    assert.notEqual(replacedToken, badRawToken);
+
+    // Unavailable or throwing LocalStorage -> explicit GuestSessionError (no ephemeral per-request token)
+    const brokenStorage = {
+      getItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    assert.throws(
+      () => guestSessionMod.getOrCreateGuestToken({ storage: brokenStorage }),
+      (err) =>
+        guestSessionMod.isGuestSessionError(err) &&
+        err.code === 'storage_unavailable' &&
+        !err.message.includes(replacedToken),
+    );
+    assert.throws(
+      () => guestSessionMod.getOrCreateGuestToken({ storage: null }),
+      (err) => guestSessionMod.isGuestSessionError(err) && err.code === 'storage_unavailable',
+    );
+
+    // Unavailable Web Crypto -> explicit GuestSessionError (no Math.random fallback)
+    const emptyMem = makeMemoryStorage();
+    assert.throws(
+      () => guestSessionMod.getOrCreateGuestToken({ storage: emptyMem, crypto: null }),
+      (err) => guestSessionMod.isGuestSessionError(err) && err.code === 'crypto_unavailable',
+    );
+
+    // SSR (no window): readStoredGuestToken returns null safely; getOrCreateGuestToken throws ssr_unavailable
+    assert.equal(typeof window, 'undefined');
+    assert.equal(guestSessionMod.readStoredGuestToken(), null);
+    assert.throws(
+      () => guestSessionMod.getOrCreateGuestToken(),
+      (err) => guestSessionMod.isGuestSessionError(err) && err.code === 'ssr_unavailable',
+    );
+    phase5a1Checks += 1;
+
     console.log('TNX_FRONTEND_QA_ALL_SUITES_PASSED');
     console.log(
       JSON.stringify({
@@ -830,6 +1124,10 @@ try {
           cartTotalAmount: totals.totalAmount,
           simulatedOrderCode: created.order.orderCode,
           zeroPiiInLocalStorage: true,
+        },
+        phase5a1: {
+          suiteGroupsPassed: phase5a1Checks,
+          guestTokenHexLength: tokenA1.length,
         },
       }),
     );

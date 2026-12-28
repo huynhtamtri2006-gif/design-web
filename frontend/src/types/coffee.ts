@@ -34,6 +34,21 @@ export interface GrindOption {
   id: GrindOptionId;
   label: string;
   hint: string;
+  isDefault?: boolean;
+}
+
+/** DTO chặt khớp 1:1 với `GrindOptionOut` trong `backend/app/schemas/product.py`. */
+export interface GrindOptionOut {
+  id: GrindOptionId;
+  label: string;
+  hint: string;
+  isDefault: boolean;
+}
+
+/** DTO chặt khớp 1:1 với `HealthResponse` trong `backend/app/schemas/common.py`. */
+export interface HealthResponseOut {
+  status: 'ok' | 'error';
+  database: 'connected' | 'unavailable';
 }
 
 export interface CatalogFilters {
@@ -71,6 +86,57 @@ export interface ProductVariant {
   isActive?: boolean;
 }
 
+/** DTO chặt khớp 1:1 với `ProductVariantOut` trong `backend/app/schemas/product.py`. */
+export interface ProductVariantOut {
+  id: number;
+  sku: string;
+  weightGrams: 250 | 500 | 1000;
+  price: number;
+  stockQuantity: number;
+}
+
+/** DTO chặt khớp 1:1 với `CategoryOut` trong `backend/app/schemas/product.py`. */
+export type CategoryOut = CoffeeCategory;
+
+/** DTO chặt khớp 1:1 với `ProductOut` trong `backend/app/schemas/product.py`. */
+export interface ProductOut {
+  id: number;
+  slug: string;
+  name: string;
+  categorySlug: CategorySlug;
+  format: CoffeeFormat;
+  origin: string;
+  originCodes: OriginCode[];
+  beanCategory: BeanTypeFilter;
+  beanType: string;
+  processMethod: string;
+  roastLevel: RoastLevel;
+  roastLabel: string;
+  acidityScore: SensoryScore;
+  bitternessScore: SensoryScore;
+  bodyScore: SensoryScore;
+  flavorNotes: string[];
+  recommendedBrews: BrewMethodId[];
+  shortDescription: string;
+  imageUrl: string;
+  imageAlt: string;
+  imageCaption: string;
+  imageWidth: number;
+  imageHeight: number;
+  isFeatured: boolean;
+  badgeText: string | null;
+  lowestPrice: number;
+  isOutOfStock: boolean;
+  variants: ProductVariantOut[];
+  grindOptions: GrindOptionOut[];
+}
+
+/** DTO chặt khớp 1:1 với `ProductListOut` trong `backend/app/schemas/product.py`. */
+export interface ProductListOut {
+  items: ProductOut[];
+  total: number;
+}
+
 export interface CoffeeProduct {
   id: number;
   slug: string;
@@ -79,6 +145,7 @@ export interface CoffeeProduct {
   format: CoffeeFormat;
   origin: string;
   originCodes: OriginCode[];
+  beanCategory?: BeanTypeFilter;
   beanType: string;
   processMethod: string;
   roastLevel: RoastLevel;
@@ -96,8 +163,11 @@ export interface CoffeeProduct {
   imageHeight: number;
   isFeatured: boolean;
   isActive?: boolean;
-  badgeText?: string;
+  badgeText?: string | null;
+  lowestPrice?: number;
+  isOutOfStock?: boolean;
   variants: ProductVariant[];
+  grindOptions?: GrindOption[];
 }
 
 export interface CoffeeOriginRegion {

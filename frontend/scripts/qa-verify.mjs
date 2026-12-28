@@ -77,6 +77,13 @@ assert.equal(jargonMatches.length, 0, `Banned UI jargon found: ${jargonMatches.j
 assert.equal(webglMatches.length, 0, `WebGL/Three.js leftover found: ${webglMatches.join(', ')}`);
 assert.equal(legacyImgMatches.length, 0, `Legacy JPG/PNG image ref found: ${legacyImgMatches.join(', ')}`);
 
+// Font preservation check (Phase 4C.4.1 cancelled font change: keep Lora + Be Vietnam Pro)
+const indexHtml = fs.readFileSync(path.join(frontendDir, 'index.html'), 'utf8');
+const tokensCss = fs.readFileSync(path.join(srcDir, 'styles/design-tokens.css'), 'utf8');
+assert.ok(indexHtml.includes('Lora') && indexHtml.includes('Be+Vietnam+Pro'), 'index.html must keep Lora and Be Vietnam Pro');
+assert.ok(!indexHtml.includes('Playfair'), 'index.html must not load Playfair Display');
+assert.ok(tokensCss.includes("'Lora'") && tokensCss.includes("'Be Vietnam Pro'"), 'design-tokens.css must keep Lora and Be Vietnam Pro');
+
 // Brand storytelling sync check
 const aboutSrc = fs.readFileSync(path.join(srcDir, 'pages/AboutPage.tsx'), 'utf8');
 const storySrc = fs.readFileSync(path.join(srcDir, 'components/home/BrandStorySection.tsx'), 'utf8');
@@ -606,6 +613,73 @@ try {
       assert.ok(rec.recommendation && rec.recommendation.product.recommendedBrews.includes(guide.id));
     }
 
+    // (13) Exhaustive 5 x 5 x 5 x 4 = 500 combinations verification (Phase 4C.4.4)
+    const allBrewMethods = ['phin', 'espresso', 'pour_over', 'cold_brew'];
+    const reversedCatalog = [...allProducts].reverse();
+    let totalTasteCombos = 0;
+    const winnerDistribution = {};
+    const brewWinnerDistribution = {};
+
+    for (const brewMethod of allBrewMethods) {
+      brewWinnerDistribution[brewMethod] = {};
+      const eligibleForBrew = allProducts.filter(
+        (p) => p.isActive !== false && p.recommendedBrews.includes(brewMethod),
+      );
+      for (let acidity = 1; acidity <= 5; acidity += 1) {
+        for (let bitterness = 1; bitterness <= 5; bitterness += 1) {
+          for (let body = 1; body <= 5; body += 1) {
+            totalTasteCombos += 1;
+            const taste = { acidity, bitterness, body };
+            const forward = productService.recommendCoffeeByTaste({
+              brewMethod,
+              taste,
+              products: allProducts,
+            });
+            const backward = productService.recommendCoffeeByTaste({
+              brewMethod,
+              taste,
+              products: reversedCatalog,
+            });
+
+            assert.equal(forward.reason, 'matched');
+            assert.ok(forward.recommendation);
+            const winner = forward.recommendation;
+
+            // Distance bounds [0, 12] & brew match
+            assert.ok(Number.isInteger(winner.distance) && winner.distance >= 0 && winner.distance <= 12);
+            assert.ok(winner.product.recommendedBrews.includes(brewMethod));
+
+            // Order independence across all 500 combinations
+            assert.deepEqual(
+              backward.rankedCandidates.map((c) => c.product.id),
+              forward.rankedCandidates.map((c) => c.product.id),
+            );
+
+            // Brute-force optimality verification (d ASC -> in-stock -> id ASC)
+            const expectedRanked = eligibleForBrew
+              .map((p) => ({
+                id: p.id,
+                d:
+                  Math.abs(acidity - p.acidityScore) +
+                  Math.abs(bitterness - p.bitternessScore) +
+                  Math.abs(body - p.bodyScore),
+                oos: productService.isProductOutOfStock(p),
+              }))
+              .sort((a, b) => a.d - b.d || Number(a.oos) - Number(b.oos) || a.id - b.id);
+
+            assert.equal(winner.product.id, expectedRanked[0].id);
+            assert.equal(winner.distance, expectedRanked[0].d);
+
+            const idKey = String(winner.product.id);
+            winnerDistribution[idKey] = (winnerDistribution[idKey] ?? 0) + 1;
+            brewWinnerDistribution[brewMethod][idKey] =
+              (brewWinnerDistribution[brewMethod][idKey] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    assert.equal(totalTasteCombos, 500);
+
     const parsedInvalid = catalogQuery.parseCatalogSearchParams(
       new URLSearchParams('origin=bad&roast=burnt&brew=phin&sort=price_asc'),
     );
@@ -749,6 +823,9 @@ try {
         runtimeRoutesRendered: routeExpectations.length + 1,
         businessLogic: {
           catalogProducts: allProducts.length,
+          tasteCombinationsVerified: totalTasteCombos,
+          tasteWinnerDistribution: winnerDistribution,
+          tasteBrewWinnerDistribution: brewWinnerDistribution,
           cartTotalItems: totals.totalItems,
           cartTotalAmount: totals.totalAmount,
           simulatedOrderCode: created.order.orderCode,

@@ -85,11 +85,11 @@ def clean_test_session(test_engine) -> Generator[Session, None, None]:
         connection.close()
 
 
-def test_seed_inserts_exact_37_records_and_zero_orders(clean_test_session: Session) -> None:
+def test_seed_inserts_exact_64_records_and_zero_orders(clean_test_session: Session) -> None:
     summary = seed_database(clean_test_session)
 
     assert summary.database_name == "tiem_ngay_xua_test"
-    assert summary.total_inserted == 37
+    assert summary.total_inserted == 64
     assert summary.total_skipped == 0
 
     counts = {
@@ -107,10 +107,10 @@ def test_seed_inserts_exact_37_records_and_zero_orders(clean_test_session: Sessi
     assert counts == {
         "categories": 4,
         "grind_options": 5,
-        "products": 4,
-        "product_variants": 10,
-        "product_grind_options": 9,
-        "product_origins": 5,
+        "products": 8,
+        "product_variants": 18,
+        "product_grind_options": 19,
+        "product_origins": 10,
         "orders": 0,
         "order_items": 0,
     }
@@ -147,11 +147,20 @@ def test_seed_relationships_multi_origin_blend_and_single_default_grind(
     assert blend.name == "Phối Trộn Ngày Xưa (70/30)"
     assert {o.origin_code for o in blend.origins} == {"son-la", "dak-lak"}
 
+    blend_50 = clean_test_session.get(Product, 108)
+    assert blend_50 is not None
+    assert blend_50.name == "Robusta & Arabica Blend (50/50)"
+    assert {o.origin_code for o in blend_50.origins} == {"son-la", "dak-lak"}
+
     expected_defaults = {
         101: "phin",
         102: "whole_bean",
         103: "espresso",
         104: "pour_over",
+        105: "whole_bean",
+        106: "whole_bean",
+        107: "whole_bean",
+        108: "whole_bean",
     }
     for product_id, expected_code in expected_defaults.items():
         product = clean_test_session.get(Product, product_id)
@@ -165,7 +174,7 @@ def test_seed_is_idempotent_and_does_not_overwrite_modified_stock(
     clean_test_session: Session,
 ) -> None:
     first = seed_database(clean_test_session)
-    assert first.total_inserted == 37
+    assert first.total_inserted == 64
     assert first.total_skipped == 0
 
     # Giả lập tồn kho bị thay đổi sau khi có đơn hàng (18 -> 12)
@@ -177,7 +186,7 @@ def test_seed_is_idempotent_and_does_not_overwrite_modified_stock(
     # Chạy Seed lần 2: không tạo thêm bản ghi và KHÔNG khôi phục/ghi đè tồn kho về 18
     second = seed_database(clean_test_session)
     assert second.total_inserted == 0
-    assert second.total_skipped == 37
+    assert second.total_skipped == 64
 
     clean_test_session.refresh(variant)
     assert variant.stock_quantity == 12
@@ -189,8 +198,8 @@ def test_seed_syncs_identity_sequences_without_collision_or_regression(
     first = seed_database(clean_test_session)
     assert first.sequence_values["categories"] >= 4
     assert first.sequence_values["grind_options"] >= 5
-    assert first.sequence_values["products"] >= 104
-    assert first.sequence_values["product_variants"] >= 1042
+    assert first.sequence_values["products"] >= 108
+    assert first.sequence_values["product_variants"] >= 1082
 
     # Thêm mới Category, Product, ProductVariant KHÔNG truyền id -> không đụng khóa chính
     new_cat = Category(

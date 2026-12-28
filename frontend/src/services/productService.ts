@@ -14,10 +14,14 @@ import type {
   CoffeeOriginRegion,
   CoffeeProduct,
   GrindOption,
-  OriginRegionId,
+  OriginCode,
   ProductVariant,
   RoastLevel,
+  SensoryScore,
   TasteGuideProfile,
+  TastePreferenceVector,
+  TasteRecommendationCandidate,
+  TasteRecommendationResult,
 } from '../types/coffee';
 
 const BREW_METHOD_LABELS: Record<BrewMethodId, string> = {
@@ -33,9 +37,9 @@ const FORMAT_LABELS: Record<CoffeeFormat, string> = {
 };
 
 const ROAST_LABELS: Record<RoastLevel, string> = {
-  light: 'Rang sáng vừa',
+  light: 'Rang sáng',
   medium: 'Rang vừa',
-  dark: 'Rang vừa đậm',
+  dark: 'Rang đậm',
 };
 
 const BEAN_TYPE_LABELS: Record<BeanTypeFilter, string> = {
@@ -44,12 +48,13 @@ const BEAN_TYPE_LABELS: Record<BeanTypeFilter, string> = {
   blend: 'Phối trộn Robusta & Arabica',
 };
 
-const ORIGIN_MATCH_KEYWORDS: Record<OriginRegionId, string> = {
-  'cau-dat': 'cầu đất',
-  'buon-ma-thuot': 'buôn ma thuột',
-  'son-la': 'sơn la',
-  'khe-sanh': 'khe sanh',
-};
+const ORIGIN_FILTER_OPTIONS: Array<{ value: OriginCode; label: string }> = [
+  { value: 'cau-dat', label: 'Cầu Đất' },
+  { value: 'buon-ma-thuot', label: 'Buôn Ma Thuột' },
+  { value: 'dak-lak', label: 'Đắk Lắk' },
+  { value: 'son-la', label: 'Sơn La' },
+  { value: 'khe-sanh', label: 'Khe Sanh' },
+];
 
 const GRIND_DETAIL_BY_BREW: Record<BrewMethodId, { label: string; hint: string }> = {
   phin: {
@@ -95,16 +100,17 @@ export function getBrewMethodLabels(methods: BrewMethodId[]): string[] {
   return methods.map((method) => BREW_METHOD_LABELS[method]);
 }
 
-export function getOriginRegionLabel(originId: OriginRegionId): string {
-  const region = COFFEE_ORIGIN_REGIONS.find((item) => item.id === originId);
-  return region ? region.regionName : originId;
+export function getOriginFilterOptions(): Array<{ value: OriginCode; label: string }> {
+  return ORIGIN_FILTER_OPTIONS;
 }
 
-export function getOriginIdForProduct(product: CoffeeProduct): OriginRegionId | null {
-  const lowerOrigin = product.origin.toLowerCase();
-  const entries = Object.entries(ORIGIN_MATCH_KEYWORDS) as Array<[OriginRegionId, string]>;
-  const matched = entries.find(([, keyword]) => lowerOrigin.includes(keyword));
-  return matched ? matched[0] : null;
+export function getOriginRegionLabel(originId: OriginCode): string {
+  const matched = ORIGIN_FILTER_OPTIONS.find((item) => item.value === originId);
+  return matched ? matched.label : originId;
+}
+
+export function getOriginIdForProduct(product: CoffeeProduct): OriginCode | null {
+  return product.originCodes[0] ?? null;
 }
 
 function classifyProductBeanType(product: CoffeeProduct): BeanTypeFilter {
@@ -190,8 +196,7 @@ export function getFilteredCatalogProducts(filters: CatalogFilters): CoffeeProdu
     if (!matchesSearchQuery(product, normalizedQuery)) return false;
 
     if (filters.origin !== 'all') {
-      const keyword = ORIGIN_MATCH_KEYWORDS[filters.origin];
-      if (!product.origin.toLowerCase().includes(keyword)) return false;
+      if (!product.originCodes.includes(filters.origin)) return false;
     }
 
     if (filters.beanType !== 'all' && classifyProductBeanType(product) !== filters.beanType) {
@@ -251,7 +256,7 @@ export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
   const current = getProductBySlug(slug);
   if (!current) return MOCK_PRODUCTS.slice(0, limit);
 
-  const currentOriginId = getOriginIdForProduct(current);
+  const currentOrigins = new Set(current.originCodes);
 
   return MOCK_PRODUCTS.filter((item) => item.slug !== slug)
     .map((candidate) => {
@@ -260,7 +265,7 @@ export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
         current.recommendedBrews.includes(brew),
       ).length;
       score += sharedBrews * 2;
-      if (currentOriginId && getOriginIdForProduct(candidate) === currentOriginId) score += 2;
+      if (candidate.originCodes.some((code) => currentOrigins.has(code))) score += 2;
       if (candidate.roastLevel === current.roastLevel) score += 1;
       if (!isProductOutOfStock(candidate)) score += 1;
       return { candidate, score };
@@ -304,12 +309,142 @@ export function getTasteGuides(): TasteGuideProfile[] {
   return TASTE_GUIDE_PROFILES;
 }
 
+export function isValidSensoryScore(value: unknown): value is SensoryScore {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+
+export function isValidTasteVector(vector: unknown): vector is TastePreferenceVector {
+  if (!vector || typeof vector !== 'object') return false;
+  const candidate = vector as Partial<TastePreferenceVector>;
+  return (
+    isValidSensoryScore(candidate.acidity) &&
+    isValidSensoryScore(candidate.bitterness) &&
+    isValidSensoryScore(candidate.body)
+  );
+}
+
+/**
+ * Tính khoảng cách Manhattan giữa khẩu vị khách hàng và điểm cảm quan sản phẩm (thang 1–5).
+ * Giá trị nằm trong đoạn [0, 12]; càng nhỏ càng gần khẩu vị mong muốn.
+ */
+export function calculateManhattanDistance(
+  userTaste: TastePreferenceVector,
+  productTaste: TastePreferenceVector,
+): number {
+  if (!isValidTasteVector(userTaste) || !isValidTasteVector(productTaste)) {
+    throw new RangeError('Điểm cảm quan (độ chua, độ đắng, độ đậm) phải là số nguyên từ 1 đến 5.');
+  }
+  return (
+    Math.abs(userTaste.acidity - productTaste.acidity) +
+    Math.abs(userTaste.bitterness - productTaste.bitterness) +
+    Math.abs(userTaste.body - productTaste.body)
+  );
+}
+
+function getActiveVariants(product: CoffeeProduct): ProductVariant[] {
+  return product.variants.filter((variant) => variant.isActive !== false);
+}
+
+function isProductActiveAndValidForTaste(product: CoffeeProduct): boolean {
+  if (product.isActive === false) return false;
+  if (getActiveVariants(product).length === 0) return false;
+  return isValidTasteVector({
+    acidity: product.acidityScore,
+    bitterness: product.bitternessScore,
+    body: product.bodyScore,
+  });
+}
+
+/**
+ * Hàm thuần gợi ý sản phẩm theo đặc trưng cảm quan (Content-based + Manhattan Distance)
+ * và phương pháp pha phù hợp.
+ *
+ * Quy trình xác định thứ hạng ổn định (không phụ thuộc thứ tự mảng đầu vào):
+ * 1. Lọc sản phẩm đang hoạt động (isActive !== false), có >= 1 biến thể active và điểm cảm quan hợp lệ.
+ * 2. Lọc đúng sản phẩm hỗ trợ phương pháp pha đang chọn (nếu không có -> báo rõ `no_brew_match`).
+ * 3. Tính khoảng cách Manhattan d1 ∈ [0, 12].
+ * 4. Sắp xếp: distance ASC → còn hàng trước hết hàng → product.id ASC.
+ */
+export function recommendCoffeeByTaste(options: {
+  brewMethod: BrewMethodId;
+  taste: TastePreferenceVector;
+  products?: CoffeeProduct[];
+}): TasteRecommendationResult {
+  const { brewMethod, taste, products = MOCK_PRODUCTS } = options;
+
+  if (!isValidTasteVector(taste)) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'invalid_input',
+    };
+  }
+
+  const eligibleProducts = products.filter(isProductActiveAndValidForTaste);
+  if (eligibleProducts.length === 0) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'empty_catalog',
+    };
+  }
+
+  const brewMatchedProducts = eligibleProducts.filter((product) =>
+    product.recommendedBrews.includes(brewMethod),
+  );
+  if (brewMatchedProducts.length === 0) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'no_brew_match',
+    };
+  }
+
+  const rankedCandidates: TasteRecommendationCandidate[] = brewMatchedProducts
+    .map((product) => {
+      const activeVariants = getActiveVariants(product);
+      const distance = calculateManhattanDistance(taste, {
+        acidity: product.acidityScore,
+        bitterness: product.bitternessScore,
+        body: product.bodyScore,
+      });
+      const isOutOfStock = activeVariants.every((variant) => variant.stockQuantity <= 0);
+      const lowestPrice = Math.min(...activeVariants.map((variant) => variant.price));
+      return {
+        product,
+        distance,
+        matchesBrew: true,
+        isOutOfStock,
+        lowestPrice,
+      };
+    })
+    .sort((a, b) => {
+      if (a.distance !== b.distance) return a.distance - b.distance;
+      if (a.isOutOfStock !== b.isOutOfStock) return a.isOutOfStock ? 1 : -1;
+      return a.product.id - b.product.id;
+    });
+
+  return {
+    recommendation: rankedCandidates[0] ?? null,
+    rankedCandidates,
+    hasBrewMatch: true,
+    reason: 'matched',
+  };
+}
+
 export function getLowestPrice(product: CoffeeProduct): number {
-  return Math.min(...product.variants.map((variant) => variant.price));
+  const activeVariants = getActiveVariants(product);
+  const pool = activeVariants.length > 0 ? activeVariants : product.variants;
+  return Math.min(...pool.map((variant) => variant.price));
 }
 
 export function isProductOutOfStock(product: CoffeeProduct): boolean {
-  return product.variants.every((variant) => variant.stockQuantity <= 0);
+  const activeVariants = getActiveVariants(product);
+  if (activeVariants.length === 0) return true;
+  return activeVariants.every((variant) => variant.stockQuantity <= 0);
 }
 
 export function formatVnd(amount: number): string {

@@ -18,8 +18,8 @@ import {
   getBrewMethodLabel,
   getFilteredCatalogProducts,
   getFormatLabel,
+  getOriginFilterOptions,
   getOriginRegionLabel,
-  getOriginRegions,
   getRoastLabel,
 } from '../services/productService';
 import type {
@@ -29,7 +29,7 @@ import type {
   CatalogSortOption,
   CoffeeFormat,
   CoffeeProduct,
-  OriginRegionId,
+  OriginCode,
   RoastLevel,
 } from '../types/coffee';
 import {
@@ -58,9 +58,9 @@ const BEAN_OPTIONS: Array<{ value: BeanTypeFilter; label: string }> = [
 ];
 
 const ROAST_OPTIONS: Array<{ value: RoastLevel; label: string }> = [
-  { value: 'light', label: 'Rang sáng vừa' },
+  { value: 'light', label: 'Rang sáng' },
   { value: 'medium', label: 'Rang vừa' },
-  { value: 'dark', label: 'Rang vừa đậm' },
+  { value: 'dark', label: 'Rang đậm' },
 ];
 
 function FilterOptionChip({
@@ -142,7 +142,7 @@ export function ProductsPage() {
   const { filters, invalidParams } = parsed;
 
   const totalCatalogCount = useMemo(() => getAllProducts().length, []);
-  const originRegions = useMemo(() => getOriginRegions(), []);
+  const originOptions = useMemo(() => getOriginFilterOptions(), []);
   const activeFilterCount = useMemo(() => countActiveCatalogFilters(filters), [filters]);
 
   const filterSignature = useMemo(
@@ -334,12 +334,12 @@ export function ProductsPage() {
       <fieldset className="py-5">
         <legend className="text-[13px] font-semibold text-[var(--color-text)]">Vùng trồng</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          {originRegions.map((region) => (
+          {originOptions.map((opt) => (
             <FilterOptionChip
-              key={region.id}
-              label={region.regionName}
-              active={filters.origin === region.id}
-              onClick={() => handleToggleFilter('origin', region.id as OriginRegionId)}
+              key={opt.value}
+              label={opt.label}
+              active={filters.origin === opt.value}
+              onClick={() => handleToggleFilter('origin', opt.value as OriginCode)}
             />
           ))}
         </div>

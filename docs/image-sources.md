@@ -1,12 +1,12 @@
 # Nguồn hình ảnh, Chỉnh sửa & Giấy phép — TIỆM NGÀY XƯA
 
-> **Cập nhật lần cuối:** 24/12/2026 (Giai đoạn 3B — Dark Cinematic Luxury Homepage)  
+> **Cập nhật lần cuối:** 27/12/2026 (Giai đoạn 4C.4.2 — Mở rộng danh mục 4 → 8 sản phẩm)  
 > **Trang ghi công công khai trên website:** `/image-sources` (truy cập trực tiếp từ mục **Nguồn ảnh & bản quyền** ở Footer).  
 > **Nguyên tắc sử dụng:** Ảnh sản phẩm và ảnh cảnh quan địa phương đều là **ảnh chụp thật có giấy phép mở**, không bao bì/logo/nhãn hàng/watermark, đã tối ưu WebP và ghi rõ phạm vi minh họa. **Không khẳng định ảnh minh họa hay ảnh cảnh quan địa phương là ảnh sản phẩm hoặc vườn cà phê thương mại thực tế.**
 
 ---
 
-## 1. Hình ảnh Sản phẩm (4 ảnh chụp hạt thật — Wikimedia Commons, đồng bộ `800×1000` WebP)
+## 1. Hình ảnh Sản phẩm (8 ảnh chụp hạt thật — Wikimedia Commons, đồng bộ `800×1000` WebP)
 
 | Mã SP | Sản phẩm | Tệp tối ưu (`frontend/public/images/`) | Kích thước & Dung lượng | Ảnh gốc (Wikimedia Commons) | Tác giả | Giấy phép | Chỉnh sửa đã thực hiện | Phạm vi minh họa |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -14,6 +14,10 @@
 | `102` | **Arabica Cầu Đất** | `beans-arabica-caudat.webp` | `800×1000px` (`124.9 KB`) | [File:Medium roasted Arabica coffee beans.jpg](https://commons.wikimedia.org/wiki/File:Medium_roasted_Arabica_coffee_beans.jpg) | Ragesoss | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | Cắt khung 4:5 (`800×1000px`), dịu nhẹ sáng `-4%` & bão hòa `-14%`, chuyển WebP (q84) | Ảnh chụp thật hạt **Arabica rang vừa** minh họa giống hạt; không xác minh vùng trồng Cầu Đất và không phải ảnh sản phẩm thương mại. |
 | `103` | **Phối Trộn Ngày Xưa (70/30)** | `beans-blend-ngayxua.webp` | `800×1000px` (`130.8 KB`) | [File:Roasted coffee beans.jpg](https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg) | MarkSweep | **Public domain** (Phạm vi công cộng) | Cắt khung 4:5 (`800×1000px`), cân chỉnh nhẹ sáng `-2%` & bão hòa `-5%`, chuyển WebP (q84) | Nguồn gốc chỉ ghi nhận là **hạt cà phê rang nói chung** (không khẳng định hỗn hợp hay tỷ lệ Robusta/Arabica), dùng minh họa tạm thời cho dữ liệu mẫu. |
 | `104` | **Arabica Khe Sanh sơ chế mật** | `beans-arabica-khesanh.webp` | `800×1000px` (`120.4 KB`) | [File:Australian arabica roasted.jpg](https://commons.wikimedia.org/wiki/File:Australian_arabica_roasted.jpg) | ZELSC | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Cắt gọn nhẹ mép bát trắng về khung trung tâm 4:5 (`800×1000px`), nâng sáng `+7%` & bão hòa `+8%`, chuyển WebP (q84) | Ảnh chụp thật hạt **Arabica đã rang** minh họa giống Arabica; không xác minh vùng Khe Sanh hay phương pháp sơ chế mật. |
+| `105` | **Arabica Sơn La rang sáng** | `beans-arabica-sonla-light.webp` | `800×1000px` (`120.0 KB`) | [File:Roasted arabica coffee beans Minca.jpg](https://commons.wikimedia.org/wiki/File:Roasted_arabica_coffee_beans_Minca.jpg) | Roger Burger | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Cắt khung trung tâm 4:5 (`800×1000px`), cân nhẹ sáng `+5%`, bão hòa `+12%` & tương phản `+2%`, chuyển WebP (q82) | Ảnh chụp thật hạt **Arabica đã rang** minh họa giống Arabica rang sáng; không xác minh vùng trồng Sơn La. |
+| `106` | **Robusta Đắk Lắk rang đậm** | `beans-robusta-daklak-dark.webp` | `800×1000px` (`207.2 KB`) | [File:Dark Roast Coffee (2016).JPG](https://commons.wikimedia.org/wiki/File:Dark_Roast_Coffee_(2016).JPG) | Alvintrusty | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Cắt khung trung tâm 4:5 (`800×1000px`), dịu nhẹ sáng `-2%`, bão hòa `-6%` & tương phản `-4%`, chuyển WebP (q82) | Ảnh chụp thật **hạt cà phê nguyên hạt rang đậm** minh họa mức rang đậm; nguồn không nêu giống hạt hay vùng trồng Đắk Lắk. |
+| `107` | **Arabica Khe Sanh rang vừa** | `beans-arabica-khesanh-medium.webp` | `800×1000px` (`240.2 KB`) | [File:Coffea arabica 005.JPG](https://commons.wikimedia.org/wiki/File:Coffea_arabica_005.JPG) | H. Zell | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | Cắt khung trung tâm 4:5 (`800×1000px`), dịu nhẹ sáng `-6%`, bão hòa `-10%` & tương phản `-2%`, chuyển WebP (q82) | Ảnh chụp thật hạt ***Coffea arabica* đã rang** minh họa giống Arabica rang vừa; không xác minh vùng trồng Khe Sanh. |
+| `108` | **Robusta & Arabica Blend (50/50)** | `beans-blend-5050.webp` | `800×1000px` (`120.4 KB`) | [File:Dark roasted espresso blend coffee beans 2.jpg](https://commons.wikimedia.org/wiki/File:Dark_roasted_espresso_blend_coffee_beans_2.jpg) | Ragesoss | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | Cắt khung trung tâm 4:5 (`800×1000px`), nâng sáng `+6%`, dịu bão hòa `-6%` & tương phản `-2%`, chuyển WebP (q84) | Ảnh chụp thật **hạt cà phê phối trộn pha máy (espresso blend)** minh họa dòng phối trộn mẫu; không xác nhận tỷ lệ 50/50 hay vùng Đắk Lắk & Sơn La. |
 
 ---
 
@@ -38,4 +42,4 @@
 | `frontend/public/images/story-roast.webp` | Câu chuyện tiệm (`BrandStorySection.tsx`) | `960×720px` (`113.2 KB`) | Ảnh biên tập demo tạo bằng AI (Giai đoạn 2.1) | Sử dụng nội bộ dự án (chỉ dùng demo) | Giảm kích thước về `960×720` (`4:3`), chuyển WebP (q82) | **Cần thay** bằng ảnh chụp xưởng rang thật nếu mở bán thương mại |
 | `frontend/public/brand/favicon.svg` & `assets/brand/*.svg` | Favicon & Tài sản logo gốc | `0.9 KB` | Thiết kế SVG nội bộ dự án (Giai đoạn 1) | Thuộc sở hữu dự án TIỆM NGÀY XƯA | Giữ nguyên; web UI dùng `<BrandLogo />` inline SVG | Đang sử dụng |
 
-> **Ghi chú tuân thủ giấy phép ShareAlike:** Các bản phái sinh WebP từ ảnh mang giấy phép **CC BY-SA 2.0 / 3.0 / 4.0** (`beans-robusta-bmt.webp`, `beans-arabica-caudat.webp`, `region-bmt.webp`, `region-sonla.webp`, `region-khesanh.webp`) được chia sẻ theo đúng giấy phép tương ứng và ghi công đầy đủ trên cả tài liệu này lẫn trang công khai `/image-sources`.
+> **Ghi chú tuân thủ giấy phép ShareAlike:** Các bản phái sinh WebP từ ảnh mang giấy phép **CC BY-SA 2.0 / 3.0 / 4.0** (`beans-robusta-bmt.webp`, `beans-arabica-caudat.webp`, `beans-robusta-daklak-dark.webp`, `beans-arabica-khesanh-medium.webp`, `beans-blend-5050.webp`, `region-bmt.webp`, `region-sonla.webp`, `region-khesanh.webp`) được chia sẻ theo đúng giấy phép tương ứng và ghi công đầy đủ trên cả tài liệu này lẫn trang công khai `/image-sources`.

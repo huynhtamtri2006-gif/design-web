@@ -4,14 +4,15 @@ import type {
   CatalogFilters,
   CatalogSortOption,
   CoffeeFormat,
-  OriginRegionId,
+  OriginCode,
   RoastLevel,
   StockFilter,
 } from '../types/coffee';
 
-const VALID_ORIGINS: readonly OriginRegionId[] = [
+const VALID_ORIGINS: readonly OriginCode[] = [
   'cau-dat',
   'buon-ma-thuot',
+  'dak-lak',
   'son-la',
   'khe-sanh',
 ];
@@ -67,7 +68,7 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): ParsedC
   const query = rawQuery ? rawQuery.slice(0, 120) : '';
 
   const rawOrigin = searchParams.get('origin');
-  let origin: OriginRegionId | 'all' = 'all';
+  let origin: OriginCode | 'all' = 'all';
   if (rawOrigin) {
     if (isAllowed(rawOrigin, VALID_ORIGINS)) {
       origin = rawOrigin;

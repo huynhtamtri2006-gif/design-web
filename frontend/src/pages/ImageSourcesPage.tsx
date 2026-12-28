@@ -76,6 +76,70 @@ const PRODUCT_IMAGE_ATTRIBUTIONS: ImageAttributionItem[] = [
     scopeNote:
       'Ảnh chụp thật hạt Arabica đã rang dùng minh họa giống Arabica; không xác minh vùng Khe Sanh hay phương pháp sơ chế mật.',
   },
+  {
+    id: 'arabica-sonla-light',
+    usage: 'Arabica Sơn La rang sáng',
+    fileName: 'beans-arabica-sonla-light.webp',
+    sourceLabel: 'Wikimedia Commons — File:Roasted arabica coffee beans Minca.jpg',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Roasted_arabica_coffee_beans_Minca.jpg',
+    author: 'Roger Burger',
+    licenseLabel: 'CC0 1.0 (Phạm vi công cộng)',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    modifications:
+      'Cắt khung trung tâm 4:5 (800×1000px), cân nhẹ sáng (+5%), bão hòa (+12%) và tương phản (+2%) để giữ sắc rang sáng tự nhiên, chuyển WebP.',
+    scopeNote:
+      'Ảnh chụp thật hạt Arabica đã rang (nguồn Wikimedia Commons, CC0 1.0) dùng minh họa giống Arabica rang sáng; không xác minh vùng trồng Sơn La.',
+  },
+  {
+    id: 'robusta-daklak-dark',
+    usage: 'Robusta Đắk Lắk rang đậm',
+    fileName: 'beans-robusta-daklak-dark.webp',
+    sourceLabel: 'Wikimedia Commons — File:Dark Roast Coffee (2016).JPG',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Dark_Roast_Coffee_(2016).JPG',
+    author: 'Alvintrusty',
+    licenseLabel: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    derivativeLicenseNote:
+      'Bản ảnh phái sinh beans-robusta-daklak-dark.webp sau cắt khung và tối ưu WebP được chia sẻ theo đúng giấy phép CC BY-SA 4.0.',
+    modifications:
+      'Cắt khung trung tâm 4:5 (800×1000px), dịu nhẹ độ sáng (-2%), bão hòa (-6%) và tương phản (-4%), chuyển WebP.',
+    scopeNote:
+      'Ảnh chụp thật hạt cà phê nguyên hạt rang đậm dùng minh họa mức rang đậm; nguồn gốc không nêu giống hạt hay vùng trồng Đắk Lắk.',
+  },
+  {
+    id: 'arabica-khesanh-medium',
+    usage: 'Arabica Khe Sanh rang vừa',
+    fileName: 'beans-arabica-khesanh-medium.webp',
+    sourceLabel: 'Wikimedia Commons — File:Coffea arabica 005.JPG',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Coffea_arabica_005.JPG',
+    author: 'H. Zell',
+    licenseLabel: 'CC BY-SA 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
+    derivativeLicenseNote:
+      'Bản ảnh phái sinh beans-arabica-khesanh-medium.webp sau cắt khung và tối ưu WebP được chia sẻ theo đúng giấy phép CC BY-SA 3.0.',
+    modifications:
+      'Cắt khung trung tâm 4:5 (800×1000px), dịu nhẹ độ sáng (-6%), bão hòa (-10%) và tương phản (-2%), chuyển WebP.',
+    scopeNote:
+      'Ảnh chụp thật hạt Coffea arabica đã rang dùng minh họa giống Arabica rang vừa; không xác minh vùng trồng Khe Sanh.',
+  },
+  {
+    id: 'blend-5050',
+    usage: 'Robusta & Arabica Blend (50/50)',
+    fileName: 'beans-blend-5050.webp',
+    sourceLabel: 'Wikimedia Commons — File:Dark roasted espresso blend coffee beans 2.jpg',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Dark_roasted_espresso_blend_coffee_beans_2.jpg',
+    author: 'Ragesoss',
+    licenseLabel: 'CC BY-SA 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
+    derivativeLicenseNote:
+      'Bản ảnh phái sinh beans-blend-5050.webp sau cắt khung và tối ưu WebP được chia sẻ theo đúng giấy phép CC BY-SA 3.0.',
+    modifications:
+      'Cắt khung trung tâm 4:5 (800×1000px), nâng nhẹ độ sáng (+6%), dịu bão hòa (-6%) và tương phản (-2%), chuyển WebP.',
+    scopeNote:
+      'Ảnh chụp thật hạt cà phê phối trộn pha máy (espresso blend) dùng minh họa dòng phối trộn mẫu; không xác nhận tỷ lệ 50/50 Robusta–Arabica hay vùng trồng Đắk Lắk & Sơn La.',
+  },
 ];
 
 const REGION_LANDSCAPE_ATTRIBUTIONS: ImageAttributionItem[] = [

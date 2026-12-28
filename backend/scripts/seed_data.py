@@ -1,10 +1,10 @@
 """Dữ liệu Seed ban đầu đối chiếu 1:1 với `frontend/src/data/mockProducts.ts` và `productService.ts`.
 
 Nguyên tắc:
-- Không tự sáng tạo sản phẩm, giá bán, tồn kho, vùng trồng hay đơn hàng giả.
-- Bảo toàn chính xác ID (`1..4`, `1..5`, `101..104`, `1011..1042`), SKU, slug, giá VND,
-  tồn kho mẫu (bao gồm `stock_quantity = 0` của Arabica Khe Sanh) và 2 vùng trồng
-  (`son-la`, `dak-lak`) của Phối Trộn Ngày Xưa (70/30).
+- Không tự sáng tạo sản phẩm, giá bán, tồn kho, vùng trồng hay đơn hàng giả ngoài phạm vi đã phê duyệt.
+- Bảo toàn chính xác ID (`1..4`, `1..5`, `101..108`, `1011..1082`), SKU, slug, giá VND,
+  tồn kho mẫu (bao gồm `stock_quantity = 0` của Arabica Khe Sanh sơ chế mật) và liên kết đa vùng trồng
+  (`son-la`, `dak-lak`) của hai dòng phối trộn (`103`, `108`).
 - Tuyệt đối không chứa dữ liệu đơn hàng hay khách hàng (`orders = 0`, `order_items = 0`).
 """
 
@@ -230,6 +230,126 @@ SEED_PRODUCTS: tuple[dict[str, Any], ...] = (
         "is_active": True,
         "badge_text": None,
     },
+    {
+        "id": 105,
+        "category_id": 1,
+        "slug": "arabica-son-la-rang-sang",
+        "name": "Arabica Sơn La rang sáng",
+        "format": "whole_bean",
+        "origin_label": "Sơn La",
+        "bean_category": "arabica",
+        "bean_type_label": "100% Arabica",
+        "process_method": "Chưa công bố (dữ liệu mẫu)",
+        "roast_level": "light",
+        "roast_label": "Rang sáng",
+        "acidity_score": 5,
+        "bitterness_score": 1,
+        "body_score": 2,
+        "flavor_notes": ["Chua thanh sáng", "Đắng nhẹ", "Thể chất gọn"],
+        "short_description": (
+            "Hồ sơ hương vị mẫu thiên về vị chua thanh, đắng nhẹ và thể chất gọn — phù hợp pha giấy lọc từ hạt Arabica nguyên hạt rang sáng."
+        ),
+        "image_url": "/images/beans-arabica-sonla-light.webp",
+        "image_alt": (
+            "Ảnh chụp cận cảnh hạt cà phê Arabica rang sáng–vừa minh họa cho Arabica Sơn La rang sáng"
+        ),
+        "image_caption": "Ảnh minh họa hạt Arabica rang sáng–vừa",
+        "image_width": 800,
+        "image_height": 1000,
+        "is_featured": True,
+        "is_active": True,
+        "badge_text": None,
+    },
+    {
+        "id": 106,
+        "category_id": 1,
+        "slug": "robusta-dak-lak-rang-dam",
+        "name": "Robusta Đắk Lắk rang đậm",
+        "format": "whole_bean",
+        "origin_label": "Đắk Lắk",
+        "bean_category": "robusta",
+        "bean_type_label": "100% Robusta",
+        "process_method": "Chưa công bố (dữ liệu mẫu)",
+        "roast_level": "dark",
+        "roast_label": "Rang đậm",
+        "acidity_score": 1,
+        "bitterness_score": 5,
+        "body_score": 5,
+        "flavor_notes": ["Đắng rõ", "Đậm mạnh", "Ít chua"],
+        "short_description": (
+            "Hồ sơ hương vị mẫu đậm mạnh, vị đắng rõ và ít chua nhờ mức rang đậm — phù hợp pha phin truyền thống từ hạt Robusta nguyên hạt."
+        ),
+        "image_url": "/images/beans-robusta-daklak-dark.webp",
+        "image_alt": (
+            "Ảnh chụp cận cảnh hạt cà phê nguyên hạt rang đậm minh họa cho Robusta Đắk Lắk rang đậm"
+        ),
+        "image_caption": "Ảnh minh họa hạt cà phê nguyên hạt rang đậm",
+        "image_width": 800,
+        "image_height": 1000,
+        "is_featured": True,
+        "is_active": True,
+        "badge_text": None,
+    },
+    {
+        "id": 107,
+        "category_id": 1,
+        "slug": "arabica-khe-sanh-rang-vua",
+        "name": "Arabica Khe Sanh rang vừa",
+        "format": "whole_bean",
+        "origin_label": "Khe Sanh, Quảng Trị",
+        "bean_category": "arabica",
+        "bean_type_label": "100% Arabica",
+        "process_method": "Chưa công bố (dữ liệu mẫu)",
+        "roast_level": "medium",
+        "roast_label": "Rang vừa",
+        "acidity_score": 3,
+        "bitterness_score": 2,
+        "body_score": 3,
+        "flavor_notes": ["Chua và đắng cân bằng", "Thể chất vừa", "Dễ uống"],
+        "short_description": (
+            "Hồ sơ hương vị mẫu cân bằng giữa vị chua và đắng ở mức rang vừa — linh hoạt cho cả pha máy lẫn pha giấy lọc từ hạt Arabica nguyên hạt."
+        ),
+        "image_url": "/images/beans-arabica-khesanh-medium.webp",
+        "image_alt": (
+            "Ảnh chụp cận cảnh hạt cà phê Arabica rang vừa minh họa cho Arabica Khe Sanh rang vừa"
+        ),
+        "image_caption": "Ảnh minh họa hạt Arabica rang vừa",
+        "image_width": 800,
+        "image_height": 1000,
+        "is_featured": True,
+        "is_active": True,
+        "badge_text": None,
+    },
+    {
+        "id": 108,
+        "category_id": 1,
+        "slug": "robusta-arabica-blend-50-50",
+        "name": "Robusta & Arabica Blend (50/50)",
+        "format": "whole_bean",
+        "origin_label": "Đắk Lắk & Sơn La",
+        "bean_category": "blend",
+        "bean_type_label": "Công thức mẫu: 50% Robusta · 50% Arabica",
+        "process_method": "Chưa công bố (dữ liệu mẫu)",
+        "roast_level": "medium",
+        "roast_label": "Rang vừa",
+        "acidity_score": 2,
+        "bitterness_score": 3,
+        "body_score": 4,
+        "flavor_notes": ["Đậm vừa cân bằng", "Đắng dịu", "Chua nhẹ hài hòa"],
+        "short_description": (
+            "Công thức phối trộn mẫu gồm 50% Robusta và 50% Arabica ở mức rang vừa, cân bằng giữa độ đậm, vị đắng và độ chua nhẹ cho pha máy lẫn pha phin."
+        ),
+        "image_url": "/images/beans-blend-5050.webp",
+        "image_alt": (
+            "Ảnh chụp cận cảnh hạt cà phê phối trộn rang minh họa cho Robusta & Arabica Blend (50/50)"
+        ),
+        "image_caption": "Ảnh minh họa hạt cà phê phối trộn rang",
+        "image_width": 800,
+        "image_height": 1000,
+        "is_featured": True,
+        "is_active": True,
+        "badge_text": None,
+    },
 )
 
 SEED_PRODUCT_VARIANTS: tuple[dict[str, Any], ...] = (
@@ -247,6 +367,18 @@ SEED_PRODUCT_VARIANTS: tuple[dict[str, Any], ...] = (
     # Arabica Khe Sanh sơ chế mật (104) — Minh họa trạng thái Out of Stock (stock_quantity = 0)
     {"id": 1041, "product_id": 104, "sku": "TNX-KS-250", "weight_grams": 250, "price_vnd": 195000, "stock_quantity": 0, "is_active": True},
     {"id": 1042, "product_id": 104, "sku": "TNX-KS-500", "weight_grams": 500, "price_vnd": 370000, "stock_quantity": 0, "is_active": True},
+    # Arabica Sơn La rang sáng (105)
+    {"id": 1051, "product_id": 105, "sku": "TNX-SL-250", "weight_grams": 250, "price_vnd": 175000, "stock_quantity": 20, "is_active": True},
+    {"id": 1052, "product_id": 105, "sku": "TNX-SL-500", "weight_grams": 500, "price_vnd": 330000, "stock_quantity": 12, "is_active": True},
+    # Robusta Đắk Lắk rang đậm (106)
+    {"id": 1061, "product_id": 106, "sku": "TNX-DL-250", "weight_grams": 250, "price_vnd": 150000, "stock_quantity": 25, "is_active": True},
+    {"id": 1062, "product_id": 106, "sku": "TNX-DL-500", "weight_grams": 500, "price_vnd": 280000, "stock_quantity": 15, "is_active": True},
+    # Arabica Khe Sanh rang vừa (107)
+    {"id": 1071, "product_id": 107, "sku": "TNX-KSM-250", "weight_grams": 250, "price_vnd": 190000, "stock_quantity": 16, "is_active": True},
+    {"id": 1072, "product_id": 107, "sku": "TNX-KSM-500", "weight_grams": 500, "price_vnd": 360000, "stock_quantity": 8, "is_active": True},
+    # Robusta & Arabica Blend (50/50) (108)
+    {"id": 1081, "product_id": 108, "sku": "TNX-BLD50-250", "weight_grams": 250, "price_vnd": 170000, "stock_quantity": 18, "is_active": True},
+    {"id": 1082, "product_id": 108, "sku": "TNX-BLD50-500", "weight_grams": 500, "price_vnd": 320000, "stock_quantity": 10, "is_active": True},
 )
 
 SEED_PRODUCT_GRIND_OPTIONS: tuple[dict[str, Any], ...] = (
@@ -263,6 +395,20 @@ SEED_PRODUCT_GRIND_OPTIONS: tuple[dict[str, Any], ...] = (
     # 104: Arabica Khe Sanh sơ chế mật -> pour_over (mặc định), cold_brew
     {"product_id": 104, "grind_option_id": 4, "is_default": True, "sort_order": 1},
     {"product_id": 104, "grind_option_id": 5, "is_default": False, "sort_order": 2},
+    # 105: Arabica Sơn La rang sáng -> whole_bean (mặc định), pour_over
+    {"product_id": 105, "grind_option_id": 1, "is_default": True, "sort_order": 1},
+    {"product_id": 105, "grind_option_id": 4, "is_default": False, "sort_order": 2},
+    # 106: Robusta Đắk Lắk rang đậm -> whole_bean (mặc định), phin
+    {"product_id": 106, "grind_option_id": 1, "is_default": True, "sort_order": 1},
+    {"product_id": 106, "grind_option_id": 2, "is_default": False, "sort_order": 2},
+    # 107: Arabica Khe Sanh rang vừa -> whole_bean (mặc định), espresso, pour_over
+    {"product_id": 107, "grind_option_id": 1, "is_default": True, "sort_order": 1},
+    {"product_id": 107, "grind_option_id": 3, "is_default": False, "sort_order": 2},
+    {"product_id": 107, "grind_option_id": 4, "is_default": False, "sort_order": 3},
+    # 108: Robusta & Arabica Blend (50/50) -> whole_bean (mặc định), espresso, phin
+    {"product_id": 108, "grind_option_id": 1, "is_default": True, "sort_order": 1},
+    {"product_id": 108, "grind_option_id": 3, "is_default": False, "sort_order": 2},
+    {"product_id": 108, "grind_option_id": 2, "is_default": False, "sort_order": 3},
 )
 
 SEED_PRODUCT_ORIGINS: tuple[dict[str, Any], ...] = (
@@ -272,4 +418,10 @@ SEED_PRODUCT_ORIGINS: tuple[dict[str, Any], ...] = (
     {"product_id": 103, "origin_code": "son-la"},
     {"product_id": 103, "origin_code": "dak-lak"},
     {"product_id": 104, "origin_code": "khe-sanh"},
+    {"product_id": 105, "origin_code": "son-la"},
+    {"product_id": 106, "origin_code": "dak-lak"},
+    {"product_id": 107, "origin_code": "khe-sanh"},
+    # Robusta & Arabica Blend (50/50): Đắk Lắk & Sơn La
+    {"product_id": 108, "origin_code": "dak-lak"},
+    {"product_id": 108, "origin_code": "son-la"},
 )

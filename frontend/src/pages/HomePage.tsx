@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { BrandStorySection } from '../components/home/BrandStorySection';
 import { FeaturedProductsSection } from '../components/home/FeaturedProductsSection';
 import { HeroSection } from '../components/home/HeroSection';
@@ -33,7 +32,6 @@ function loadInitialProducts(category: CategorySlug | 'all', query: string): {
 }
 
 export function HomePage() {
-  const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = useSiteLayoutContext();
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug | 'all'>('all');
 
@@ -74,10 +72,6 @@ export function HomePage() {
     loadProducts(selectedCategory, searchQuery);
   }, [loadProducts, selectedCategory, searchQuery]);
 
-  function handleExploreProducts() {
-    navigate('/#san-pham');
-  }
-
   function handleClearSearch() {
     setSearchQuery('');
   }
@@ -94,7 +88,7 @@ export function HomePage() {
   return (
     <>
       {/* 1. Hero Section */}
-      <HeroSection onExploreProducts={handleExploreProducts} />
+      <HeroSection />
 
       {/* 2. Sản phẩm nổi bật kèm bộ lọc danh mục duy nhất (ưu tiên ngay sau Hero) */}
       <FeaturedProductsSection

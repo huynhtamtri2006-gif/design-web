@@ -389,7 +389,7 @@ def test_idempotency_replay_returns_200_and_does_not_deduct_stock_twice(
     assert res_replay.status_code == 200
     assert res_replay.headers.get("Idempotent-Replayed") == "true"
     assert res_replay.json()["replayed"] is True
-    assert res_replay.json()["order"]["orderCode"] == first_order["orderCode"]
+    assert res_replay.json()["order"] == first_order
 
     with factory() as session:
         v1013 = session.get(ProductVariant, 1013)
@@ -677,6 +677,78 @@ def test_request_body_exceeding_16384_bytes_returns_413(
     assert res.status_code == 413
 
 
+def test_chunked_request_body_without_content_length_returns_413_and_stops_early(
+    order_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """Body vượt 16.384 byte KHÔNG có Content-Length trả 413 và ASGI `receive()` dừng đọc sớm."""
+    import asyncio
+
+    client, _factory = order_client
+    token = _new_guest_token()
+
+    # 1. Qua TestClient với luồng chunked (không có Content-Length) -> 413
+    def chunked_oversized_stream():
+        yield b"{" + b" " * 8192
+        yield b" " * 8192
+        yield b"}"
+
+    res = client.post(
+        "/api/v1/orders",
+        headers={
+            "X-Guest-Token": token,
+            "Idempotency-Key": _new_idem_key(),
+            "Content-Type": "application/json",
+        },
+        content=chunked_oversized_stream(),
+    )
+    assert res.status_code == 413
+
+    # 2. Gọi trực tiếp ASGI `app(scope, receive, send)` KHÔNG gửi header `content-length`
+    #    để chứng minh FastAPI/Orders Router dừng đọc ngay ở chunk thứ 2 (16.385 byte) và KHÔNG đọc chunk 100 KB.
+    asgi_chunks = [
+        {"type": "http.request", "body": b"{" + b" " * 8192, "more_body": True},
+        {"type": "http.request", "body": b" " * 8192, "more_body": True},
+        {"type": "http.request", "body": b" " * 100000, "more_body": False},
+    ]
+    receive_calls = 0
+    response_status = 0
+
+    async def fake_receive():
+        nonlocal receive_calls
+        idx = receive_calls
+        receive_calls += 1
+        return asgi_chunks[idx]
+
+    async def fake_send(message):
+        nonlocal response_status
+        if message["type"] == "http.response.start":
+            response_status = message["status"]
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/v1/orders",
+        "raw_path": b"/api/v1/orders",
+        "query_string": b"",
+        "headers": [
+            (b"host", b"127.0.0.1"),
+            (b"content-type", b"application/json"),
+            (b"x-guest-token", _new_guest_token().encode("ascii")),
+            (b"idempotency-key", _new_idem_key().encode("ascii")),
+        ],
+        "client": ("127.0.0.1", 55000),
+        "server": ("127.0.0.1", 8000),
+    }
+
+    asyncio.run(client.app(scope, fake_receive, fake_send))  # type: ignore[arg-type]
+    assert response_status == 413
+    # Dừng ngay ở chunk thứ 2 (8.193 + 8.192 = 16.385 byte > 16.384), KHÔNG gọi receive cho chunk 100 KB thứ 3!
+    assert receive_calls == 2
+
+
 def test_validation_error_never_leaks_pii_secrets_or_arbitrary_field_names(
     order_client: tuple[TestClient, sessionmaker[Session]],
 ) -> None:
@@ -734,7 +806,7 @@ def test_openapi_documents_order_endpoints_and_cors_exposes_order_headers(
     assert "$defs" not in req_schema
     assert "variantId" in req_schema["properties"]["items"]["items"]["properties"]
     assert "paymentMethod" in req_schema["properties"]
-    assert {"200", "201", "401", "409", "413", "422", "429"}.issubset(
+    assert {"200", "201", "401", "409", "413", "422", "429", "503"}.issubset(
         set(post_spec["responses"].keys())
     )
 

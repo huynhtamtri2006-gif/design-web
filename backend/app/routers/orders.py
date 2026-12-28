@@ -171,6 +171,9 @@ def _extract_peer_ip(request: Request) -> str | None:
         status.HTTP_429_TOO_MANY_REQUESTS: {
             "description": "Vượt giới hạn tần suất `POST /api/v1/orders` (10 yêu cầu/phút), kèm `Retry-After`.",
         },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "description": "Lỗi tạm thời khi lưu đơn hàng (VD cạn lượt retry sinh mã đơn duy nhất hoặc lỗi toàn vẹn hệ thống).",
+        },
     },
 )
 async def create_order_endpoint(

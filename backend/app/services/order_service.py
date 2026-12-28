@@ -165,12 +165,13 @@ def create_order(
     payload: OrderCreateIn,
     guest_session_hash: str,
     idempotency_key: str,
-    code_generator: Callable[[], str] = generate_demo_order_code,
+    code_generator: Callable[[], str] | None = None,
 ) -> OrderCreatedOut:
     """Tạo đơn hàng COD mô phỏng trong một transaction nguyên tử với khóa dòng và Idempotency 3 lớp.
 
     Tham số `code_generator` cho phép tiêm hàm sinh mã xác định khi kiểm thử xung đột `order_code`.
     """
+    active_code_generator = code_generator or generate_demo_order_code
     normalized_lines: tuple[NormalizedOrderLine, ...] = payload.normalized_items()
     fingerprint = payload.request_fingerprint()
 
@@ -183,12 +184,13 @@ def create_order(
         idempotency_key=idempotency_key,
     )
     if existing_fast is not None:
-        result = _resolve_existing_idempotent_order(
-            existing_fast,
-            expected_fingerprint=fingerprint,
-        )
-        db.rollback()
-        return result
+        try:
+            return _resolve_existing_idempotent_order(
+                existing_fast,
+                expected_fingerprint=fingerprint,
+            )
+        finally:
+            db.rollback()
 
     # Đóng transaction đọc autobegin để transaction ghi bên dưới bắt đầu sạch,
     # nhận snapshot READ COMMITTED mới nhất và không lồng transaction.
@@ -225,12 +227,13 @@ def create_order(
                 idempotency_key=idempotency_key,
             )
             if existing_after_lock is not None:
-                replay_result = _resolve_existing_idempotent_order(
-                    existing_after_lock,
-                    expected_fingerprint=fingerprint,
-                )
-                db.rollback()
-                return replay_result
+                try:
+                    return _resolve_existing_idempotent_order(
+                        existing_after_lock,
+                        expected_fingerprint=fingerprint,
+                    )
+                finally:
+                    db.rollback()
 
             # 3. Xác minh toàn bộ biến thể đều tồn tại & đang hoạt động
             missing_variant_ids = [
@@ -365,7 +368,7 @@ def create_order(
             total_vnd = subtotal_vnd + shipping_fee_vnd
 
             new_order = Order(
-                order_code=code_generator(),
+                order_code=active_code_generator(),
                 guest_session_hash=guest_session_hash,
                 idempotency_key=idempotency_key,
                 request_fingerprint=fingerprint,
@@ -385,8 +388,12 @@ def create_order(
             created_order_id = int(new_order.id)
             db.commit()
 
-            saved_order = _load_order_by_id(db, created_order_id)
-            return OrderCreatedOut(order=order_to_out(saved_order), replayed=False)
+            try:
+                saved_order = _load_order_by_id(db, created_order_id)
+                return OrderCreatedOut(order=order_to_out(saved_order), replayed=False)
+            finally:
+                # Đóng read-only autobegin sau khi dựng xong OrderOut để Session sạch tuyệt đối
+                db.rollback()
 
         except IntegrityError as exc:
             # Lớp 3: Phân loại chính xác ràng buộc PostgreSQL & luôn rollback trước khi tái dùng Session
@@ -394,18 +401,19 @@ def create_order(
             db.rollback()
 
             if constraint_name == CONSTRAINT_GUEST_IDEMPOTENCY:
-                winner = _load_order_by_idempotency(
-                    db,
-                    guest_session_hash=guest_session_hash,
-                    idempotency_key=idempotency_key,
-                )
-                if winner is not None:
-                    replay_result = _resolve_existing_idempotent_order(
-                        winner,
-                        expected_fingerprint=fingerprint,
+                try:
+                    winner = _load_order_by_idempotency(
+                        db,
+                        guest_session_hash=guest_session_hash,
+                        idempotency_key=idempotency_key,
                     )
+                    if winner is not None:
+                        return _resolve_existing_idempotent_order(
+                            winner,
+                            expected_fingerprint=fingerprint,
+                        )
+                finally:
                     db.rollback()
-                    return replay_result
                 raise IdempotencyConflictError(
                     "Xung đột khóa chống trùng lặp (Idempotency-Key). Vui lòng thử lại."
                 ) from exc

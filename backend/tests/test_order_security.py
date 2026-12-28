@@ -273,8 +273,9 @@ def test_sanitize_validation_errors_strips_input_and_ctx_values() -> None:
     cleaned = sanitize_validation_errors(raw_errors)
 
     assert len(cleaned) == 1
-    assert cleaned[0]["loc"] == ["body", "phone"]
+    assert cleaned[0]["loc"] == ["body", "<disallowed_field>"]
     assert "input" not in cleaned[0]
     assert "ctx" not in cleaned[0]
+    assert "phone" not in str(cleaned)
     assert "0912345678" not in str(cleaned)
     assert "secret-token-value" not in str(cleaned)

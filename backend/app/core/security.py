@@ -312,10 +312,12 @@ def is_valid_demo_order_code(order_code: str) -> bool:
 
 
 def sanitize_validation_errors(errors: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Làm sạch danh sách lỗi Pydantic validation trước khi trả về client (dùng cho Router 4D.2).
+    """Làm sạch danh sách lỗi Pydantic validation trước khi trả về client.
 
-    Loại bỏ toàn bộ trường `input` và dữ liệu ngữ cảnh `ctx` để bảo đảm KHÔNG BAO GIỜ
-    phản chiếu nguyên văn token, bí mật hay dữ liệu PII (họ tên, SĐT, email, địa chỉ) bị từ chối.
+    - Loại bỏ toàn bộ trường `input` và dữ liệu ngữ cảnh `ctx` để không phản chiếu
+      raw token, bí mật hay dữ liệu PII (họ tên, SĐT, email, địa chỉ) bị từ chối.
+    - Với lỗi `extra_forbidden`, ẩn tên trường tùy ý do client tự đặt thành
+      `<disallowed_field>` để tránh phản chiếu tên trường chứa dữ liệu nhạy cảm.
     """
     sanitized: list[dict[str, Any]] = []
     for err in errors:
@@ -325,6 +327,10 @@ def sanitize_validation_errors(errors: Sequence[Mapping[str, Any]]) -> list[dict
         raw_msg = str(err.get("msg", "Dữ liệu đầu vào không hợp lệ."))
 
         if err_type == "extra_forbidden":
+            if loc:
+                loc = [*loc[:-1], "<disallowed_field>"]
+            else:
+                loc = ["<disallowed_field>"]
             safe_msg = "Trường dữ liệu này không được phép gửi trong yêu cầu đặt hàng mô phỏng."
         else:
             safe_msg = raw_msg

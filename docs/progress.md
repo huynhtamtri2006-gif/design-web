@@ -1,12 +1,31 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
-> **Cập nhật lần cuối:** 28/12/2026 *(Chốt Giai đoạn 4C.4 — Sẵn sàng Pull Request vào `main`)*  
-> **Trạng thái hiện tại:** **ĐÃ HOÀN THÀNH & NGHIỆM THU TOÀN BỘ GIAI ĐOẠN 4C.4 (`4C.4.0–4C.4.4`)** trên nhánh `feat/phase-4c4-catalog-ui-refinement` (xuất phát từ `main` `4723073` sau PR #6):
-> * **Danh mục & Dữ liệu:** **8 sản phẩm, 18 biến thể, 64 bản ghi danh mục** trên cả `tiem_ngay_xua` và `tiem_ngay_xua_test`, **tổng tồn kho mẫu `213` gói**, **`0` đơn hàng / `0` dòng chi tiết đơn hàng**; giữ nguyên Database Schema (`0` Migration mới, Alembic `0001 head` `0` drift).
-> * **Đối chiếu dữ liệu 4 lớp (Frontend Mock ↔ Backend Seed ↔ PostgreSQL ↔ Product REST API):** **`0` sai lệch** trên toàn bộ `8` sản phẩm, `18` biến thể và `29` trường/sản phẩm.
-> * **Kết quả kiểm thử tổng hợp:** **Frontend Build PASS**, **Frontend SSR `22/22` PASS** (`14/14` WebP, giữ nguyên `Lora` + `Be Vietnam Pro`), **Backend pytest `80/80` PASS**, **Manhattan Distance `500/500` tổ hợp (`5×5×5×4`) PASS**, **HTTP Smoke Test `22/22` PASS** (`16` hợp lệ `200` + `6` lỗi `404`/`422`), đo N+1 (`N=8 vs 12`: `1/7/6/12` câu `SELECT`) & **`0` rò rỉ bí mật**.
-> * **Các giới hạn còn tồn tại (ghi nhận trung thực):** (1) Sản phẩm `103` và `108` cùng vector cảm quan `(2, 3, 4)` và cùng kiểu pha (`espresso`, `phin`), nên `103` được ưu tiên trước `108` **khi đồng điểm và cùng điều kiện tồn kho** theo tie-break `id ASC` (không phải `103` luôn đứng đầu trong mọi tổ hợp); (2) Browser Agent chưa kết nối được Chrome cục bộ (`DevToolsActivePort ENOENT`), bù lại chủ dự án đã nghiệm thu thủ công toàn bộ `4C.4.1–4C.4.3` trực tiếp trên Website, Swagger và pgAdmin 4; (3) Frontend vẫn dùng Mock Data (nối HTTP Backend thuộc Phase 5A).  
-> **Công việc tiếp theo:** **Chờ chủ dự án tạo & merge Pull Request `feat/phase-4c4-catalog-ui-refinement` → `main`** trên GitHub, sau đó bắt đầu **Phase 4D — Order REST API**.
+> **Cập nhật lần cuối:** 28/12/2026 *(End-of-Day Checkpoint — Đã nghiệm thu Giai đoạn 4D.1 trên nhánh `feat/phase-4d-order-rest-api`)*  
+> **Trạng thái hiện tại:** **ĐÃ HOÀN THÀNH & NGHIỆM THU GIAI ĐOẠN 4D.1 (`Security, Rate Limit & Pydantic Order Schemas`)** trên nhánh `feat/phase-4d-order-rest-api` (xuất phát từ `main` `4268411`):
+> * **Các mốc hoàn thành ngày 28/12/2026:**
+>   * **Phase 4C.4.3** hoàn thành và đã nghiệm thu.
+>   * **Phase 4C.4.4** hoàn thành toàn bộ kiểm thử.
+>   * **Phase 4C.4.5** đã merge **PR #7** vào `main` tại commit `4268411`.
+>   * **Phase 4D.0** hoàn thành, nhánh `feat/phase-4d-order-rest-api` đã được tạo.
+>   * **Phase 4D.1** hoàn thành và được chủ dự án nghiệm thu (`backend/app/core/security.py`, `backend/app/core/rate_limit.py`, `backend/app/schemas/order.py` cùng 3 bộ kiểm thử mới).
+> * **Kết quả kiểm thử tổng hợp:**
+>   * Frontend SSR: **`22/22` PASS**.
+>   * Manhattan Taste Recommendation: **`500/500` PASS**.
+>   * HTTP Smoke Test của Phase 4C: **`22/22` PASS**.
+>   * Backend Security (`test_order_security.py`): **`36/36` PASS**.
+>   * Backend Rate Limit (`test_order_rate_limit.py`): **`10/10` PASS**.
+>   * Backend Order Schemas (`test_order_schemas.py`): **`57/57` PASS**.
+>   * Backend Regression: **`80/80` PASS**.
+>   * **Tổng Backend pytest:** **`183/183` PASS**, `1` cảnh báo upstream (`StarletteDeprecationWarning` từ `fastapi/testclient.py`).
+> * **Trạng thái Database (`tiem_ngay_xua` & `tiem_ngay_xua_test`):** **8 sản phẩm**, **18 biến thể**, **64 bản ghi danh mục** mỗi database, tổng tồn kho **`213`**, **`orders = 0`**, **`order_items = 0`**, Alembic revision **`0001`**, không thay đổi Database Schema.
+> * **Các giới hạn hiện tại (ghi nhận trung thực):**
+>   1. Chưa tích hợp Security, Rate Limit và Schema vào Order Router.
+>   2. Rate Limiting hiện sử dụng in-memory (không chia sẻ giữa nhiều worker process, mất trạng thái khi restart).
+>   3. Guest Token cần được sinh bằng CSPRNG ở Phase 5A.
+>   4. Chưa kiểm thử bảo mật Order API thực tế.
+>   5. Chưa triển khai Order Service và Transaction.
+> * **Mốc tiếp tục (Lần làm việc tiếp theo — Phase 4D.2: Order Service & REST Router):**
+>   * Triển khai **Transaction nguyên tử**, khóa dòng **`SELECT ... FOR UPDATE`**, **kiểm tra Idempotency hai lần** (trước và sau khi khóa tồn kho), **kiểm tra và trừ tồn kho** (cộng dồn chéo độ xay), **lưu `orders` và `order_items`** kèm **snapshot dữ liệu sản phẩm** (tính giá 100% từ DB), **tích hợp 4 Order REST API** (`POST/GET/DELETE /api/v1/orders`, `GET /api/v1/orders/{order_code}`) và **xử lý HTTP status** (`201`, `200`, `401`, `404`, `409`, `413`, `422`, `429`) theo hợp đồng đã duyệt.
 
 ---
 
@@ -31,8 +50,8 @@
 | **Giai đoạn 4A** | **Phân tích và thiết kế PostgreSQL:** Mô hình **8 bảng** (`categories`, `products`, `product_variants`, `grind_options`, `product_grind_options`, `product_origins`, `orders`, `order_items`), 2 sơ đồ ERD Crow's Foot, Data Dictionary, Idempotency + khóa dòng, `X-Guest-Token` bắt buộc (`POST`/`GET`/`DELETE`, 0 PII) & API Contract `/api/v1` (`docs/backend/*`) | **Hoàn thành & đã merge vào `main` (PR #4 — `23525ea`)** |
 | **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL (`4B.1–4B.8`):** `backend/.venv` Python `3.12.10`, 8 SQLAlchemy 2.0 ORM models, Alembic `0001_initial_8_tables.py`, 37 bản ghi Seed idempotent, FastAPI `app/main.py` + CORS + `/docs` + `GET /api/v1/health` (`18/18` pytest PASS & nghiệm thu Swagger UI) | **Hoàn thành & đã merge vào `main` (PR #5 — `1acbc91`)** |
 | **Giai đoạn 4C** | **Xây dựng Product REST API (`4C.1–4C.3`):** 4 endpoint `/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/products/{slug}/related` (`limit` `1–6`), lọc/tìm kiếm tiếng Việt/sắp xếp/phân trang/N9/đa vùng trồng, `selectinload` loại bỏ N+1 trên tập thử nghiệm & `77/77` pytest PASS | **Hoàn thành & đã merge vào `main` (PR #6 — `4723073`)** |
-| **Giai đoạn 4C.4** | **Frontend & Product Catalog Refinement (`4C.4.0–4C.4.5`):** Hoàn thành & nghiệm thu `4C.4.0–4C.4.4` (`8` SP / `18` biến thể / `64` bản ghi mỗi DB / `213` tồn kho mẫu / `0` migration; `22/22` SSR, `80/80` pytest, `500/500` Manhattan, `22/22` HTTP Smoke, đối chiếu 4 lớp `0` sai lệch); đã push nhánh sẵn sàng tạo PR vào `main` | **Hoàn thành & đã nghiệm thu — Chờ merge PR vào `main`** |
-| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng:** Tạo đơn COD mô phỏng tính giá từ DB, kiểm tra/trừ tồn kho trong Transaction & tra cứu đơn hàng | Chưa bắt đầu |
+| **Giai đoạn 4C.4** | **Frontend & Product Catalog Refinement (`4C.4.0–4C.4.5`):** Mở rộng danh mục `8` SP / `18` biến thể / `64` bản ghi mỗi DB / `213` tồn kho mẫu / `0` migration, tinh chỉnh Header/Hero/Card và nâng cấp Chọn gu Manhattan (`500/500` tổ hợp PASS) | **Hoàn thành & đã merge vào `main` (PR #7 — `4268411`)** |
+| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng (`4D.0–4D.4`):** Đã nghiệm thu `4D.0` & `4D.1` (`security.py`, `rate_limit.py`, `schemas/order.py`, `103` unit tests mới + `80` regression = `183/183` PASS); điểm dừng checkpoint 28/12/2026 | **Đang triển khai (Đã nghiệm thu 4D.1 — Tiếp theo: 4D.2)** |
 | **Giai đoạn 5A** | **Kết nối Frontend với Backend:** Chuyển `productService` & `orderService` sang gọi FastAPI thật (giữ nguyên toàn bộ UI đã Freeze) | Chưa bắt đầu |
 | **Giai đoạn 5B** | **Kiểm thử toàn hệ thống:** Kiểm thử luồng End-to-End Frontend ↔ FastAPI ↔ PostgreSQL, xử lý lỗi mạng, CORS & tính toàn vẹn dữ liệu | Chưa bắt đầu |
 | **Giai đoạn 6** | **Deployment và Portfolio Release V1.0:** Hoàn thiện `README.md`, cấu hình môi trường & triển khai bản Full-stack Portfolio cho bạn bè trải nghiệm | Chưa bắt đầu |
@@ -397,5 +416,7 @@ Toàn bộ các hạng mục dưới đây được **tạm hoãn chính thức*
 | **Giai đoạn 4C.4.2 (Catalog Expansion 4 → 8 & Data Sync)** | Bổ sung 4 dòng nguyên hạt mới (`105–108`, `+8` biến thể → `8` SP / `18` biến thể / `64` bản ghi danh mục trên cả `tiem_ngay_xua` & `tiem_ngay_xua_test`, `0` đơn hàng), 4 ảnh thật WebP `800×1000` (Wikimedia Commons), đồng bộ bộ lọc `originCodes` (gồm `dak-lak`) và nội dung 4 vùng trồng, giữ `0` thay đổi schema (`alembic check` sạch), Frontend Build + QA (`22/22` route SSR, `14/14` WebP), **`80/80` Backend pytest PASS**, live Uvicorn smoke test PASS; **đã nghiệm thu trực tiếp trên Website, Swagger UI và pgAdmin 4** | **Hoàn thành & đã nghiệm thu (commit cục bộ `bcf041d`)** |
 | **Giai đoạn 4C.4.3 (Taste Recommendation Enhancement)** | Triển khai hàm thuần `calculateManhattanDistance` & `recommendCoffeeByTaste` trong `productService.ts`, nâng cấp `TasteGuideSection.tsx` (3 thanh 5 đoạn tương tác chuột/cảm ứng/bàn phím `role="slider"`, nút `Đặt lại khẩu vị`, tồn kho & trạng thái không khớp), 14 nhóm kiểm thử trong `qa-verify.mjs`; chủ dự án đã nghiệm thu trực tiếp trên trình duyệt | **Hoàn thành & đã nghiệm thu (commit cục bộ `1473681`)** |
 | **Giai đoạn 4C.4.4 (Comprehensive Testing & Verification)** | Nghiệm thu hồi quy toàn diện Frontend Build + QA (`22/22` SSR, `500/500` tổ hợp `5×5×5×4` Manhattan — ghi nhận `103` ưu tiên trước `108` khi đồng điểm & cùng tồn kho, giữ nguyên `Lora` + `Be Vietnam Pro`), `80/80` Backend pytest, đối chiếu 4 lớp 1:1 (`0` sai lệch trên `8` SP / `18` biến thể / `29` trường), đo N+1 (`N=8 vs 12`: `1/7/6/12` SELECT), toàn vẹn 2 DB (`64` bản ghi, `213` tồn kho mẫu, `0` đơn, Alembic `0001 head` `0` drift), `22/22` HTTP Smoke Test (`200/404/422`) & rà soát bảo mật/Git (`0` bí mật, `0` migration/dependency mới) | **Hoàn thành & đã nghiệm thu** |
-| **Giai đoạn 4C.4.5 (Final Checkpoint & Pull Request)** | Kiểm tra cuối `main` vs `origin/main` (không xung đột), commit `4C.4.4`, push nhánh `feat/phase-4c4-catalog-ui-refinement` lên GitHub và chuẩn bị PR vào `main` | **Đã push — Chờ chủ dự án mở & merge PR vào `main`** |
-| **Tiếp theo: Giai đoạn 4D (Order REST API)** | Triển khai `POST/GET/DELETE /api/v1/orders` với `X-Guest-Token`, `Idempotency-Key`, tính giá từ DB & trừ kho trong Transaction | **Chờ merge PR Giai đoạn 4C.4** |
+| **Giai đoạn 4C.4.5 (Final Checkpoint & Pull Request)** | Commit `4C.4.4`, push nhánh `feat/phase-4c4-catalog-ui-refinement` và merge PR #7 vào `main` (`4268411`) | **Hoàn thành & đã merge vào `main` (PR #7 — `4268411`)** |
+| **Giai đoạn 4D.0 (Order API Preparation & Business Logic Review)** | Đồng bộ `main` (`4268411`), tạo nhánh `feat/phase-4d-order-rest-api`, kiểm tra baseline (`80/80` pytest, Frontend Build/QA, 2 DB `64` bản ghi / `213` tồn kho / `0` đơn), chốt 4 quyết định nghiệp vụ và lộ trình `4D.1–4D.4` | **Hoàn thành & đã nghiệm thu** |
+| **Giai đoạn 4D.1 (Security, Rate Limit & Pydantic Order Schemas)** | Tạo `app/core/security.py` (`X-Guest-Token` 256-bit hex/base64url + SHA-256 + `hmac.compare_digest`, `Idempotency-Key`, chuẩn hóa gộp dòng & `request_fingerprint`, sinh mã `TNX-DEMO-YYYYMMDD-XXXXXXXX`, làm sạch lỗi validation), `app/core/rate_limit.py` (Sliding-window in-memory thread-safe bằng `time.monotonic`, POST `10/phút`, DELETE `5/phút`, tách phiên & IP trực tiếp, chặn body `> 16.384` byte theo byte thực nhận), `app/schemas/order.py` (`camelCase`, `StrictInt`, `extra="forbid"`, ánh xạ ORM không lộ trường nội bộ) và 3 bộ test mới (`36 + 10 + 57 = 103` cases); tổng **`183/183` pytest PASS** (`1` cảnh báo upstream), 2 DB (`64` bản ghi / `213` tồn kho / `0` đơn / Alembic `0001`) & `frontend/` giữ nguyên | **Hoàn thành & đã nghiệm thu (Checkpoint 28/12/2026)** |
+| **Tiếp theo: Giai đoạn 4D.2 (Order Service & REST Router)** | Triển khai `app/services/order_service.py` (Transaction nguyên tử, `SELECT FOR UPDATE`, kiểm tra Idempotency hai lần, kiểm tra & trừ tồn kho, lưu `orders` & `order_items` kèm snapshot giá/sản phẩm từ DB) và `app/routers/orders.py` (tích hợp 4 Order REST API & xử lý HTTP status theo hợp đồng đã duyệt) | **Mốc tiếp tục ở phiên làm việc tiếp theo** |

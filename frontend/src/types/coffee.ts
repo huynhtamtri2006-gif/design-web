@@ -6,6 +6,14 @@
 
 export type RoastLevel = 'light' | 'medium' | 'dark';
 
+export type SensoryScore = 1 | 2 | 3 | 4 | 5;
+
+export interface TastePreferenceVector {
+  acidity: SensoryScore;
+  bitterness: SensoryScore;
+  body: SensoryScore;
+}
+
 export type CoffeeFormat = 'whole_bean' | 'ground';
 
 export type BrewMethodId = 'phin' | 'espresso' | 'pour_over' | 'cold_brew';
@@ -60,6 +68,7 @@ export interface ProductVariant {
   weightGrams: 250 | 500 | 1000;
   price: number; // VND
   stockQuantity: number;
+  isActive?: boolean;
 }
 
 export interface CoffeeProduct {
@@ -74,9 +83,9 @@ export interface CoffeeProduct {
   processMethod: string;
   roastLevel: RoastLevel;
   roastLabel: string;
-  acidityScore: 1 | 2 | 3 | 4 | 5;
-  bitternessScore: 1 | 2 | 3 | 4 | 5;
-  bodyScore: 1 | 2 | 3 | 4 | 5;
+  acidityScore: SensoryScore;
+  bitternessScore: SensoryScore;
+  bodyScore: SensoryScore;
   flavorNotes: string[];
   recommendedBrews: BrewMethodId[];
   shortDescription: string;
@@ -86,6 +95,7 @@ export interface CoffeeProduct {
   imageWidth: number;
   imageHeight: number;
   isFeatured: boolean;
+  isActive?: boolean;
   badgeText?: string;
   variants: ProductVariant[];
 }
@@ -112,8 +122,29 @@ export interface TasteGuideProfile {
   grindRecommendation: string;
   roastRecommendation: string;
   flavorSummary: string;
-  acidity: 1 | 2 | 3 | 4 | 5;
-  bitterness: 1 | 2 | 3 | 4 | 5;
-  body: 1 | 2 | 3 | 4 | 5;
+  acidity: SensoryScore;
+  bitterness: SensoryScore;
+  body: SensoryScore;
   recommendedProductSlug: string;
+}
+
+export interface TasteRecommendationCandidate {
+  product: CoffeeProduct;
+  distance: number;
+  matchesBrew: boolean;
+  isOutOfStock: boolean;
+  lowestPrice: number;
+}
+
+export type TasteRecommendationReason =
+  | 'matched'
+  | 'no_brew_match'
+  | 'empty_catalog'
+  | 'invalid_input';
+
+export interface TasteRecommendationResult {
+  recommendation: TasteRecommendationCandidate | null;
+  rankedCandidates: TasteRecommendationCandidate[];
+  hasBrewMatch: boolean;
+  reason: TasteRecommendationReason;
 }

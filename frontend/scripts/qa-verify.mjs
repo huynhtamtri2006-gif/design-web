@@ -157,6 +157,8 @@ try {
         import App from './src/App';
         import { CartProvider } from './src/context/CartContext';
         import { SiteLayout } from './src/components/layout/SiteLayout';
+        import { TasteGuideSection } from './src/components/home/TasteGuideSection';
+        import { getTasteGuides } from './src/services/productService';
         import { ProductsPage } from './src/pages/ProductsPage';
         import { ProductDetailPage } from './src/pages/ProductDetailPage';
         import { CartPage } from './src/pages/CartPage';
@@ -174,6 +176,19 @@ try {
         export function renderAppHome() {
           return renderToString(
             React.createElement(MemoryRouter, { initialEntries: ['/'] }, React.createElement(App))
+          );
+        }
+
+        export function renderTasteGuideNoBrewMatch() {
+          return renderToString(
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ['/'] },
+              React.createElement(TasteGuideSection, {
+                guides: getTasteGuides(),
+                products: [],
+              }),
+            ),
           );
         }
 
@@ -231,13 +246,31 @@ try {
   });
 
   const req = createRequire(import.meta.url);
-  const { renderAppHome, renderRouteDirectly } = req(tmpBundle);
+  const { renderAppHome, renderRouteDirectly, renderTasteGuideNoBrewMatch } = req(tmpBundle);
 
   const homeHtml = renderAppHome();
   assert.ok(homeHtml.includes('TIỆM NGÀY XƯA'));
   assert.ok(homeHtml.includes('MỘT CHÚT XƯA,'));
   assert.ok(homeHtml.includes('MỘT CHÚT THƠM.'));
   assert.ok(homeHtml.includes('Có những hương thơm đưa ta trở về.'));
+
+  // Phase 4C.4.3 TasteGuideSection SSR & Accessibility checks
+  const tasteSectionMatch = homeHtml.match(/<section id="chon-gu"[\s\S]*?<\/section>/);
+  assert.ok(tasteSectionMatch, 'TasteGuideSection missing on HomePage');
+  const sliderMatches = tasteSectionMatch[0].match(/role="slider"/g) ?? [];
+  assert.equal(sliderMatches.length, 3, 'TasteGuideSection must render 3 WAI-ARIA sliders (acidity, bitterness, body)');
+  assert.ok(tasteSectionMatch[0].includes('aria-valuemin="1"'), 'Sliders must declare aria-valuemin=1');
+  assert.ok(tasteSectionMatch[0].includes('aria-valuemax="5"'), 'Sliders must declare aria-valuemax=5');
+  assert.ok(tasteSectionMatch[0].includes('Đặt lại khẩu vị'), 'TasteGuideSection must render reset button');
+  assert.ok(tasteSectionMatch[0].includes('Còn hàng'), 'TasteGuideSection must display stock status');
+  assert.ok(tasteSectionMatch[0].includes('href="/products/robusta-buon-ma-thuot-rang-moc"'), 'Default Phin must link to 101 detail page');
+  assert.ok(tasteSectionMatch[0].includes('>Xem chi tiết<'), 'TasteGuideSection must retain Xem chi tiết link');
+
+  const noMatchTasteHtml = renderTasteGuideNoBrewMatch();
+  assert.ok(
+    noMatchTasteHtml.includes('Chưa có dòng cà phê phù hợp với phương pháp pha này'),
+    'TasteGuideSection must clearly notify when no product matches selected brew method',
+  );
 
   // Phase 4C.4.1 UI & Navigation checks
   const headerMatch = homeHtml.match(/<header[\s\S]*?<\/header>/);
@@ -374,6 +407,204 @@ try {
       productService.getGrindOptionsForProduct(blend50).map((g) => g.id),
       ['whole_bean', 'espresso', 'phin'],
     );
+
+    // ========================================================================
+    // 5B. PHASE 4C.4.3 — MANHATTAN TASTE RECOMMENDATION TESTS (ALL 14 CASES)
+    // ========================================================================
+    // (1) Exact Manhattan distance
+    assert.equal(
+      productService.calculateManhattanDistance(
+        { acidity: 1, bitterness: 4, body: 5 },
+        { acidity: 5, bitterness: 1, body: 2 },
+      ),
+      10,
+    );
+    // (2) Distance == 0 when identical
+    assert.equal(
+      productService.calculateManhattanDistance(
+        { acidity: 2, bitterness: 3, body: 4 },
+        { acidity: 2, bitterness: 3, body: 4 },
+      ),
+      0,
+    );
+    // (3) Maximum distance == 12
+    assert.equal(
+      productService.calculateManhattanDistance(
+        { acidity: 1, bitterness: 1, body: 1 },
+        { acidity: 5, bitterness: 5, body: 5 },
+      ),
+      12,
+    );
+    assert.equal(
+      productService.calculateManhattanDistance(
+        { acidity: 5, bitterness: 1, body: 5 },
+        { acidity: 1, bitterness: 5, body: 1 },
+      ),
+      12,
+    );
+
+    // (4) Brew method matching & explicit no_brew_match (no silent fallback)
+    const onlyPhinCatalog = allProducts.filter((p) => p.id === 106); // only supports phin
+    const noColdBrew = productService.recommendCoffeeByTaste({
+      brewMethod: 'cold_brew',
+      taste: { acidity: 1, bitterness: 5, body: 5 },
+      products: onlyPhinCatalog,
+    });
+    assert.equal(noColdBrew.reason, 'no_brew_match');
+    assert.equal(noColdBrew.hasBrewMatch, false);
+    assert.equal(noColdBrew.recommendation, null);
+
+    // (5) Adjusting taste dynamically changes recommended product
+    const phinDefault = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 1, bitterness: 4, body: 5 },
+    });
+    assert.equal(phinDefault.recommendation?.product.id, 101);
+    assert.equal(phinDefault.recommendation?.distance, 0);
+
+    const phinStrong = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 1, bitterness: 5, body: 5 },
+    });
+    assert.equal(phinStrong.recommendation?.product.id, 106);
+    assert.equal(phinStrong.recommendation?.distance, 0);
+
+    const pourOverBright = productService.recommendCoffeeByTaste({
+      brewMethod: 'pour_over',
+      taste: { acidity: 5, bitterness: 1, body: 2 },
+    });
+    assert.equal(pourOverBright.recommendation?.product.id, 105);
+    assert.equal(pourOverBright.recommendation?.distance, 0);
+
+    const pourOverBalanced = productService.recommendCoffeeByTaste({
+      brewMethod: 'pour_over',
+      taste: { acidity: 3, bitterness: 2, body: 3 },
+    });
+    assert.equal(pourOverBalanced.recommendation?.product.id, 107);
+    assert.equal(pourOverBalanced.recommendation?.distance, 0);
+
+    // Out-of-stock exact match (104) is returned with clear isOutOfStock=true
+    const pourOverHoney = productService.recommendCoffeeByTaste({
+      brewMethod: 'pour_over',
+      taste: { acidity: 4, bitterness: 1, body: 3 },
+    });
+    assert.equal(pourOverHoney.recommendation?.product.id, 104);
+    assert.equal(pourOverHoney.recommendation?.distance, 0);
+    assert.equal(pourOverHoney.recommendation?.isOutOfStock, true);
+
+    // (6) Equal sensory vector (103 vs 108 both (2,3,4), both in-stock) -> deterministic ID ASC
+    const blendTie = productService.recommendCoffeeByTaste({
+      brewMethod: 'espresso',
+      taste: { acidity: 2, bitterness: 3, body: 4 },
+    });
+    assert.deepEqual(
+      blendTie.rankedCandidates.slice(0, 2).map((c) => ({ id: c.product.id, d: c.distance })),
+      [
+        { id: 103, d: 0 },
+        { id: 108, d: 0 },
+      ],
+    );
+    assert.equal(blendTie.recommendation?.product.id, 103);
+
+    // (7) Equal distance tie-breaker prefers in-stock over out-of-stock
+    // On pour_over with (4,1,2): 104 (4,1,3 -> d=1, OOS) vs 105 (5,1,2 -> d=1, in-stock) -> 105 wins!
+    const stockTiePourOver = productService.recommendCoffeeByTaste({
+      brewMethod: 'pour_over',
+      taste: { acidity: 4, bitterness: 1, body: 2 },
+    });
+    assert.equal(stockTiePourOver.recommendation?.product.id, 105);
+    assert.equal(stockTiePourOver.recommendation?.distance, 1);
+    assert.equal(stockTiePourOver.recommendation?.isOutOfStock, false);
+
+    // Also verify if 103 becomes OOS in a cloned list, 108 beats 103 on (2,3,4)
+    const cloned103Oos = allProducts.map((p) =>
+      p.id === 103
+        ? { ...p, variants: p.variants.map((v) => ({ ...v, stockQuantity: 0 })) }
+        : p,
+    );
+    const stockTieBlend = productService.recommendCoffeeByTaste({
+      brewMethod: 'espresso',
+      taste: { acidity: 2, bitterness: 3, body: 4 },
+      products: cloned103Oos,
+    });
+    assert.equal(stockTieBlend.recommendation?.product.id, 108);
+
+    // (8) Inactive product & product with only inactive variants are excluded
+    const withInactive = allProducts.map((p) => {
+      if (p.id === 101) return { ...p, isActive: false };
+      if (p.id === 106) {
+        return { ...p, variants: p.variants.map((v) => ({ ...v, isActive: false })) };
+      }
+      return p;
+    });
+    const inactiveCheck = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 1, bitterness: 4, body: 5 },
+      products: withInactive,
+    });
+    assert.equal(inactiveCheck.recommendation?.product.id, 103);
+    assert.ok(inactiveCheck.rankedCandidates.every((c) => c.product.id !== 101 && c.product.id !== 106));
+
+    // (9) Empty catalog
+    const emptyRec = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 1, bitterness: 4, body: 5 },
+      products: [],
+    });
+    assert.equal(emptyRec.reason, 'empty_catalog');
+    assert.equal(emptyRec.recommendation, null);
+
+    // (10) Invalid sensory values (input & corrupted product score)
+    assert.throws(() =>
+      productService.calculateManhattanDistance(
+        { acidity: 0, bitterness: 3, body: 3 },
+        { acidity: 2, bitterness: 3, body: 4 },
+      ),
+    );
+    assert.throws(() =>
+      productService.calculateManhattanDistance(
+        { acidity: 2.5, bitterness: 3, body: 3 },
+        { acidity: 2, bitterness: 3, body: 4 },
+      ),
+    );
+    const invalidInputRec = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 6, bitterness: 3, body: 3 },
+    });
+    assert.equal(invalidInputRec.reason, 'invalid_input');
+    assert.equal(invalidInputRec.recommendation, null);
+
+    const withCorruptProduct = [
+      { ...allProducts[0], acidityScore: 99 },
+      ...allProducts.slice(1),
+    ];
+    const skipCorruptRec = productService.recommendCoffeeByTaste({
+      brewMethod: 'phin',
+      taste: { acidity: 1, bitterness: 4, body: 5 },
+      products: withCorruptProduct,
+    });
+    assert.equal(skipCorruptRec.recommendation?.product.id, 106);
+
+    // (11) Order independence: reversed array yields identical ranking
+    const reversedTie = productService.recommendCoffeeByTaste({
+      brewMethod: 'espresso',
+      taste: { acidity: 2, bitterness: 3, body: 4 },
+      products: [...allProducts].reverse(),
+    });
+    assert.deepEqual(
+      reversedTie.rankedCandidates.map((c) => c.product.id),
+      blendTie.rankedCandidates.map((c) => c.product.id),
+    );
+
+    // (12) Taste guide default profiles match valid brew methods & produce valid recommendations
+    for (const guide of productService.getTasteGuides()) {
+      const rec = productService.recommendCoffeeByTaste({
+        brewMethod: guide.id,
+        taste: { acidity: guide.acidity, bitterness: guide.bitterness, body: guide.body },
+      });
+      assert.equal(rec.reason, 'matched');
+      assert.ok(rec.recommendation && rec.recommendation.product.recommendedBrews.includes(guide.id));
+    }
 
     const parsedInvalid = catalogQuery.parseCatalogSearchParams(
       new URLSearchParams('origin=bad&roast=burnt&brew=phin&sort=price_asc'),

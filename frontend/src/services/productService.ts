@@ -17,7 +17,11 @@ import type {
   OriginCode,
   ProductVariant,
   RoastLevel,
+  SensoryScore,
   TasteGuideProfile,
+  TastePreferenceVector,
+  TasteRecommendationCandidate,
+  TasteRecommendationResult,
 } from '../types/coffee';
 
 const BREW_METHOD_LABELS: Record<BrewMethodId, string> = {
@@ -305,12 +309,142 @@ export function getTasteGuides(): TasteGuideProfile[] {
   return TASTE_GUIDE_PROFILES;
 }
 
+export function isValidSensoryScore(value: unknown): value is SensoryScore {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+
+export function isValidTasteVector(vector: unknown): vector is TastePreferenceVector {
+  if (!vector || typeof vector !== 'object') return false;
+  const candidate = vector as Partial<TastePreferenceVector>;
+  return (
+    isValidSensoryScore(candidate.acidity) &&
+    isValidSensoryScore(candidate.bitterness) &&
+    isValidSensoryScore(candidate.body)
+  );
+}
+
+/**
+ * Tính khoảng cách Manhattan giữa khẩu vị khách hàng và điểm cảm quan sản phẩm (thang 1–5).
+ * Giá trị nằm trong đoạn [0, 12]; càng nhỏ càng gần khẩu vị mong muốn.
+ */
+export function calculateManhattanDistance(
+  userTaste: TastePreferenceVector,
+  productTaste: TastePreferenceVector,
+): number {
+  if (!isValidTasteVector(userTaste) || !isValidTasteVector(productTaste)) {
+    throw new RangeError('Điểm cảm quan (độ chua, độ đắng, độ đậm) phải là số nguyên từ 1 đến 5.');
+  }
+  return (
+    Math.abs(userTaste.acidity - productTaste.acidity) +
+    Math.abs(userTaste.bitterness - productTaste.bitterness) +
+    Math.abs(userTaste.body - productTaste.body)
+  );
+}
+
+function getActiveVariants(product: CoffeeProduct): ProductVariant[] {
+  return product.variants.filter((variant) => variant.isActive !== false);
+}
+
+function isProductActiveAndValidForTaste(product: CoffeeProduct): boolean {
+  if (product.isActive === false) return false;
+  if (getActiveVariants(product).length === 0) return false;
+  return isValidTasteVector({
+    acidity: product.acidityScore,
+    bitterness: product.bitternessScore,
+    body: product.bodyScore,
+  });
+}
+
+/**
+ * Hàm thuần gợi ý sản phẩm theo đặc trưng cảm quan (Content-based + Manhattan Distance)
+ * và phương pháp pha phù hợp.
+ *
+ * Quy trình xác định thứ hạng ổn định (không phụ thuộc thứ tự mảng đầu vào):
+ * 1. Lọc sản phẩm đang hoạt động (isActive !== false), có >= 1 biến thể active và điểm cảm quan hợp lệ.
+ * 2. Lọc đúng sản phẩm hỗ trợ phương pháp pha đang chọn (nếu không có -> báo rõ `no_brew_match`).
+ * 3. Tính khoảng cách Manhattan d1 ∈ [0, 12].
+ * 4. Sắp xếp: distance ASC → còn hàng trước hết hàng → product.id ASC.
+ */
+export function recommendCoffeeByTaste(options: {
+  brewMethod: BrewMethodId;
+  taste: TastePreferenceVector;
+  products?: CoffeeProduct[];
+}): TasteRecommendationResult {
+  const { brewMethod, taste, products = MOCK_PRODUCTS } = options;
+
+  if (!isValidTasteVector(taste)) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'invalid_input',
+    };
+  }
+
+  const eligibleProducts = products.filter(isProductActiveAndValidForTaste);
+  if (eligibleProducts.length === 0) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'empty_catalog',
+    };
+  }
+
+  const brewMatchedProducts = eligibleProducts.filter((product) =>
+    product.recommendedBrews.includes(brewMethod),
+  );
+  if (brewMatchedProducts.length === 0) {
+    return {
+      recommendation: null,
+      rankedCandidates: [],
+      hasBrewMatch: false,
+      reason: 'no_brew_match',
+    };
+  }
+
+  const rankedCandidates: TasteRecommendationCandidate[] = brewMatchedProducts
+    .map((product) => {
+      const activeVariants = getActiveVariants(product);
+      const distance = calculateManhattanDistance(taste, {
+        acidity: product.acidityScore,
+        bitterness: product.bitternessScore,
+        body: product.bodyScore,
+      });
+      const isOutOfStock = activeVariants.every((variant) => variant.stockQuantity <= 0);
+      const lowestPrice = Math.min(...activeVariants.map((variant) => variant.price));
+      return {
+        product,
+        distance,
+        matchesBrew: true,
+        isOutOfStock,
+        lowestPrice,
+      };
+    })
+    .sort((a, b) => {
+      if (a.distance !== b.distance) return a.distance - b.distance;
+      if (a.isOutOfStock !== b.isOutOfStock) return a.isOutOfStock ? 1 : -1;
+      return a.product.id - b.product.id;
+    });
+
+  return {
+    recommendation: rankedCandidates[0] ?? null,
+    rankedCandidates,
+    hasBrewMatch: true,
+    reason: 'matched',
+  };
+}
+
 export function getLowestPrice(product: CoffeeProduct): number {
-  return Math.min(...product.variants.map((variant) => variant.price));
+  const activeVariants = getActiveVariants(product);
+  const pool = activeVariants.length > 0 ? activeVariants : product.variants;
+  return Math.min(...pool.map((variant) => variant.price));
 }
 
 export function isProductOutOfStock(product: CoffeeProduct): boolean {
-  return product.variants.every((variant) => variant.stockQuantity <= 0);
+  const activeVariants = getActiveVariants(product);
+  if (activeVariants.length === 0) return true;
+  return activeVariants.every((variant) => variant.stockQuantity <= 0);
 }
 
 export function formatVnd(amount: number): string {

@@ -12,6 +12,7 @@ import { isApiError } from '../services/apiClient';
 import {
   CART_STORAGE_KEY,
   addToCartState,
+  deductOrderedItemsOnce,
   getCartTotals,
   hydrateCartItems,
   readRawCartFromStorage,
@@ -28,6 +29,7 @@ import type {
   StoredCartItem,
 } from '../types/cart';
 import type { CoffeeCategory, CoffeeProduct } from '../types/coffee';
+import type { OrderCreateItemIn } from '../types/order';
 
 export type CatalogSyncStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -49,6 +51,7 @@ export interface CartContextValue {
   addItem: (input: AddToCartInput, liveProduct?: CoffeeProduct) => CartActionResult;
   updateQuantity: (itemKey: string, nextQuantity: number) => CartActionResult;
   removeItem: (itemKey: string) => CartActionResult;
+  removeOrderedItems: (orderedItems: readonly OrderCreateItemIn[], orderCode?: string) => void;
   clearCart: () => void;
   dismissSyncNotices: () => void;
   getVariantQuantityInCart: (variantId: number, excludeKey?: string) => number;
@@ -257,6 +260,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [catalogProducts, commitItems, storedItems],
   );
 
+  const removeOrderedItems = useCallback(
+    (orderedItems: readonly OrderCreateItemIn[], orderCode = '') => {
+      setStoredItems((prev) => {
+        // Đọc bản mới nhất từ localStorage nếu tab khác vừa thêm sản phẩm trong lúc chờ đơn
+        const latestRaw = readRawCartFromStorage();
+        const base =
+          latestRaw.storedItems.length > 0 || prev.length === 0 ? latestRaw.storedItems : prev;
+        const { items: next } = deductOrderedItemsOnce({
+          currentItems: base,
+          orderedItems,
+          orderCode,
+        });
+        return next;
+      });
+      setLastUpdateTick((prev) => prev + 1);
+    },
+    [],
+  );
+
   const clearCart = useCallback(() => {
     commitItems([]);
     setStorageNotices([]);
@@ -305,6 +327,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addItem,
       updateQuantity,
       removeItem,
+      removeOrderedItems,
       clearCart,
       dismissSyncNotices,
       getVariantQuantityInCart,
@@ -327,6 +350,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addItem,
       updateQuantity,
       removeItem,
+      removeOrderedItems,
       clearCart,
       dismissSyncNotices,
       getVariantQuantityInCart,

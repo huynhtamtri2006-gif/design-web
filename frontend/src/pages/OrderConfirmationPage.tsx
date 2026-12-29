@@ -1,25 +1,187 @@
-import { useLocation, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Info } from 'lucide-react';
-import { ButtonLink } from '../components/ui/Button';
+import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { AlertCircle, ArrowRight, Info, RotateCcw } from 'lucide-react';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { PageBanner } from '../components/ui/PageBanner';
-import { formatOrderDateTime, getDemoOrderByCode } from '../services/orderService';
+import { isApiError } from '../services/apiClient';
+import { isGuestSessionError } from '../services/guestSessionService';
+import {
+  consumeTransientConfirmedOrder,
+  fetchOrderByCode,
+  formatOrderDateTime,
+} from '../services/orderService';
 import { formatVnd } from '../services/productService';
-import type { DemoOrderRecord } from '../types/order';
+import type { OrderOut } from '../types/order';
 
-interface ConfirmationLocationState {
-  order?: DemoOrderRecord;
-}
+type ConfirmationStatus = 'loading' | 'ready' | 'not_found' | 'error';
 
 export function OrderConfirmationPage() {
   const { orderCode } = useParams();
-  const location = useLocation();
-  const state = location.state as ConfirmationLocationState | null;
 
-  const orderFromState =
-    state?.order && (!orderCode || state.order.orderCode === orderCode) ? state.order : undefined;
-  const order = orderFromState ?? (orderCode ? getDemoOrderByCode(orderCode) : undefined);
+  // Chỉ nhận bản xem trước 1 lần trong RAM khi vừa điều hướng SPA từ Checkout.
+  // Khi tải lại trang (F5) hoặc mở tab mới, RAM được làm mới nên trang LUÔN xác thực qua GET /api/v1/orders/{order_code}.
+  const [initialHandoff] = useState(() =>
+    orderCode ? consumeTransientConfirmedOrder(orderCode) : null,
+  );
 
-  if (!order) {
+  const [status, setStatus] = useState<ConfirmationStatus>(() => {
+    if (initialHandoff) return 'ready';
+    return orderCode ? 'loading' : 'not_found';
+  });
+  const [order, setOrder] = useState<OrderOut | null>(initialHandoff?.order ?? null);
+  const [replayed, setReplayed] = useState<boolean>(Boolean(initialHandoff?.replayed));
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  const requestIdRef = useRef(0);
+  const skipLoadingFlashRef = useRef(Boolean(initialHandoff));
+
+  // Luôn gọi GET /api/v1/orders/{order_code} để xác thực quyền sở hữu phiên khách và trạng thái tồn tại thực tế
+  useEffect(() => {
+    if (!orderCode) {
+      setOrder(null);
+      setStatus('not_found');
+      setErrorMessage(null);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
+
+    const keepPreviewWhileVerifying =
+      skipLoadingFlashRef.current &&
+      retryTick === 0 &&
+      initialHandoff?.order.orderCode === orderCode;
+    skipLoadingFlashRef.current = false;
+
+    if (!keepPreviewWhileVerifying) {
+      setStatus('loading');
+      setReplayed(false);
+    }
+    setErrorMessage(null);
+
+    void fetchOrderByCode(orderCode, { signal: controller.signal })
+      .then((loadedOrder) => {
+        if (requestId !== requestIdRef.current) return;
+        if (!loadedOrder) {
+          setOrder(null);
+          setStatus('not_found');
+          return;
+        }
+        setOrder(loadedOrder);
+        setStatus('ready');
+      })
+      .catch((err: unknown) => {
+        if (requestId !== requestIdRef.current) return;
+        if (isApiError(err) && err.isAborted) return;
+
+        setOrder(null);
+        setStatus('error');
+        setErrorMessage(
+          isApiError(err) || isGuestSessionError(err)
+            ? err.message
+            : 'Chưa thể tải thông tin đơn hàng từ máy chủ. Vui lòng nhấn Thử lại.',
+        );
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [orderCode, initialHandoff, retryTick]);
+
+  if (status === 'loading') {
+    return (
+      <div
+        className="flex flex-1 flex-col bg-[var(--color-bg)]"
+        role="status"
+        aria-busy="true"
+        aria-label="Đang tải thông tin xác nhận đơn hàng"
+      >
+        <PageBanner
+          maxWidth="reading"
+          breadcrumbs={[
+            { label: 'Trang chủ', to: '/' },
+            { label: 'Đặt hàng mô phỏng', to: '/checkout' },
+            { label: 'Đang tải đơn hàng...' },
+          ]}
+          title="Đang tải thông tin đơn hàng"
+          description="Hệ thống đang truy vấn dữ liệu xác nhận đơn hàng từ máy chủ cho phiên khách hiện tại."
+        />
+
+        <section className="py-10 lg:py-14">
+          <div className="mx-auto max-w-[960px] space-y-5 px-4 sm:px-6 lg:px-8">
+            <div className="tnx-skeleton h-14 w-full rounded-[var(--tnx-radius-sm)]" />
+            <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-9">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="tnx-skeleton h-16 rounded-[var(--tnx-radius-sm)]" />
+                <div className="tnx-skeleton h-16 rounded-[var(--tnx-radius-sm)]" />
+              </div>
+              <div className="mt-6 space-y-3">
+                <div className="tnx-skeleton h-16 rounded-[var(--tnx-radius-sm)]" />
+                <div className="tnx-skeleton h-16 rounded-[var(--tnx-radius-sm)]" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="flex flex-1 flex-col bg-[var(--color-bg)]">
+        <PageBanner
+          maxWidth="reading"
+          breadcrumbs={[
+            { label: 'Trang chủ', to: '/' },
+            { label: 'Tài khoản', to: '/account' },
+            { label: 'Chưa thể tải đơn hàng' },
+          ]}
+          badge={
+            <span className="inline-flex items-center gap-2 rounded-[var(--badge-radius)] border border-[var(--color-accent-on-dark)]/40 bg-[var(--color-accent-on-dark)]/15 px-3 py-1 text-[12px] font-medium text-[var(--color-text-on-dark)]">
+              <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span>Chưa thể kết nối máy chủ</span>
+            </span>
+          }
+          title="Chưa thể tải thông tin đơn hàng"
+          description="Không thể kết nối tới máy chủ để truy vấn chi tiết đơn hàng lúc này."
+        />
+
+        <section className="flex flex-1 items-center py-12 lg:py-16">
+          <div className="mx-auto w-full max-w-[960px] px-4 sm:px-6 lg:px-8">
+            <div
+              role="alert"
+              className="tnx-soft-fade rounded-[var(--card-radius)] border border-[var(--color-error)]/30 bg-[var(--color-error-soft)] p-6 sm:p-10"
+            >
+              <p className="max-w-[58ch] text-[15px] leading-[1.7] text-[var(--color-text)]">
+                {errorMessage ?? 'Đã xảy ra lỗi khi tải đơn hàng. Vui lòng thử lại.'}
+              </p>
+
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={() => setRetryTick((prev) => prev + 1)}
+                >
+                  <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Thử lại</span>
+                </Button>
+                <ButtonLink to="/account" variant="outline" size="md">
+                  Xem lịch sử đơn hàng
+                </ButtonLink>
+                <ButtonLink to="/products" variant="outline" size="md">
+                  Quay lại cửa hàng
+                </ButtonLink>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (status === 'not_found' || !order) {
     return (
       <div className="flex flex-1 flex-col bg-[var(--color-bg)]">
         <PageBanner
@@ -32,20 +194,20 @@ export function OrderConfirmationPage() {
           badge={
             <span className="inline-flex items-center gap-2 rounded-[var(--badge-radius)] border border-[var(--color-accent-on-dark)]/40 bg-[var(--color-accent-on-dark)]/15 px-3 py-1 text-[12px] font-medium text-[var(--color-text-on-dark)]">
               <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span>Không tìm thấy đơn hàng mô phỏng</span>
+              <span>404 · Không tìm thấy đơn hàng mô phỏng</span>
             </span>
           }
-          title="Mã đơn hàng này không tồn tại trên trình duyệt"
-          description="Đơn hàng mô phỏng chỉ được lưu tạm trên trình duyệt hiện tại và chưa kết nối cơ sở dữ liệu máy chủ."
+          title="Không tìm thấy đơn hàng thuộc phiên khách này"
+          description="Mã đơn hàng không tồn tại, đã được xóa khỏi lịch sử hoặc không thuộc phiên duyệt web hiện tại."
         />
 
         <section className="flex flex-1 items-center py-12 lg:py-16">
           <div className="mx-auto w-full max-w-[960px] px-4 sm:px-6 lg:px-8">
             <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-10">
               <p className="max-w-[58ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
-                Nếu bạn vừa xóa dữ liệu trình duyệt hoặc mở liên kết trên thiết bị khác, bản ghi đơn
-                hàng demo sẽ không còn khả dụng. Bạn có thể kiểm tra mục Tài khoản hoặc quay về cửa
-                hàng để tiếp tục trải nghiệm.
+                Mỗi trình duyệt sử dụng một mã phiên khách riêng để bảo vệ quyền xem đơn hàng. Nếu
+                bạn đã xóa dữ liệu trình duyệt, xóa lịch sử đơn hoặc mở liên kết từ thiết bị khác,
+                đơn hàng sẽ không hiển thị.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -54,7 +216,7 @@ export function OrderConfirmationPage() {
                   <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </ButtonLink>
                 <ButtonLink to="/account" variant="outline" size="md">
-                  Xem lịch sử đơn demo
+                  Xem lịch sử đơn hàng
                 </ButtonLink>
                 <ButtonLink to="/" variant="outline" size="md">
                   Quay về Trang chủ
@@ -96,12 +258,12 @@ export function OrderConfirmationPage() {
               </svg>
             </div>
             <span className="inline-block rounded-[var(--badge-radius)] border border-[var(--color-border-dark-strong)] bg-[var(--color-surface-dark)]/70 px-3 py-1 text-[12px] font-medium text-[var(--color-highlight-on-dark)]">
-              Đơn hàng mô phỏng · Chưa kết nối máy chủ
+              Đơn hàng COD mô phỏng · Đã xác nhận bởi máy chủ
             </span>
           </div>
         }
-        title="Đã tạo bản ghi đơn hàng mô phỏng"
-        description="Bản ghi đơn hàng mẫu đã được lưu tạm trên trình duyệt này để bạn đối chiếu quy cách sản phẩm và lịch sử đặt hàng."
+        title="Đặt hàng mô phỏng thành công"
+        description="Bản ghi đơn hàng và tồn kho đã được máy chủ xác minh, lưu trữ nguyên tử trong PostgreSQL theo phiên khách hiện tại."
         aside={
           <div className="rounded-[var(--tnx-radius-sm)] border border-[var(--color-border-dark-strong)] bg-[var(--color-surface-dark)]/75 px-4 py-3 text-left lg:text-right">
             <p className="text-[11.5px] text-[var(--color-text-on-dark-subtle)]">
@@ -116,7 +278,7 @@ export function OrderConfirmationPage() {
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-8">
-          {/* Thông báo trung thực đây là đơn hàng mô phỏng */}
+          {/* Thông báo trung thực về đơn mô phỏng + trạng thái replay idempotent (nếu có) */}
           <div
             role="status"
             className="mb-8 flex items-start gap-3 rounded-[var(--tnx-radius-sm)] border border-[var(--color-info)]/35 bg-[var(--color-info-soft)] p-4 text-[13.5px] leading-[1.65] text-[var(--color-text)]"
@@ -126,11 +288,19 @@ export function OrderConfirmationPage() {
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <p>
-              Đây là <strong>đơn hàng mô phỏng trên Frontend</strong> phục vụ kiểm thử giao diện —
-              chưa phát sinh thanh toán thật, chưa giao hàng thật và chưa được xác minh bởi máy chủ.
-              Thông tin cá nhân bạn nhập ở bước trước không được lưu vào trình duyệt.
-            </p>
+            <div className="space-y-1">
+              <p>
+                Đây là <strong>đơn hàng COD mô phỏng</strong> thuộc dự án học tập TIỆM NGÀY XƯA —
+                giá bán, tổng tiền và tồn kho được tính trực tiếp từ cơ sở dữ liệu PostgreSQL, chưa
+                phát sinh thanh toán hay giao hàng thật và không lưu thông tin cá nhân của bạn.
+              </p>
+              {replayed && (
+                <p className="font-medium text-[var(--color-primary)]">
+                  Hệ thống đã khôi phục chính xác bản ghi đơn hàng đã tạo trước đó nhờ mã chống
+                  trùng lặp (không trừ tồn kho hai lần).
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-9">
@@ -147,7 +317,7 @@ export function OrderConfirmationPage() {
 
               <div>
                 <dt className="text-[12px] font-medium text-[var(--color-text-muted)]">
-                  Thời điểm tạo
+                  Thời điểm xác nhận
                 </dt>
                 <dd className="mt-1 font-medium text-[var(--color-text)] tabular-nums">
                   {formatOrderDateTime(order.createdAt)}
@@ -156,7 +326,7 @@ export function OrderConfirmationPage() {
 
               <div>
                 <dt className="text-[12px] font-medium text-[var(--color-text-muted)]">
-                  Trạng thái đơn demo
+                  Trạng thái đơn
                 </dt>
                 <dd className="mt-1 inline-flex rounded-[var(--badge-radius)] bg-[var(--color-warning-soft)] px-2.5 py-0.5 text-[12.5px] font-medium text-[var(--color-warning)]">
                   {order.statusLabel}
@@ -173,7 +343,7 @@ export function OrderConfirmationPage() {
               </div>
             </dl>
 
-            {/* Tóm tắt sản phẩm trong đơn */}
+            {/* Tóm tắt sản phẩm snapshot trong đơn */}
             <div className="mt-8">
               <h2 className="font-display text-[21px] font-medium text-[var(--color-text)]">
                 Tóm tắt sản phẩm ({order.totalItems} gói)
@@ -205,17 +375,27 @@ export function OrderConfirmationPage() {
                 ))}
               </ul>
 
-              <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-[var(--color-border)] pt-5">
-                <div>
-                  <p className="text-[15px] font-semibold text-[var(--color-text)]">
-                    Tổng tiền hàng
-                  </p>
-                  <p className="mt-0.5 text-[12.5px] text-[var(--color-text-muted)]">
-                    {order.shippingNote}
-                  </p>
+              <dl className="mt-5 space-y-2 border-t border-[var(--color-border)] pt-5 text-[14px]">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[var(--color-text-muted)]">Tạm tính tiền hàng</dt>
+                  <dd className="font-medium text-[var(--color-text)] tabular-nums">
+                    {formatVnd(order.subtotalAmount)}
+                  </dd>
                 </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[var(--color-text-muted)]">Phí giao hàng</dt>
+                  <dd className="text-[13.5px] text-[var(--color-text-muted)] tabular-nums">
+                    {formatVnd(order.shippingFee)} · {order.shippingNote}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 border-t border-[var(--color-border)] pt-4">
+                <p className="text-[15px] font-semibold text-[var(--color-text)]">
+                  Tổng thanh toán (COD mô phỏng)
+                </p>
                 <p className="font-display text-[28px] font-semibold text-[var(--color-primary)] tabular-nums">
-                  {formatVnd(order.subtotalAmount)}
+                  {formatVnd(order.totalAmount)}
                 </p>
               </div>
             </div>

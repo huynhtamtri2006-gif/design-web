@@ -87,7 +87,7 @@ export interface ApiClientConfig {
 }
 
 const SENSITIVE_ERROR_PATTERN =
-  /(postgresql|psycopg|password|secret|traceback|tnx_app|x-guest-token|idempotency-key|authorization|bearer\s)/i;
+  /(postgresql|psycopg|password|secret|traceback|tnx_app|x-guest-token\s*[:=]|idempotency-key\s*[:=]|authorization\s*[:=]|bearer\s+\S)/i;
 
 /**
  * Đọc cấu hình VITE_API_BASE_URL một cách an toàn trên cả trình duyệt và môi trường SSR/Node.
@@ -287,6 +287,7 @@ function isJsonContentType(contentType: string | null): boolean {
 }
 
 export interface ApiClient {
+  getBaseUrl(): string;
   request<T>(method: ApiHttpMethod, path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>>;
   get<T>(path: string, options?: Omit<ApiRequestOptions, 'body'>): Promise<ApiResponse<T>>;
   post<T>(path: string, body: unknown, options?: Omit<ApiRequestOptions, 'body'>): Promise<ApiResponse<T>>;
@@ -465,6 +466,7 @@ export function createApiClient(config: ApiClientConfig = {}): ApiClient {
   }
 
   return {
+    getBaseUrl: () => resolveApiBaseUrl(config.baseUrl),
     request,
     get: <T>(path: string, options?: Omit<ApiRequestOptions, 'body'>) =>
       request<T>('GET', path, options),

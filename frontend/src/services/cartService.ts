@@ -6,6 +6,7 @@ import type {
   StoredCartItem,
 } from '../types/cart';
 import type { CoffeeProduct, GrindOptionId } from '../types/coffee';
+import type { OrderCreateItemIn } from '../types/order';
 import {
   findProductAndVariantInCatalog,
   formatVnd,
@@ -14,6 +15,8 @@ import {
 } from './productService';
 
 export const CART_STORAGE_KEY = 'tnx_cart_v1';
+export const DEDUCTED_ORDER_CODES_STORAGE_KEY = 'tnx_deducted_orders_v1';
+const MAX_TRACKED_DEDUCTED_ORDERS = 20;
 
 const VALID_GRIND_IDS: ReadonlySet<string> = new Set([
   'whole_bean',
@@ -774,4 +777,97 @@ export function getCartTotals(items: readonly ResolvedCartItem[]): {
     }),
     { totalItems: 0, totalAmount: 0 },
   );
+}
+
+/**
+ * Chỉ trừ các dòng hàng / số lượng thuộc đơn đã được Backend xác nhận thành công.
+ * Bảo toàn toàn bộ sản phẩm mới được người dùng thêm vào giỏ trong lúc chờ xử lý đơn.
+ */
+export function subtractOrderedItemsFromCartState(
+  currentItems: readonly StoredCartItem[],
+  orderedItems: readonly OrderCreateItemIn[],
+): StoredCartItem[] {
+  const remainingToSubtract = new Map<string, number>();
+
+  for (const ordered of orderedItems) {
+    if (!Number.isInteger(ordered.quantity) || ordered.quantity <= 0) continue;
+    const key = getCartItemKey(ordered.variantId, ordered.grindCode);
+    remainingToSubtract.set(key, (remainingToSubtract.get(key) ?? 0) + ordered.quantity);
+  }
+
+  if (remainingToSubtract.size === 0) {
+    return [...currentItems];
+  }
+
+  const nextItems: StoredCartItem[] = [];
+  for (const item of currentItems) {
+    const key = getCartItemKey(item.variantId, item.grindId);
+    const toDeduct = remainingToSubtract.get(key) ?? 0;
+    if (toDeduct <= 0) {
+      nextItems.push(item);
+      continue;
+    }
+
+    const leftover = item.quantity - toDeduct;
+    if (leftover > 0) {
+      nextItems.push({ ...item, quantity: leftover });
+      remainingToSubtract.set(key, 0);
+    } else {
+      remainingToSubtract.set(key, toDeduct - item.quantity);
+    }
+  }
+
+  return nextItems;
+}
+
+function readDeductedOrderCodes(storage: StorageAdapter | null): string[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(DEDUCTED_ORDER_CODES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Trừ giỏ hàng mang tính idempotent theo `orderCode`:
+ * mỗi `orderCode` đã xác nhận chỉ được phép trừ khỏi giỏ hàng tối đa MỘT lần duy nhất,
+ * ngăn trừ lặp nhiều lần khi phục hồi hoặc khi nhiều tab cùng nhận replay 200 OK.
+ */
+export function deductOrderedItemsOnce(params: {
+  currentItems: readonly StoredCartItem[];
+  orderedItems: readonly OrderCreateItemIn[];
+  orderCode: string;
+  storage?: StorageAdapter | null;
+}): { items: StoredCartItem[]; deducted: boolean } {
+  const { currentItems, orderedItems, orderCode, storage = getDefaultStorage() } = params;
+  const trimmedCode = orderCode.trim();
+
+  if (trimmedCode) {
+    const seen = readDeductedOrderCodes(storage);
+    if (seen.includes(trimmedCode)) {
+      return { items: [...currentItems], deducted: false };
+    }
+
+    const nextItems = subtractOrderedItemsFromCartState(currentItems, orderedItems);
+    saveCartToStorage(nextItems, storage);
+
+    if (storage) {
+      try {
+        const updatedSeen = [trimmedCode, ...seen].slice(0, MAX_TRACKED_DEDUCTED_ORDERS);
+        storage.setItem(DEDUCTED_ORDER_CODES_STORAGE_KEY, JSON.stringify(updatedSeen));
+      } catch {
+        // Không làm hỏng luồng xác nhận đơn nếu bộ nhớ lưu dấu bị hạn chế
+      }
+    }
+    return { items: nextItems, deducted: true };
+  }
+
+  const nextItems = subtractOrderedItemsFromCartState(currentItems, orderedItems);
+  saveCartToStorage(nextItems, storage);
+  return { items: nextItems, deducted: true };
 }

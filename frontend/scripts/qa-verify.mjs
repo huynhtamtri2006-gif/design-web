@@ -413,7 +413,7 @@ try {
     ['/products/khong-ton-tai-slug', 'Đang tải chi tiết sản phẩm cà phê'],
     ['/cart', 'Giỏ hàng của bạn'],
     ['/checkout', 'Đặt hàng mô phỏng'],
-    ['/order-confirmation/TNX-DEMO-INVALID', 'Không tìm thấy đơn hàng mô phỏng'],
+    ['/order-confirmation/TNX-DEMO-INVALID', 'Đang tải thông tin đơn hàng'],
     ['/account', 'Tài khoản &amp; Lịch sử đơn hàng'],
     ['/login', 'Đăng nhập tài khoản'],
     ['/register', 'Đăng ký tài khoản mới'],
@@ -837,7 +837,7 @@ try {
     assert.ok(recoveredCart.notices.length > 0);
     cartService.saveCartToStorage(step3.items, mem);
 
-    // Checkout validation + empty-cart guard + COD simulated order + zero PII in localStorage
+    // Checkout demo form validation (client-only UX; PII never leaves browser)
     const badForm = orderService.validateCheckoutForm({
       ...orderService.EMPTY_CHECKOUT_FORM,
       phone: '123',
@@ -847,48 +847,9 @@ try {
     assert.equal(badForm.firstErrorField, 'fullName');
     assert.ok(badForm.errors.phone && badForm.errors.email);
 
-    const emptyCartOrder = orderService.createSimulatedOrder({
-      form: orderService.SAMPLE_DEMO_CHECKOUT_FORM,
-      cartItems: [],
-      storage: mem,
-    });
-    assert.equal(emptyCartOrder.ok, false);
-
-    const created = orderService.createSimulatedOrder({
-      form: orderService.SAMPLE_DEMO_CHECKOUT_FORM,
-      cartItems: step3.items,
-      storage: mem,
-    });
-    assert.equal(created.ok, true);
-    assert.equal(created.order.paymentMethod, 'cod_simulated');
-    assert.equal(created.order.subtotalAmount, variant0.price * 5);
-
-    const storedOrdersRaw = mem.getItem(orderService.DEMO_ORDERS_STORAGE_KEY) ?? '';
-    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.fullName));
-    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.phone));
-    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.email));
-    assert.ok(!storedOrdersRaw.includes(orderService.SAMPLE_DEMO_CHECKOUT_FORM.address));
-
-    // Order history lookup, filter, sort, safe clear preserving cart, corrupted recovery
-    const loadedOrders = orderService.loadDemoOrdersWithStatus(mem);
-    assert.equal(loadedOrders.orders.length, 1);
-    assert.equal(
-      orderService.filterAndSortDemoOrders(loadedOrders.orders, {
-        query: created.order.orderCode,
-        status: 'all',
-        sort: 'newest',
-      }).length,
-      1,
-    );
-
-    orderService.clearDemoOrderHistory(mem);
-    assert.equal(orderService.loadDemoOrdersWithStatus(mem).orders.length, 0);
-    assert.equal(cartService.loadCartFromStorage(mem).storedItems.length, 2);
-
-    mem.setItem(orderService.DEMO_ORDERS_STORAGE_KEY, '[corrupt');
-    const recoveredOrders = orderService.loadDemoOrdersWithStatus(mem);
-    assert.equal(recoveredOrders.orders.length, 0);
-    assert.ok(Boolean(recoveredOrders.notice));
+    const goodForm = orderService.validateCheckoutForm(orderService.SAMPLE_DEMO_CHECKOUT_FORM);
+    assert.equal(goodForm.valid, true);
+    assert.equal(goodForm.firstErrorField, null);
 
     // ========================================================================
     // 6. PHASE 5A.1 — API CLIENT, GUEST TOKEN CSPRNG & EDITORIAL CONTENT SPLIT
@@ -1582,6 +1543,734 @@ try {
     assert.ok(noticeTypes.has('removed_unavailable'), 'Must emit removed_unavailable notice');
     phase5a2Checks += 1;
 
+    // ========================================================================
+    // 8. PHASE 5A.3 — ORDER REST API, IDEMPOTENCY & GUEST ORDER HISTORY (15 CASES)
+    // ========================================================================
+    let phase5a3Checks = 0;
+
+    // Stateful in-memory Order API simulator mirroring FastAPI Backend behavior accurately
+    const serverStockByVariant = new Map();
+    const serverPriceByVariant = new Map();
+    const variantMetaById = new Map();
+    for (const p of pagedCatalog.items) {
+      for (const v of p.variants) {
+        serverStockByVariant.set(v.id, v.stockQuantity);
+        // Simulate Backend price differing by +5000 VND from stale client price to verify Backend pricing
+        serverPriceByVariant.set(v.id, v.price + 5000);
+        variantMetaById.set(v.id, { product: p, variant: v });
+      }
+    }
+
+    const serverOrders = []; // { guestToken, idempotencyKey, signature, order }
+    let orderSeq = 1;
+    let simulateDropAfterCommit = false;
+    let forcedOrderError = null; // { status, detail, retryAfter }
+    const observedOrderRequests = [];
+
+    const orderApiFetch = async (url, init) => {
+      const parsedUrl = new URL(String(url));
+      const method = (init?.method ?? 'GET').toUpperCase();
+      const headers = new Headers(init?.headers);
+      const guestToken = headers.get('X-Guest-Token') ?? '';
+      const idempKey = headers.get('Idempotency-Key') ?? '';
+
+      observedOrderRequests.push({
+        url: String(url),
+        method,
+        guestToken,
+        idempKey,
+        rawBody: typeof init?.body === 'string' ? init.body : null,
+      });
+
+      // Security check: Guest Token must NEVER appear in URL
+      assert.ok(!parsedUrl.search.includes(guestToken || '___never___'), 'X-Guest-Token must never appear in URL');
+      if (!/^[0-9a-f]{64}$/.test(guestToken)) {
+        return new Response(JSON.stringify({ detail: 'Thiếu hoặc sai X-Guest-Token.' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (forcedOrderError) {
+        const errSpec = forcedOrderError;
+        forcedOrderError = null;
+        if (errSpec.networkDrop) {
+          throw new TypeError('Failed to fetch');
+        }
+        return new Response(JSON.stringify({ detail: errSpec.detail }), {
+          status: errSpec.status,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(errSpec.retryAfter ? { 'Retry-After': String(errSpec.retryAfter) } : {}),
+          },
+        });
+      }
+
+      // POST /api/v1/orders
+      if (method === 'POST' && parsedUrl.pathname === '/api/v1/orders') {
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        const allowedKeys = new Set(['items', 'paymentMethod']);
+        assert.ok(Object.keys(body).every((k) => allowedKeys.has(k)), 'POST /orders body must contain ONLY items & paymentMethod');
+        assert.equal(body.paymentMethod, 'cod_simulated');
+        for (const line of body.items) {
+          assert.deepEqual(Object.keys(line).sort(), ['grindCode', 'quantity', 'variantId']);
+        }
+        const signature = orderService.computeOrderPayloadSignature(body);
+
+        const existing = serverOrders.find(
+          (row) => row.guestToken === guestToken && row.idempotencyKey === idempKey,
+        );
+        if (existing) {
+          if (existing.signature === signature) {
+            return new Response(JSON.stringify({ order: existing.order, replayed: true }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json', 'Idempotent-Replayed': 'true' },
+            });
+          }
+          return new Response(
+            JSON.stringify({
+              detail:
+                'Khóa chống trùng lặp (Idempotency-Key) đã được sử dụng cho một nội dung đơn hàng khác.',
+            }),
+            { status: 409, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+
+        // Verify stock
+        const neededByVariant = new Map();
+        for (const line of body.items) {
+          neededByVariant.set(
+            line.variantId,
+            (neededByVariant.get(line.variantId) ?? 0) + line.quantity,
+          );
+        }
+        for (const [vid, needed] of neededByVariant.entries()) {
+          const avail = serverStockByVariant.get(vid) ?? 0;
+          if (avail < needed) {
+            return new Response(
+              JSON.stringify({
+                detail: `Tổng số lượng đặt vượt quá tồn kho mẫu hiện có (${avail} gói).`,
+              }),
+              { status: 409, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+        }
+
+        // Deduct stock atomically
+        for (const [vid, needed] of neededByVariant.entries()) {
+          serverStockByVariant.set(vid, (serverStockByVariant.get(vid) ?? 0) - needed);
+        }
+
+        const snapshots = body.items.map((line) => {
+          const meta = variantMetaById.get(line.variantId);
+          assert.ok(meta);
+          const unitPrice = serverPriceByVariant.get(line.variantId);
+          const grind = meta.product.grindOptions.find((g) => g.id === line.grindCode) ?? {
+            id: line.grindCode,
+            label: line.grindCode,
+          };
+          return {
+            productId: meta.product.id,
+            productSlug: meta.product.slug,
+            productName: meta.product.name,
+            variantId: meta.variant.id,
+            sku: meta.variant.sku,
+            weightGrams: meta.variant.weightGrams,
+            grindId: line.grindCode,
+            grindLabel: grind.label,
+            quantity: line.quantity,
+            unitPrice,
+            lineTotal: unitPrice * line.quantity,
+          };
+        });
+        const subtotalAmount = snapshots.reduce((s, x) => s + x.lineTotal, 0);
+        const totalItems = snapshots.reduce((s, x) => s + x.quantity, 0);
+        const orderCode = `TNX-DEMO-20261229-TEST000${orderSeq++}`;
+        const createdOrder = {
+          orderCode,
+          isSimulated: true,
+          status: 'cho_xac_nhan_demo',
+          statusLabel: 'Chờ xác nhận (mô phỏng)',
+          paymentMethod: 'cod_simulated',
+          paymentMethodLabel: 'COD — Thanh toán khi nhận hàng (mô phỏng)',
+          createdAt: new Date(Date.UTC(2026, 11, 29, 5, orderSeq, 0)).toISOString(),
+          items: snapshots,
+          totalItems,
+          subtotalAmount,
+          shippingFee: 0,
+          totalAmount: subtotalAmount,
+          shippingNote: 'Chưa tính phí giao hàng trong bản mô phỏng.',
+        };
+
+        serverOrders.push({ guestToken, idempotencyKey: idempKey, signature, order: createdOrder });
+
+        // Simulate response lost AFTER DB commit!
+        if (simulateDropAfterCommit) {
+          simulateDropAfterCommit = false;
+          throw new TypeError('Failed to fetch (simulated response lost after commit)');
+        }
+
+        return new Response(JSON.stringify({ order: createdOrder, replayed: false }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      // GET /api/v1/orders
+      if (method === 'GET' && parsedUrl.pathname === '/api/v1/orders') {
+        const q = (parsedUrl.searchParams.get('q') ?? '').trim().toLowerCase();
+        const st = parsedUrl.searchParams.get('status');
+        const sort = parsedUrl.searchParams.get('sort') ?? 'newest';
+        let list = serverOrders
+          .filter((row) => row.guestToken === guestToken)
+          .map((row) => row.order);
+        if (q) list = list.filter((o) => o.orderCode.toLowerCase().includes(q));
+        if (st) list = list.filter((o) => o.status === st);
+        list.sort((a, b) =>
+          sort === 'oldest'
+            ? a.createdAt.localeCompare(b.createdAt)
+            : b.createdAt.localeCompare(a.createdAt),
+        );
+        return new Response(JSON.stringify({ items: list, total: list.length }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      // GET /api/v1/orders/{order_code}
+      const orderDetailMatch = parsedUrl.pathname.match(/^\/api\/v1\/orders\/([^/]+)$/);
+      if (method === 'GET' && orderDetailMatch) {
+        const code = decodeURIComponent(orderDetailMatch[1]);
+        const found = serverOrders.find(
+          (row) => row.guestToken === guestToken && row.order.orderCode === code,
+        );
+        if (!found) {
+          return new Response(JSON.stringify({ detail: 'Không tìm thấy đơn hàng mô phỏng bạn yêu cầu.' }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify(found.order), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      // DELETE /api/v1/orders (no stock refund)
+      if (method === 'DELETE' && parsedUrl.pathname === '/api/v1/orders') {
+        let deletedCount = 0;
+        for (let i = serverOrders.length - 1; i >= 0; i -= 1) {
+          if (serverOrders[i].guestToken === guestToken) {
+            serverOrders.splice(i, 1);
+            deletedCount += 1;
+          }
+        }
+        return new Response(JSON.stringify({ deletedCount }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ detail: 'Not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+
+    const orderApiClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: orderApiFetch,
+    });
+
+    const guestStorageA = makeMemoryStorage();
+    const guestStorageB = makeMemoryStorage();
+
+    // Seed an old legacy local demo order in storageA to verify it is NEVER treated as Backend order
+    guestStorageA.setItem('tnx_demo_orders_v1', JSON.stringify([{ orderCode: 'TNX-DEMO-OLD-LOCAL' }]));
+
+    const v1011 = p101.variants[0];
+    const v1021 = p102.variants[0];
+    const initialStock1011 = serverStockByVariant.get(v1011.id);
+
+    const cartForOrder1 = [
+      {
+        productId: p101.id,
+        variantId: v1011.id,
+        grindId: 'phin',
+        weightGrams: v1011.weightGrams,
+        quantity: 2,
+        lastObservedUnitPrice: v1011.price,
+      },
+    ];
+
+    // 8.1 Create order successfully (201 Created), total computed strictly by Backend (+5000 VND/pack), zero PII
+    const res1 = await orderService.submitOrder(
+      { cartItems: cartForOrder1 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(res1.ok, true);
+    assert.equal(res1.replayed, false);
+    assert.equal(res1.order.totalAmount, (v1011.price + 5000) * 2);
+    assert.equal(res1.order.subtotalAmount, (v1011.price + 5000) * 2);
+    assert.equal(res1.order.shippingFee, 0);
+    assert.equal(orderService.readPendingOrderIntent(guestStorageA), null);
+    assert.equal(serverStockByVariant.get(v1011.id), initialStock1011 - 2);
+    // Verify POST body contained zero PII and zero price fields
+    const firstPostBody = observedOrderRequests.find((r) => r.method === 'POST')?.rawBody ?? '';
+    assert.ok(!firstPostBody.includes('price') && !firstPostBody.includes('fullName') && !firstPostBody.includes('phone'));
+    phase5a3Checks += 1;
+
+    // 8.2 Selective cart subtraction preserves newly added items while removing only confirmed items
+    const cartWithNewItemAddedMidFlight = [
+      ...cartForOrder1,
+      {
+        productId: p102.id,
+        variantId: v1021.id,
+        grindId: 'whole_bean',
+        weightGrams: v1021.weightGrams,
+        quantity: 1,
+      },
+    ];
+    const remainingCart = cartService.subtractOrderedItemsFromCartState(
+      cartWithNewItemAddedMidFlight,
+      res1.submittedItems,
+    );
+    assert.equal(remainingCart.length, 1);
+    assert.equal(remainingCart[0].variantId, v1021.id);
+    assert.equal(remainingCart[0].quantity, 1);
+    phase5a3Checks += 1;
+
+    // 8.3 Lost response AFTER DB commit + reload recovery + Idempotency-Key replay (200 OK, no duplicate order!)
+    const cartForOrder2 = [
+      {
+        productId: p101.id,
+        variantId: v1011.id,
+        grindId: 'phin',
+        weightGrams: v1011.weightGrams,
+        quantity: 1,
+      },
+    ];
+    simulateDropAfterCommit = true;
+    const lostRes = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(lostRes.ok, false);
+    assert.equal(lostRes.kind, 'uncertain_outcome');
+    // Pending order persisted in localStorage (survives reload!) with zero PII
+    const recoveredPending = orderService.readPendingOrderIntent(guestStorageA);
+    assert.ok(recoveredPending);
+    assert.equal(recoveredPending.status, 'uncertain');
+    assert.equal(orderService.hasUncertainPendingOrder(guestStorageA), true);
+    const pendingRawJson = guestStorageA.getItem(orderService.PENDING_ORDER_STORAGE_KEY) ?? '';
+    assert.ok(!pendingRawJson.includes(guestSessionMod.readStoredGuestToken(guestStorageA)));
+    assert.ok(!pendingRawJson.includes('fullName') && !pendingRawJson.includes('phone'));
+
+    // Changing cart while uncertain pending exists -> MUST block new order & preserve pending key!
+    const blockedNewOrder = await orderService.submitOrder(
+      {
+        cartItems: [
+          {
+            productId: p102.id,
+            variantId: v1021.id,
+            grindId: 'whole_bean',
+            weightGrams: v1021.weightGrams,
+            quantity: 1,
+          },
+        ],
+      },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(blockedNewOrder.ok, false);
+    assert.equal(blockedNewOrder.kind, 'pending_conflict');
+    assert.equal(
+      orderService.readPendingOrderIntent(guestStorageA)?.idempotencyKey,
+      recoveredPending.idempotencyKey,
+    );
+
+    // DELETE /api/v1/orders MUST be blocked while uncertain pending exists!
+    await assert.rejects(
+      () => orderService.deleteGuestOrders({ client: orderApiClient, storage: guestStorageA }),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'config',
+    );
+
+    // Replay pending order -> reuses EXACT same Idempotency-Key -> Backend returns 200 OK replay, stock NOT deducted twice!
+    const stockBeforeReplay = serverStockByVariant.get(v1011.id);
+    const replayedRes = await orderService.retryPendingOrder({
+      client: orderApiClient,
+      storage: guestStorageA,
+    });
+    assert.equal(replayedRes.ok, true);
+    assert.equal(replayedRes.replayed, true);
+    assert.equal(serverStockByVariant.get(v1011.id), stockBeforeReplay, 'Replay must NOT deduct stock twice');
+    assert.equal(orderService.readPendingOrderIntent(guestStorageA), null);
+    const lastTwoPosts = observedOrderRequests.filter((r) => r.method === 'POST').slice(-2);
+    assert.equal(lastTwoPosts[0].idempKey, lastTwoPosts[1].idempKey, 'Retry/replay must preserve exact Idempotency-Key');
+    assert.equal(lastTwoPosts[0].guestToken, lastTwoPosts[1].guestToken, 'Retry/replay must preserve exact X-Guest-Token');
+    phase5a3Checks += 1;
+
+    // 8.4 Error classification: 409 stock vs 409 idempotency conflict, 401, 413, 422, 429 Retry-After, 503
+    forcedOrderError = {
+      status: 409,
+      detail: 'Tổng số lượng đặt vượt quá tồn kho mẫu hiện có (1 gói).',
+    };
+    const errStock = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(errStock.ok, false);
+    assert.equal(errStock.kind, 'insufficient_stock');
+    assert.equal(errStock.shouldRefreshCatalog, true);
+    assert.equal(orderService.readPendingOrderIntent(guestStorageA), null);
+
+    forcedOrderError = {
+      status: 409,
+      detail: 'Khóa chống trùng lặp (Idempotency-Key) đã được sử dụng cho một nội dung đơn hàng khác.',
+    };
+    const errConflict = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(errConflict.ok, false);
+    assert.equal(errConflict.kind, 'idempotency_conflict');
+    assert.equal(orderService.readPendingOrderIntent(guestStorageA), null);
+
+    forcedOrderError = { status: 429, detail: 'Too many requests', retryAfter: 35 };
+    const err429 = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(err429.ok, false);
+    assert.equal(err429.kind, 'rate_limited');
+    assert.equal(err429.retryAfterSeconds, 35);
+    assert.ok(err429.message.includes('35 giây'));
+    // 429 keeps retryable_uncommitted key so retrying same payload reuses key without blocking DELETE
+    const pending429 = orderService.readPendingOrderIntent(guestStorageA);
+    assert.equal(pending429?.status, 'retryable_uncommitted');
+    assert.equal(orderService.hasUncertainPendingOrder(guestStorageA), false);
+
+    forcedOrderError = { status: 413, detail: 'Body too large' };
+    const err413 = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(err413.ok, false);
+    assert.equal(err413.kind, 'payload_too_large');
+
+    forcedOrderError = { status: 422, detail: 'Độ xay không phù hợp với sản phẩm.' };
+    const err422 = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(err422.ok, false);
+    assert.equal(err422.kind, 'unprocessable_order');
+
+    forcedOrderError = { status: 401, detail: 'Invalid token' };
+    const err401 = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(err401.ok, false);
+    assert.equal(err401.kind, 'invalid_guest_token');
+
+    forcedOrderError = { status: 503, detail: 'Service unavailable' };
+    const err503 = await orderService.submitOrder(
+      { cartItems: cartForOrder2 },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(err503.ok, false);
+    assert.equal(err503.kind, 'uncertain_outcome');
+    // Clear synthetic 503 pending before testing GET/DELETE below
+    orderService.clearPendingOrderIntent(guestStorageA);
+    phase5a3Checks += 1;
+
+    // 8.5 Order confirmation reload (GET /orders/{code}), 404 unknown code, and Anti-IDOR across guests A vs B
+    const fetchedOrder1 = await orderService.fetchOrderByCode(res1.order.orderCode, {
+      client: orderApiClient,
+      storage: guestStorageA,
+    });
+    assert.ok(fetchedOrder1);
+    assert.equal(fetchedOrder1.orderCode, res1.order.orderCode);
+    assert.equal(fetchedOrder1.totalAmount, res1.order.totalAmount);
+
+    const unknownOrder = await orderService.fetchOrderByCode('TNX-DEMO-NO-SUCH-CODE', {
+      client: orderApiClient,
+      storage: guestStorageA,
+    });
+    assert.equal(unknownOrder, null);
+
+    // Guest B cannot see Guest A's order (Anti-IDOR -> 404 -> null)
+    const idorAttempt = await orderService.fetchOrderByCode(res1.order.orderCode, {
+      client: orderApiClient,
+      storage: guestStorageB,
+    });
+    assert.equal(idorAttempt, null, 'Guest B must receive null (404) for Guest A order');
+    const guestBList = await orderService.fetchOrders({}, { client: orderApiClient, storage: guestStorageB });
+    assert.equal(guestBList.total, 0);
+    phase5a3Checks += 1;
+
+    // 8.6 Order history list, search, status filter, sort & ignoring legacy tnx_demo_orders_v1
+    const listAllA = await orderService.fetchOrders(
+      { sort: 'newest' },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(listAllA.total, 2);
+    assert.ok(listAllA.items.every((o) => o.orderCode !== 'TNX-DEMO-OLD-LOCAL'));
+    assert.equal(listAllA.items[0].orderCode, replayedRes.order.orderCode);
+
+    const listOldestA = await orderService.fetchOrders(
+      { sort: 'oldest' },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(listOldestA.items[0].orderCode, res1.order.orderCode);
+
+    const listFilteredA = await orderService.fetchOrders(
+      { query: res1.order.orderCode, status: 'cho_xac_nhan_demo', sort: 'newest' },
+      { client: orderApiClient, storage: guestStorageA },
+    );
+    assert.equal(listFilteredA.total, 1);
+    assert.equal(listFilteredA.items[0].orderCode, res1.order.orderCode);
+    phase5a3Checks += 1;
+
+    // 8.7 DELETE /api/v1/orders deletes Guest A history ONLY, preserves cart, does NOT refund stock
+    cartService.saveCartToStorage(cartForOrder1, guestStorageA);
+    const stockBeforeDelete = serverStockByVariant.get(v1011.id);
+    // Guest B deleting does not affect Guest A
+    const delB = await orderService.deleteGuestOrders({
+      client: orderApiClient,
+      storage: guestStorageB,
+    });
+    assert.equal(delB.deletedCount, 0);
+    assert.equal(
+      (await orderService.fetchOrders({}, { client: orderApiClient, storage: guestStorageA })).total,
+      2,
+    );
+
+    const delA = await orderService.deleteGuestOrders({
+      client: orderApiClient,
+      storage: guestStorageA,
+    });
+    assert.equal(delA.deletedCount, 2);
+    assert.equal(
+      (await orderService.fetchOrders({}, { client: orderApiClient, storage: guestStorageA })).total,
+      0,
+    );
+    assert.equal(serverStockByVariant.get(v1011.id), stockBeforeDelete, 'DELETE orders must NOT refund stock');
+    assert.equal(
+      cartService.readRawCartFromStorage(guestStorageA).storedItems.length,
+      1,
+      'DELETE orders must NOT wipe browser cart',
+    );
+    phase5a3Checks += 1;
+
+    // 8.8 Targeted Final Review — PendingOrderIntent Edge Cases (6/6 invariants)
+    const edgeStorage = makeMemoryStorage();
+    const edgeToken = guestSessionMod.getOrCreateGuestToken({ storage: edgeStorage });
+    const edgeCart = [
+      {
+        productId: p101.id,
+        variantId: v1011.id,
+        grindId: 'phin',
+        weightGrams: v1011.weightGrams,
+        quantity: 1,
+      },
+    ];
+
+    // Edge 1 & 2: Start with an uncertain pending order (attempt #1 dropped after commit),
+    // then retry hits 429, 401, 409 stock, 409 conflict, 413, 422 -> MUST NEVER clear or downgrade pending!
+    simulateDropAfterCommit = true;
+    const edgeInitialDrop = await orderService.submitOrder(
+      { cartItems: edgeCart },
+      { client: orderApiClient, storage: edgeStorage },
+    );
+    assert.equal(edgeInitialDrop.ok, false);
+    assert.equal(edgeInitialDrop.kind, 'uncertain_outcome');
+    const edgePendingKey = orderService.readPendingOrderIntent(edgeStorage)?.idempotencyKey;
+    assert.ok(edgePendingKey);
+
+    const uncertainRetryRejections = [
+      { status: 429, detail: 'Too many requests', retryAfter: 40, expectKind: 'rate_limited' },
+      { status: 401, detail: 'Invalid token', expectKind: 'invalid_guest_token' },
+      { status: 409, detail: 'Tồn kho mẫu hiện có không đủ', expectKind: 'insufficient_stock' },
+      {
+        status: 409,
+        detail: 'Khóa chống trùng lặp (Idempotency-Key) đã được sử dụng cho nội dung khác.',
+        expectKind: 'idempotency_conflict',
+      },
+      { status: 413, detail: 'Body too large', expectKind: 'payload_too_large' },
+      { status: 422, detail: 'Invalid grind', expectKind: 'unprocessable_order' },
+    ];
+    for (const rej of uncertainRetryRejections) {
+      forcedOrderError = rej;
+      const retryOut = await orderService.retryPendingOrder({
+        client: orderApiClient,
+        storage: edgeStorage,
+      });
+      assert.equal(retryOut.ok, false);
+      assert.equal(retryOut.kind, rej.expectKind);
+      const stillPending = orderService.readPendingOrderIntent(edgeStorage);
+      assert.ok(stillPending, `Pending intent must NOT be cleared on retry HTTP ${rej.status}`);
+      assert.equal(
+        stillPending.status,
+        'uncertain',
+        `Retry HTTP ${rej.status} on uncertain order must stay 'uncertain' (never downgrade)`,
+      );
+      assert.equal(stillPending.idempotencyKey, edgePendingKey);
+      assert.equal(
+        orderService.hasUncertainPendingOrder(edgeStorage, 'http://127.0.0.1:8001'),
+        true,
+        `DELETE must remain blocked after retry HTTP ${rej.status}`,
+      );
+    }
+
+    // Edge 3: Backend committed (201) but response body is corrupted JSON / truncated / incomplete shape -> preserves key & recovers on next retry!
+    const parseFaultClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () =>
+        new Response('{"order":{"orderCode":"TRUNCATED', {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    const parseErrRes = await orderService.retryPendingOrder({
+      client: parseFaultClient,
+      storage: edgeStorage,
+    });
+    assert.equal(parseErrRes.ok, false);
+    assert.equal(parseErrRes.kind, 'uncertain_outcome');
+    assert.equal(orderService.readPendingOrderIntent(edgeStorage)?.idempotencyKey, edgePendingKey);
+    assert.equal(orderService.readPendingOrderIntent(edgeStorage)?.status, 'uncertain');
+
+    const incompleteJsonClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ order: null }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    const incompleteRes = await orderService.retryPendingOrder({
+      client: incompleteJsonClient,
+      storage: edgeStorage,
+    });
+    assert.equal(incompleteRes.ok, false);
+    assert.equal(incompleteRes.kind, 'uncertain_outcome');
+    assert.equal(orderService.readPendingOrderIntent(edgeStorage)?.idempotencyKey, edgePendingKey);
+
+    // Edge 4: Guest Token wiped or changed before retry -> MUST refuse POST (0 HTTP calls) and NOT silently rotate token!
+    let forbiddenCalls = 0;
+    const spyClient8001 = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8001',
+      fetchImpl: async () => {
+        forbiddenCalls += 1;
+        throw new Error('Must not be called when Guest Token changed');
+      },
+    });
+    edgeStorage.removeItem(guestSessionMod.GUEST_TOKEN_STORAGE_KEY);
+    const missingTokenRetry = await orderService.retryPendingOrder({
+      client: spyClient8001,
+      storage: edgeStorage,
+    });
+    assert.equal(missingTokenRetry.ok, false);
+    assert.equal(missingTokenRetry.kind, 'guest_session_mismatch');
+    assert.equal(forbiddenCalls, 0);
+    assert.equal(guestSessionMod.readStoredGuestToken(edgeStorage), null, 'Must NOT silently generate a new token');
+
+    edgeStorage.setItem(guestSessionMod.GUEST_TOKEN_STORAGE_KEY, 'f'.repeat(64));
+    const rotatedTokenRetry = await orderService.submitOrder(
+      { cartItems: edgeCart },
+      { client: spyClient8001, storage: edgeStorage },
+    );
+    assert.equal(rotatedTokenRetry.ok, false);
+    assert.equal(rotatedTokenRetry.kind, 'guest_session_mismatch');
+    assert.equal(forbiddenCalls, 0);
+
+    // Restore original Guest Token -> now verify Edge 5 (Cross-environment guard 8001 vs 8000)!
+    edgeStorage.setItem(guestSessionMod.GUEST_TOKEN_STORAGE_KEY, edgeToken);
+    let dev8000Calls = 0;
+    const devClient8000 = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      fetchImpl: async () => {
+        dev8000Calls += 1;
+        throw new Error('Must NEVER replay a port 8001 Testing pending order into port 8000 Dev!');
+      },
+    });
+    const crossEnvRetry = await orderService.retryPendingOrder({
+      client: devClient8000,
+      storage: edgeStorage,
+    });
+    assert.equal(crossEnvRetry.ok, false);
+    assert.equal(crossEnvRetry.kind, 'environment_mismatch');
+    assert.equal(dev8000Calls, 0);
+
+    const crossEnvSubmit = await orderService.submitOrder(
+      { cartItems: edgeCart },
+      { client: devClient8000, storage: edgeStorage },
+    );
+    assert.equal(crossEnvSubmit.ok, false);
+    assert.equal(crossEnvSubmit.kind, 'environment_mismatch');
+    assert.equal(dev8000Calls, 0);
+
+    // Now replay against the ORIGINAL 8001 environment with ORIGINAL Guest Token -> succeeds cleanly with 200 replay!
+    const finalRecovered = await orderService.retryPendingOrder({
+      client: orderApiClient,
+      storage: edgeStorage,
+    });
+    assert.equal(finalRecovered.ok, true);
+    assert.equal(finalRecovered.replayed, true);
+    assert.equal(orderService.readPendingOrderIntent(edgeStorage), null);
+
+    // Edge 6: Idempotent cart deduction by orderCode -> never subtracts twice on duplicate recovery/replay callbacks!
+    const deductStorage = makeMemoryStorage();
+    const cartBeforeDoubleDeduct = [
+      {
+        productId: p101.id,
+        variantId: v1011.id,
+        grindId: 'phin',
+        weightGrams: v1011.weightGrams,
+        quantity: 5,
+      },
+    ];
+    const firstDeduct = cartService.deductOrderedItemsOnce({
+      currentItems: cartBeforeDoubleDeduct,
+      orderedItems: [{ variantId: v1011.id, grindCode: 'phin', quantity: 2 }],
+      orderCode: finalRecovered.order.orderCode,
+      storage: deductStorage,
+    });
+    assert.equal(firstDeduct.deducted, true);
+    assert.equal(firstDeduct.items[0].quantity, 3);
+
+    const secondDeduct = cartService.deductOrderedItemsOnce({
+      currentItems: firstDeduct.items,
+      orderedItems: [{ variantId: v1011.id, grindCode: 'phin', quantity: 2 }],
+      orderCode: finalRecovered.order.orderCode,
+      storage: deductStorage,
+    });
+    assert.equal(secondDeduct.deducted, false, 'Same orderCode must NEVER deduct cart twice');
+    assert.equal(secondDeduct.items[0].quantity, 3);
+
+    // Edge 7: OrderConfirmationPage must NEVER rely on persistent history.state (location.state) to skip GET verification
+    const confirmationSrc = fs.readFileSync(path.join(srcDir, 'pages/OrderConfirmationPage.tsx'), 'utf8');
+    assert.ok(
+      !confirmationSrc.includes('location.state') && !confirmationSrc.includes('useLocation'),
+      'OrderConfirmationPage must not cache order in history.state across reloads',
+    );
+    orderService.stashTransientConfirmedOrder(finalRecovered.order, true);
+    const firstConsume = orderService.consumeTransientConfirmedOrder(finalRecovered.order.orderCode);
+    assert.ok(firstConsume && firstConsume.replayed === true);
+    assert.equal(
+      orderService.consumeTransientConfirmedOrder(finalRecovered.order.orderCode),
+      null,
+      'Transient confirmation handoff must be strictly 1-shot',
+    );
+    // After DELETE /api/v1/orders, reloading confirmation URL must resolve to null (404)
+    const afterDeleteFetch = await orderService.fetchOrderByCode(res1.order.orderCode, {
+      client: orderApiClient,
+      storage: guestStorageA,
+    });
+    assert.equal(afterDeleteFetch, null, 'Deleted order must return 404 (null) on confirmation reload');
+    phase5a3Checks += 1;
+
     console.log('TNX_FRONTEND_QA_ALL_SUITES_PASSED');
     console.log(
       JSON.stringify({
@@ -1607,7 +2296,6 @@ try {
           tasteBrewWinnerDistribution: brewWinnerDistribution,
           cartTotalItems: totals.totalItems,
           cartTotalAmount: totals.totalAmount,
-          simulatedOrderCode: created.order.orderCode,
           zeroPiiInLocalStorage: true,
         },
         phase5a1: {
@@ -1620,6 +2308,14 @@ try {
           apiCatalogVariants: pagedCatalog.items.reduce((sum, p) => sum + p.variants.length, 0),
           apiTasteCombinationsVerified: apiTasteCombos,
           liveHydrationNoticeTypes: Array.from(noticeTypes).sort(),
+        },
+        phase5a3: {
+          suiteGroupsPassed: phase5a3Checks,
+          createdOrderCode: res1.order.orderCode,
+          replayedOrderCode: replayedRes.order.orderCode,
+          deletedCountVerified: delA.deletedCount,
+          antiIdorVerified: idorAttempt === null,
+          pendingEdgeCasesVerified: 6,
         },
       }),
     );

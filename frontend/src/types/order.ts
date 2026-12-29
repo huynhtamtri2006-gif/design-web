@@ -128,6 +128,59 @@ export interface DemoOrderRecord {
   shippingNote: string;
 }
 
+export type PendingOrderStatus = 'in_flight' | 'uncertain' | 'retryable_uncommitted';
+
+/**
+ * Ý định đặt hàng đang chờ xác nhận lưu bền vững trong LocalStorage (`tnx_pending_order_v1`).
+ * TUYỆT ĐỐI KHÔNG chứa tên khách, SĐT, email, địa chỉ, ghi chú hay raw X-Guest-Token.
+ * Lưu kèm `apiBaseUrl` và `guestTokenFingerprint` (băm 1 chiều) để chặn replay sai môi trường
+ * (VD 8001 -> 8000) hoặc sai phiên khách.
+ */
+export interface PendingOrderIntent {
+  idempotencyKey: string;
+  payloadSignature: string;
+  payload: OrderCreateIn;
+  status: PendingOrderStatus;
+  apiBaseUrl: string;
+  guestTokenFingerprint: string;
+  createdAt: string;
+  lastAttemptAt: string;
+}
+
+export type OrderSubmitErrorKind =
+  | 'validation_error'
+  | 'empty_cart'
+  | 'pending_conflict'
+  | 'guest_session_error'
+  | 'guest_session_mismatch'
+  | 'environment_mismatch'
+  | 'invalid_guest_token'
+  | 'insufficient_stock'
+  | 'product_unavailable'
+  | 'idempotency_conflict'
+  | 'payload_too_large'
+  | 'unprocessable_order'
+  | 'rate_limited'
+  | 'uncertain_outcome'
+  | 'server_error';
+
+export type SubmitOrderResult =
+  | {
+      ok: true;
+      order: OrderOut;
+      replayed: boolean;
+      submittedItems: OrderCreateItemIn[];
+    }
+  | {
+      ok: false;
+      kind: OrderSubmitErrorKind;
+      message: string;
+      status?: number | null;
+      retryAfterSeconds?: number | null;
+      shouldRefreshCatalog?: boolean;
+      pendingIntent?: PendingOrderIntent | null;
+    };
+
 export type CreateSimulatedOrderResult =
   | {
       ok: true;

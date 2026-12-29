@@ -4,19 +4,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { isApiError } from '../services/apiClient';
 import {
   CART_STORAGE_KEY,
   addToCartState,
   getCartTotals,
   hydrateCartItems,
-  loadCartFromStorage,
+  readRawCartFromStorage,
   removeCartItemState,
   saveCartToStorage,
   updateCartItemQuantityState,
 } from '../services/cartService';
+import { fetchAllActiveProducts, fetchCategories } from '../services/productService';
 import type {
   AddToCartInput,
   CartActionResult,
@@ -24,6 +27,9 @@ import type {
   ResolvedCartItem,
   StoredCartItem,
 } from '../types/cart';
+import type { CoffeeCategory, CoffeeProduct } from '../types/coffee';
+
+export type CatalogSyncStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface CartContextValue {
   storedItems: readonly StoredCartItem[];
@@ -32,7 +38,15 @@ export interface CartContextValue {
   totalAmount: number;
   syncNotices: CartSyncNotice[];
   lastUpdateTick: number;
-  addItem: (input: AddToCartInput) => CartActionResult;
+  catalogProducts: readonly CoffeeProduct[];
+  catalogTotal: number;
+  catalogCategories: readonly CoffeeCategory[];
+  catalogStatus: CatalogSyncStatus;
+  catalogError: string | null;
+  catalogVersion: number;
+  isCartVerified: boolean;
+  refreshCatalog: () => Promise<void>;
+  addItem: (input: AddToCartInput, liveProduct?: CoffeeProduct) => CartActionResult;
   updateQuantity: (itemKey: string, nextQuantity: number) => CartActionResult;
   removeItem: (itemKey: string) => CartActionResult;
   clearCart: () => void;
@@ -42,18 +56,123 @@ export interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+function storedItemsSignature(items: readonly StoredCartItem[]): string {
+  return items
+    .map(
+      (item) =>
+        `${item.productId}:${item.variantId}:${item.grindId}:${item.weightGrams}:${item.quantity}:${item.lastObservedUnitPrice ?? ''}`,
+    )
+    .join('|');
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [initialState] = useState(() => loadCartFromStorage());
-  const [storedItems, setStoredItems] = useState<StoredCartItem[]>(initialState.storedItems);
-  const [syncNotices, setSyncNotices] = useState<CartSyncNotice[]>(initialState.notices);
+  const [initialRaw] = useState(() => readRawCartFromStorage());
+  const [storedItems, setStoredItems] = useState<StoredCartItem[]>(initialRaw.storedItems);
+  const [storageNotices, setStorageNotices] = useState<CartSyncNotice[]>(initialRaw.notices);
+  const [hydrationNotices, setHydrationNotices] = useState<CartSyncNotice[]>([]);
   const [lastUpdateTick, setLastUpdateTick] = useState(0);
 
-  // Luôn đồng bộ giá và tồn kho trực tiếp từ productService
-  const hydrated = useMemo(() => hydrateCartItems(storedItems), [storedItems]);
-  const resolvedItems = hydrated.resolvedItems;
-  const { totalItems, totalAmount } = useMemo(
-    () => getCartTotals(resolvedItems),
-    [resolvedItems],
+  const [catalogProducts, setCatalogProducts] = useState<CoffeeProduct[]>([]);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [catalogCategories, setCatalogCategories] = useState<CoffeeCategory[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<CatalogSyncStatus>(() =>
+    typeof window === 'undefined' ? 'idle' : 'loading',
+  );
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogVersion, setCatalogVersion] = useState(0);
+
+  const catalogRequestIdRef = useRef(0);
+  const activeAbortRef = useRef<AbortController | null>(null);
+
+  const refreshCatalog = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    const requestId = ++catalogRequestIdRef.current;
+
+    setCatalogStatus('loading');
+    setCatalogError(null);
+
+    try {
+      const [categoriesData, productsResult] = await Promise.all([
+        fetchCategories({ signal: controller.signal }),
+        fetchAllActiveProducts({ signal: controller.signal }),
+      ]);
+
+      if (requestId !== catalogRequestIdRef.current) return;
+
+      setCatalogCategories(categoriesData);
+      setCatalogProducts(productsResult.items);
+      setCatalogTotal(productsResult.total);
+      setCatalogStatus('ready');
+      setCatalogError(null);
+      setCatalogVersion((prev) => prev + 1);
+    } catch (err) {
+      if (requestId !== catalogRequestIdRef.current) return;
+      if (isApiError(err) && err.isAborted) return;
+
+      setCatalogStatus('error');
+      setCatalogError(
+        isApiError(err)
+          ? err.message
+          : 'Chưa thể tải danh mục sản phẩm từ máy chủ. Vui lòng nhấn Thử lại.',
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCatalog();
+    return () => {
+      activeAbortRef.current?.abort();
+    };
+  }, [refreshCatalog]);
+
+  const isCartVerified = catalogStatus === 'ready';
+
+  // CHỈ hydrate & đối chiếu giỏ hàng sau khi danh mục thật từ Backend đã tải thành công.
+  // Khi Backend chưa sẵn sàng hoặc lỗi, tuyệt đối KHÔNG xóa giỏ hàng đã lưu trong localStorage.
+  const hydrated = useMemo(() => {
+    if (!isCartVerified) {
+      return null;
+    }
+    return hydrateCartItems(storedItems, catalogProducts);
+  }, [isCartVerified, storedItems, catalogProducts]);
+
+  // Đồng bộ lại localStorage và thông báo khi Backend báo đổi giá / hết hàng / giảm tồn kho
+  useEffect(() => {
+    if (!hydrated) return;
+
+    if (hydrated.notices.length > 0) {
+      setHydrationNotices(hydrated.notices);
+    }
+
+    if (hydrated.wasSanitized) {
+      const prevSig = storedItemsSignature(storedItems);
+      const nextSig = storedItemsSignature(hydrated.storedItems);
+      if (prevSig !== nextSig) {
+        setStoredItems(hydrated.storedItems);
+        saveCartToStorage(hydrated.storedItems);
+        setLastUpdateTick((prev) => prev + 1);
+      }
+    }
+  }, [hydrated, storedItems]);
+
+  const resolvedItems = hydrated ? hydrated.resolvedItems : [];
+
+  // Khi đang tải hoặc tạm lỗi Backend, giữ hiển thị tổng số lượng đã lưu ở Header (không giật về 0)
+  const { totalItems, totalAmount } = useMemo(() => {
+    if (hydrated) {
+      return getCartTotals(hydrated.resolvedItems);
+    }
+    const storedQty = storedItems.reduce((sum, item) => sum + item.quantity, 0);
+    return { totalItems: storedQty, totalAmount: 0 };
+  }, [hydrated, storedItems]);
+
+  const syncNotices = useMemo<CartSyncNotice[]>(
+    () => [...storageNotices, ...hydrationNotices],
+    [storageNotices, hydrationNotices],
   );
 
   // Đồng bộ giữa các tab trình duyệt khi localStorage thay đổi
@@ -62,9 +181,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     function handleStorageChange(event: StorageEvent) {
       if (event.key !== null && event.key !== CART_STORAGE_KEY) return;
-      const refreshed = loadCartFromStorage();
-      setStoredItems(refreshed.storedItems);
-      setSyncNotices(refreshed.notices);
+      const refreshedRaw = readRawCartFromStorage();
+      setStoredItems(refreshedRaw.storedItems);
+      setStorageNotices(refreshedRaw.notices);
       setLastUpdateTick((prev) => prev + 1);
     }
 
@@ -79,55 +198,92 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addItem = useCallback(
-    (input: AddToCartInput): CartActionResult => {
-      const { items, result } = addToCartState(storedItems, input);
+    (input: AddToCartInput, liveProduct?: CoffeeProduct): CartActionResult => {
+      const activeCatalog = liveProduct
+        ? [liveProduct, ...catalogProducts.filter((item) => item.id !== liveProduct.id)]
+        : catalogProducts;
+
+      if (activeCatalog.length === 0) {
+        return {
+          ok: false,
+          status: 'rejected',
+          message:
+            'Chưa thể xác minh giá và tồn kho từ máy chủ. Vui lòng tải lại danh mục rồi thử lại.',
+        };
+      }
+
+      const { items, result } = addToCartState(storedItems, input, activeCatalog);
       if (result.ok) {
         commitItems(items);
       }
       return result;
     },
-    [commitItems, storedItems],
+    [catalogProducts, commitItems, storedItems],
   );
 
   const updateQuantity = useCallback(
     (itemKey: string, nextQuantity: number): CartActionResult => {
-      const { items, result } = updateCartItemQuantityState(storedItems, itemKey, nextQuantity);
+      if (!isCartVerified) {
+        return {
+          ok: false,
+          status: 'rejected',
+          message:
+            'Chưa thể cập nhật số lượng do chưa xác minh được tồn kho hiện tại từ máy chủ.',
+        };
+      }
+
+      const { items, result } = updateCartItemQuantityState(
+        storedItems,
+        itemKey,
+        nextQuantity,
+        catalogProducts,
+      );
       if (result.ok || result.status === 'removed') {
         commitItems(items);
       }
       return result;
     },
-    [commitItems, storedItems],
+    [catalogProducts, commitItems, isCartVerified, storedItems],
   );
 
   const removeItem = useCallback(
     (itemKey: string): CartActionResult => {
-      const { items, result } = removeCartItemState(storedItems, itemKey);
+      const { items, result } = removeCartItemState(storedItems, itemKey, catalogProducts);
       if (result.ok) {
         commitItems(items);
       }
       return result;
     },
-    [commitItems, storedItems],
+    [catalogProducts, commitItems, storedItems],
   );
 
   const clearCart = useCallback(() => {
     commitItems([]);
-    setSyncNotices([]);
+    setStorageNotices([]);
+    setHydrationNotices([]);
   }, [commitItems]);
 
   const dismissSyncNotices = useCallback(() => {
-    setSyncNotices([]);
+    setStorageNotices([]);
+    setHydrationNotices([]);
   }, []);
 
   const getVariantQuantityInCart = useCallback(
-    (variantId: number, excludeKey?: string) =>
-      resolvedItems.reduce((sum, item) => {
+    (variantId: number, excludeKey?: string) => {
+      if (hydrated) {
+        return hydrated.resolvedItems.reduce((sum, item) => {
+          if (item.variantId !== variantId) return sum;
+          if (excludeKey && item.key === excludeKey) return sum;
+          return sum + item.quantity;
+        }, 0);
+      }
+      return storedItems.reduce((sum, item) => {
         if (item.variantId !== variantId) return sum;
-        if (excludeKey && item.key === excludeKey) return sum;
+        if (excludeKey && `${item.variantId}::${item.grindId}` === excludeKey) return sum;
         return sum + item.quantity;
-      }, 0),
-    [resolvedItems],
+      }, 0);
+    },
+    [hydrated, storedItems],
   );
 
   const value = useMemo<CartContextValue>(
@@ -138,6 +294,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalAmount,
       syncNotices,
       lastUpdateTick,
+      catalogProducts,
+      catalogTotal,
+      catalogCategories,
+      catalogStatus,
+      catalogError,
+      catalogVersion,
+      isCartVerified,
+      refreshCatalog,
       addItem,
       updateQuantity,
       removeItem,
@@ -152,6 +316,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalAmount,
       syncNotices,
       lastUpdateTick,
+      catalogProducts,
+      catalogTotal,
+      catalogCategories,
+      catalogStatus,
+      catalogError,
+      catalogVersion,
+      isCartVerified,
+      refreshCatalog,
       addItem,
       updateQuantity,
       removeItem,

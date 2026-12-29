@@ -5,95 +5,128 @@ import { HeroSection } from '../components/home/HeroSection';
 import { OriginRegionsSection } from '../components/home/OriginRegionsSection';
 import { TasteGuideSection } from '../components/home/TasteGuideSection';
 import { useSiteLayoutContext } from '../components/layout/SiteLayout';
+import { useCart } from '../context/CartContext';
+import { isApiError } from '../services/apiClient';
 import {
-  getCategories,
-  getFeaturedProducts,
+  fetchProducts,
   getOriginRegions,
   getTasteGuides,
 } from '../services/productService';
 import type { CategorySlug, CoffeeProduct } from '../types/coffee';
 
-function loadInitialProducts(category: CategorySlug | 'all', query: string): {
-  items: CoffeeProduct[];
-  error: string | null;
-} {
-  try {
-    return {
-      items: getFeaturedProducts({ category, query }),
-      error: null,
-    };
-  } catch {
-    return {
-      items: [],
-      error:
-        'Không thể nạp dữ liệu sản phẩm lúc này. Vui lòng nhấn Thử lại hoặc tải lại trang.',
-    };
-  }
-}
+const HOME_SEARCH_DEBOUNCE_MS = 200;
 
 export function HomePage() {
   const { searchQuery, setSearchQuery } = useSiteLayoutContext();
+  const {
+    catalogProducts,
+    catalogCategories,
+    catalogStatus,
+    catalogError,
+    catalogVersion,
+    refreshCatalog,
+  } = useCart();
+
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug | 'all'>('all');
+  const [filteredProducts, setFilteredProducts] = useState<CoffeeProduct[]>([]);
+  const [isFilteringApi, setIsFilteringApi] = useState(false);
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [filterRetryTick, setFilterRetryTick] = useState(0);
 
-  const initialResult = useMemo(
-    () => loadInitialProducts('all', searchQuery),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const filterRequestIdRef = useRef(0);
 
-  const [products, setProducts] = useState<CoffeeProduct[]>(initialResult.items);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
-  const [productsError, setProductsError] = useState<string | null>(initialResult.error);
-  const isFirstRenderRef = useRef(true);
-
-  const categories = useMemo(() => getCategories(), []);
   const regions = useMemo(() => getOriginRegions(), []);
   const tasteGuides = useMemo(() => getTasteGuides(), []);
 
-  /**
-   * Nạp danh sách sản phẩm trực tiếp qua lớp service (không tạo độ trễ giả).
-   * Dữ liệu khởi tạo được nạp ngay từ lần render đầu để tránh lóe Empty state (N2)
-   * và sẵn sàng chuyển sang async fetch FastAPI ở Giai đoạn 5.
-   */
-  const loadProducts = useCallback((category: CategorySlug | 'all', query: string) => {
-    setIsLoadingProducts(true);
-    setProductsError(null);
-    const { items, error } = loadInitialProducts(category, query);
-    setProducts(items);
-    setProductsError(error);
-    setIsLoadingProducts(false);
-  }, []);
+  const trimmedQuery = searchQuery.trim();
+  const isDefaultFeaturedView = selectedCategory === 'all' && trimmedQuery === '';
 
+  const defaultFeaturedProducts = useMemo(
+    () => catalogProducts.filter((product) => product.isFeatured),
+    [catalogProducts],
+  );
+
+  // Khi người dùng lọc danh mục hoặc tìm kiếm trên Header -> gọi Product REST API với AbortController + requestId
   useEffect(() => {
-    if (isFirstRenderRef.current) {
-      isFirstRenderRef.current = false;
-      return;
+    if (isDefaultFeaturedView) {
+      filterRequestIdRef.current += 1;
+      setIsFilteringApi(false);
+      setFilterError(null);
+      return undefined;
     }
-    loadProducts(selectedCategory, searchQuery);
-  }, [loadProducts, selectedCategory, searchQuery]);
 
-  function handleClearSearch() {
+    const controller = new AbortController();
+    const requestId = ++filterRequestIdRef.current;
+    const delayMs = trimmedQuery !== '' ? HOME_SEARCH_DEBOUNCE_MS : 0;
+
+    setIsFilteringApi(true);
+    setFilterError(null);
+
+    const timer = window.setTimeout(() => {
+      void fetchProducts(
+        {
+          category: selectedCategory,
+          q: trimmedQuery || undefined,
+          limit: 50,
+        },
+        { signal: controller.signal },
+      )
+        .then((result) => {
+          if (requestId !== filterRequestIdRef.current) return;
+          setFilteredProducts(result.items);
+          setFilterError(null);
+          setIsFilteringApi(false);
+        })
+        .catch((err: unknown) => {
+          if (requestId !== filterRequestIdRef.current) return;
+          if (isApiError(err) && err.isAborted) return;
+          setFilteredProducts([]);
+          setFilterError(
+            isApiError(err)
+              ? err.message
+              : 'Không thể nạp dữ liệu sản phẩm lúc này. Vui lòng nhấn Thử lại hoặc tải lại trang.',
+          );
+          setIsFilteringApi(false);
+        });
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isDefaultFeaturedView, selectedCategory, trimmedQuery, catalogVersion, filterRetryTick]);
+
+  const visibleProducts = isDefaultFeaturedView ? defaultFeaturedProducts : filteredProducts;
+  const isCatalogPending = catalogStatus === 'loading' || catalogStatus === 'idle';
+  const isLoadingProducts = isDefaultFeaturedView ? isCatalogPending : isFilteringApi;
+  const productsError = isDefaultFeaturedView ? catalogError : filterError;
+
+  const handleClearSearch = useCallback(() => {
     setSearchQuery('');
-  }
+  }, [setSearchQuery]);
 
-  function handleResetFilters() {
+  const handleResetFilters = useCallback(() => {
     setSelectedCategory('all');
     setSearchQuery('');
-  }
+  }, [setSearchQuery]);
 
-  function handleRetryProducts() {
-    loadProducts(selectedCategory, searchQuery);
-  }
+  const handleRetryProducts = useCallback(() => {
+    if (isDefaultFeaturedView) {
+      void refreshCatalog();
+      return;
+    }
+    setFilterRetryTick((prev) => prev + 1);
+  }, [isDefaultFeaturedView, refreshCatalog]);
 
   return (
     <>
       {/* 1. Hero Section */}
       <HeroSection />
 
-      {/* 2. Sản phẩm nổi bật kèm bộ lọc danh mục duy nhất (ưu tiên ngay sau Hero) */}
+      {/* 2. Sản phẩm nổi bật kèm bộ lọc danh mục duy nhất (nối Product REST API) */}
       <FeaturedProductsSection
-        products={products}
-        categories={categories}
+        products={visibleProducts}
+        categories={[...catalogCategories]}
         selectedCategory={selectedCategory}
         searchQuery={searchQuery}
         isLoading={isLoadingProducts}
@@ -107,11 +140,17 @@ export function HomePage() {
       {/* 3. Câu chuyện TIỆM NGÀY XƯA */}
       <BrandStorySection />
 
-      {/* 4. Vùng trồng cà phê Việt Nam (bố cục kể chuyện biên tập, không gộp vùng) */}
+      {/* 4. Vùng trồng cà phê Việt Nam (nội dung biên tập tĩnh) */}
       <OriginRegionsSection regions={regions} />
 
-      {/* 5. Hướng dẫn lựa chọn gu cà phê */}
-      <TasteGuideSection guides={tasteGuides} />
+      {/* 5. Hướng dẫn lựa chọn gu cà phê (dữ liệu sản phẩm thật từ Product API + Manhattan) */}
+      <TasteGuideSection
+        guides={tasteGuides}
+        products={catalogProducts}
+        isLoading={isCatalogPending}
+        error={catalogError}
+        onRetry={() => void refreshCatalog()}
+      />
     </>
   );
 }

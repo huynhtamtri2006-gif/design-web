@@ -1,8 +1,9 @@
 import type { GrindOptionId } from './coffee';
 
 /**
- * Dữ liệu tối giản lưu trong localStorage (không lưu giá, tồn kho hay thông tin cá nhân).
- * Giá và tồn kho luôn được đồng bộ trực tiếp từ productService.
+ * Dữ liệu tối giản lưu trong localStorage (không lưu thông tin cá nhân).
+ * Giá và tồn kho thực tế LUÔN được đối chiếu trực tiếp từ Product REST API.
+ * `lastObservedUnitPrice` chỉ dùng để phát hiện và thông báo khi Backend cập nhật đơn giá.
  */
 export interface StoredCartItem {
   productId: number;
@@ -10,6 +11,7 @@ export interface StoredCartItem {
   grindId: GrindOptionId;
   weightGrams: 250 | 500 | 1000;
   quantity: number;
+  lastObservedUnitPrice?: number;
 }
 
 /**
@@ -54,6 +56,11 @@ export interface CartActionResult {
 }
 
 export interface CartSyncNotice {
-  type: 'corrupted_storage' | 'removed_unavailable' | 'adjusted_stock';
+  type:
+    | 'corrupted_storage'
+    | 'removed_unavailable'
+    | 'removed_out_of_stock'
+    | 'adjusted_stock'
+    | 'price_changed';
   message: string;
 }

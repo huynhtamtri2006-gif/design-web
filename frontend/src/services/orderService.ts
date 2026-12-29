@@ -1,3 +1,4 @@
+import type { CoffeeProduct } from '../types/coffee';
 import type { StoredCartItem } from '../types/cart';
 import type {
   CheckoutFieldName,
@@ -12,6 +13,7 @@ import type {
 } from '../types/order';
 import type { StorageAdapter } from './cartService';
 import {
+  findProductAndVariantInCatalog,
   getGrindOptionsForProduct,
   getProductAndVariantByIds,
 } from './productService';
@@ -399,10 +401,11 @@ export function getDemoOrderByCode(
 export function createSimulatedOrder(params: {
   form: CheckoutFormInput;
   cartItems: readonly StoredCartItem[];
+  catalog?: readonly CoffeeProduct[];
   storage?: StorageAdapter | null;
   now?: Date;
 }): CreateSimulatedOrderResult {
-  const { form, cartItems, storage = getDefaultStorage(), now = new Date() } = params;
+  const { form, cartItems, catalog, storage = getDefaultStorage(), now = new Date() } = params;
 
   const validation = validateCheckoutForm(form);
   if (!validation.valid) {
@@ -435,7 +438,9 @@ export function createSimulatedOrder(params: {
       };
     }
 
-    const matched = getProductAndVariantByIds(item.productId, item.variantId);
+    const matched = catalog
+      ? findProductAndVariantInCatalog(catalog, item.productId, item.variantId)
+      : getProductAndVariantByIds(item.productId, item.variantId);
     if (!matched) {
       return {
         ok: false,

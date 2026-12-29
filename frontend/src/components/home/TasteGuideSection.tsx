@@ -8,7 +8,6 @@ import {
 import { AlertCircle, RotateCcw } from 'lucide-react';
 import {
   formatVnd,
-  getAllProducts,
   getFormatLabel,
   recommendCoffeeByTaste,
 } from '../../services/productService';
@@ -20,13 +19,16 @@ import type {
   TastePreferenceVector,
 } from '../../types/coffee';
 import { BrewMethodIcon } from '../ui/BrewMethodIcon';
-import { ButtonLink } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
 import { CoffeeImage } from '../ui/CoffeeImage';
 import { ScrollReveal } from '../ui/ScrollReveal';
 
 interface TasteGuideSectionProps {
   guides: TasteGuideProfile[];
-  products?: CoffeeProduct[];
+  products: readonly CoffeeProduct[];
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 const SCORE_STEPS: readonly SensoryScore[] = [1, 2, 3, 4, 5];
@@ -180,7 +182,13 @@ function InteractiveTasteBar({
   );
 }
 
-export function TasteGuideSection({ guides, products }: TasteGuideSectionProps) {
+export function TasteGuideSection({
+  guides,
+  products,
+  isLoading = false,
+  error = null,
+  onRetry,
+}: TasteGuideSectionProps) {
   const defaultGuide = guides[0];
   const [selectedId, setSelectedId] = useState<BrewMethodId>(defaultGuide?.id ?? 'phin');
   const [taste, setTaste] = useState<TastePreferenceVector>(() => ({
@@ -191,7 +199,7 @@ export function TasteGuideSection({ guides, products }: TasteGuideSectionProps) 
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeGuide = guides.find((guide) => guide.id === selectedId) ?? guides[0];
 
-  const catalogProducts = useMemo(() => products ?? getAllProducts(), [products]);
+  const catalogProducts = useMemo(() => [...products], [products]);
 
   const recommendationResult = useMemo(() => {
     if (!activeGuide) {
@@ -434,9 +442,49 @@ export function TasteGuideSection({ guides, products }: TasteGuideSectionProps) 
                 </div>
               </div>
 
-              {/* Khu vực kết quả gợi ý cập nhật tức thì */}
+              {/* Khu vực kết quả gợi ý cập nhật tức thì (Loading / Error / Matched / Empty) */}
               <div aria-live="polite" aria-atomic="true" className="mt-7 border-t border-[var(--color-border-dark)] pt-6">
-                {matchedCandidate && recommendedProduct ? (
+                {isLoading ? (
+                  <div
+                    role="status"
+                    aria-busy="true"
+                    className="flex items-center gap-4 rounded-[var(--card-radius)] border border-[var(--color-border-dark)] bg-[var(--tnx-ivory-paper)]/[0.03] p-4"
+                  >
+                    <div className="aspect-[4/5] w-16 shrink-0 rounded-[3px] bg-[var(--tnx-ivory-paper)]/10 motion-safe:animate-pulse" />
+                    <div className="flex-1 space-y-2.5">
+                      <div className="h-3.5 w-32 rounded-[2px] bg-[var(--tnx-ivory-paper)]/10 motion-safe:animate-pulse" />
+                      <div className="h-5 w-48 rounded-[2px] bg-[var(--tnx-ivory-paper)]/12 motion-safe:animate-pulse" />
+                      <div className="h-3.5 w-40 rounded-[2px] bg-[var(--tnx-ivory-paper)]/8 motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                ) : error ? (
+                  <div
+                    role="alert"
+                    className="tnx-soft-fade flex flex-col items-start justify-between gap-4 rounded-[var(--card-radius)] border border-[var(--color-accent-on-dark)]/40 bg-[var(--color-accent)]/15 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex items-start gap-3">
+                      <AlertCircle
+                        className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-highlight-on-dark)]"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <p className="font-display text-[17px] font-medium text-[var(--color-text-on-dark)]">
+                          Chưa thể tải danh mục gợi ý gu cà phê
+                        </p>
+                        <p className="mt-1 text-[13.5px] leading-[1.6] text-[var(--color-text-on-dark-muted)]">
+                          {error}
+                        </p>
+                      </div>
+                    </div>
+                    {onRetry && (
+                      <Button variant="ivory" size="sm" onClick={onRetry} className="shrink-0">
+                        <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        Thử lại
+                      </Button>
+                    )}
+                  </div>
+                ) : matchedCandidate && recommendedProduct ? (
                   <div
                     key={`${activeGuide.id}-${recommendedProduct.slug}`}
                     className="tnx-panel-swap flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"

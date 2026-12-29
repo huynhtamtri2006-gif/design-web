@@ -77,6 +77,28 @@ assert.equal(jargonMatches.length, 0, `Banned UI jargon found: ${jargonMatches.j
 assert.equal(webglMatches.length, 0, `WebGL/Three.js leftover found: ${webglMatches.join(', ')}`);
 assert.equal(legacyImgMatches.length, 0, `Legacy JPG/PNG image ref found: ${legacyImgMatches.join(', ')}`);
 
+// Phase 5A.2 check: runtime UI pages/components must NEVER import or call legacy sync MOCK_PRODUCTS catalog functions
+const uiFiles = [
+  ...collectFiles(path.join(srcDir, 'pages'), ['.ts', '.tsx']),
+  ...collectFiles(path.join(srcDir, 'components'), ['.ts', '.tsx']),
+];
+const uiMockMatches = [];
+for (const file of uiFiles) {
+  const text = fs.readFileSync(file, 'utf8');
+  if (
+    /\b(MOCK_PRODUCTS|COFFEE_CATEGORIES|getAllProducts|getFeaturedProducts|getCategories|getProductBySlug|getRelatedProducts|getFilteredCatalogProducts|getProductAndVariantByIds)\b/.test(
+      text,
+    )
+  ) {
+    uiMockMatches.push(path.relative(frontendDir, file));
+  }
+}
+assert.equal(
+  uiMockMatches.length,
+  0,
+  `Runtime UI files must not use sync mock catalog functions: ${uiMockMatches.join(', ')}`,
+);
+
 // Font preservation check (Phase 4C.4.1 cancelled font change: keep Lora + Be Vietnam Pro)
 const indexHtml = fs.readFileSync(path.join(frontendDir, 'index.html'), 'utf8');
 const tokensCss = fs.readFileSync(path.join(srcDir, 'styles/design-tokens.css'), 'utf8');
@@ -164,8 +186,14 @@ try {
         import App from './src/App';
         import { CartProvider } from './src/context/CartContext';
         import { SiteLayout } from './src/components/layout/SiteLayout';
+        import { FeaturedProductsSection } from './src/components/home/FeaturedProductsSection';
         import { TasteGuideSection } from './src/components/home/TasteGuideSection';
-        import { getTasteGuides } from './src/services/productService';
+        import { ProductCard } from './src/components/product/ProductCard';
+        import {
+          getAllProducts,
+          getCategories,
+          getTasteGuides,
+        } from './src/services/productService';
         import { ProductsPage } from './src/pages/ProductsPage';
         import { ProductDetailPage } from './src/pages/ProductDetailPage';
         import { CartPage } from './src/pages/CartPage';
@@ -184,6 +212,50 @@ try {
           return renderToString(
             React.createElement(MemoryRouter, { initialEntries: ['/'] }, React.createElement(App))
           );
+        }
+
+        export function renderLoadedHomeSections() {
+          const sampleProducts = getAllProducts();
+          const sampleCategories = getCategories();
+          const featuredHtml = renderToString(
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ['/'] },
+              React.createElement(FeaturedProductsSection, {
+                products: sampleProducts,
+                categories: sampleCategories,
+                selectedCategory: 'all',
+                searchQuery: '',
+                isLoading: false,
+                error: null,
+                onSelectCategory: () => {},
+                onClearSearch: () => {},
+                onResetFilters: () => {},
+                onRetry: () => {},
+              }),
+            ),
+          );
+          const tasteLoadedHtml = renderToString(
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ['/'] },
+              React.createElement(TasteGuideSection, {
+                guides: getTasteGuides(),
+                products: sampleProducts,
+              }),
+            ),
+          );
+          const catalogCardHtml = renderToString(
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ['/products'] },
+              React.createElement(ProductCard, {
+                product: sampleProducts[0],
+                showDetailCta: true,
+              }),
+            ),
+          );
+          return { featuredHtml, tasteLoadedHtml, catalogCardHtml };
         }
 
         export function renderTasteGuideNoBrewMatch() {
@@ -253,7 +325,12 @@ try {
   });
 
   const req = createRequire(import.meta.url);
-  const { renderAppHome, renderRouteDirectly, renderTasteGuideNoBrewMatch } = req(tmpBundle);
+  const {
+    renderAppHome,
+    renderLoadedHomeSections,
+    renderRouteDirectly,
+    renderTasteGuideNoBrewMatch,
+  } = req(tmpBundle);
 
   const homeHtml = renderAppHome();
   assert.ok(homeHtml.includes('TIỆM NGÀY XƯA'));
@@ -261,9 +338,23 @@ try {
   assert.ok(homeHtml.includes('MỘT CHÚT THƠM.'));
   assert.ok(homeHtml.includes('Có những hương thơm đưa ta trở về.'));
 
-  // Phase 4C.4.3 TasteGuideSection SSR & Accessibility checks
-  const tasteSectionMatch = homeHtml.match(/<section id="chon-gu"[\s\S]*?<\/section>/);
-  assert.ok(tasteSectionMatch, 'TasteGuideSection missing on HomePage');
+  // Home SSR must show Loading Skeleton (no flash of Empty state before API loads)
+  const homeFeaturedSsr = homeHtml.match(/<section id="san-pham"[\s\S]*?<\/section>/);
+  assert.ok(homeFeaturedSsr, 'FeaturedProductsSection missing on HomePage');
+  assert.ok(
+    homeFeaturedSsr[0].includes('aria-busy="true"'),
+    'HomePage FeaturedProductsSection must render loading skeleton on SSR before API resolves',
+  );
+  assert.ok(
+    !homeFeaturedSsr[0].includes('Chưa có dòng cà phê nào khớp bộ lọc này'),
+    'HomePage must not flash Empty state during SSR/initial load',
+  );
+
+  // Loaded component renders verify 4C.4.1 & 4C.4.3 DOM contracts with live catalog shape
+  const { featuredHtml, tasteLoadedHtml, catalogCardHtml } = renderLoadedHomeSections();
+
+  const tasteSectionMatch = tasteLoadedHtml.match(/<section id="chon-gu"[\s\S]*?<\/section>/);
+  assert.ok(tasteSectionMatch, 'TasteGuideSection missing');
   const sliderMatches = tasteSectionMatch[0].match(/role="slider"/g) ?? [];
   assert.equal(sliderMatches.length, 3, 'TasteGuideSection must render 3 WAI-ARIA sliders (acidity, bitterness, body)');
   assert.ok(tasteSectionMatch[0].includes('aria-valuemin="1"'), 'Sliders must declare aria-valuemin=1');
@@ -292,15 +383,14 @@ try {
   assert.ok(!heroMatch[0].includes('Tìm gu cà phê'), 'Hero must not render Tìm gu cà phê CTA');
   assert.ok(heroMatch[0].includes('CUỘN KHÁM PHÁ'), 'Hero must retain CUỘN KHÁM PHÁ scroll cue');
 
-  const featuredMatch = homeHtml.match(/<section id="san-pham"[\s\S]*?<\/section>/);
-  assert.ok(featuredMatch, 'FeaturedProductsSection missing on HomePage');
-  assert.ok(!featuredMatch[0].includes('>Xem chi tiết<'), 'HomePage product cards must not render Xem chi tiết text');
-  const robustaLinks = featuredMatch[0].match(/href="\/products\/robusta-buon-ma-thuot-rang-moc"/g) ?? [];
+  assert.ok(!featuredHtml.includes('>Xem chi tiết<'), 'HomePage product cards must not render Xem chi tiết text');
+  const robustaLinks = featuredHtml.match(/href="\/products\/robusta-buon-ma-thuot-rang-moc"/g) ?? [];
   assert.equal(
     robustaLinks.length,
     2,
     'HomePage product card must expose links on both image and product title',
   );
+  assert.ok(catalogCardHtml.includes('>Xem chi tiết<'), 'Storefront /products & related cards must retain Xem chi tiết CTA');
 
   const originMatch = homeHtml.match(/<section id="vung-nguyen-lieu"[\s\S]*?<\/section>/);
   assert.ok(originMatch, 'OriginRegionsSection missing on HomePage');
@@ -309,16 +399,18 @@ try {
     'OriginRegionsSection must not render Xem cà phê vùng buttons',
   );
 
+  // Async API routes (/products, /products/:slug) render clean non-mock loading shells on SSR;
+  // full 8-product & 404 verification runs in Suite 7 (Phase 5A.2 async Product API tests).
   const routeExpectations = [
     ['/products', 'Cửa hàng cà phê rang mộc'],
-    ['/products?origin=cau-dat&brew=pour_over&sort=price_asc', 'Arabica Cầu Đất'],
-    ['/products?origin=dak-lak&roast=dark', 'Robusta Đắk Lắk rang đậm'],
-    ['/products/robusta-buon-ma-thuot-rang-moc', 'Robusta Buôn Ma Thuột'],
-    ['/products/arabica-son-la-rang-sang', 'Arabica Sơn La rang sáng'],
-    ['/products/robusta-dak-lak-rang-dam', 'Robusta Đắk Lắk rang đậm'],
-    ['/products/arabica-khe-sanh-rang-vua', 'Arabica Khe Sanh rang vừa'],
-    ['/products/robusta-arabica-blend-50-50', 'Robusta &amp; Arabica Blend (50/50)'],
-    ['/products/khong-ton-tai-slug', '404 · Không tìm thấy sản phẩm'],
+    ['/products?origin=cau-dat&brew=pour_over&sort=price_asc', 'Đang tải danh sách sản phẩm cửa hàng'],
+    ['/products?origin=dak-lak&roast=dark', 'Cửa hàng cà phê rang mộc'],
+    ['/products/robusta-buon-ma-thuot-rang-moc', 'Đang tải chi tiết sản phẩm cà phê'],
+    ['/products/arabica-son-la-rang-sang', 'Đang tải chi tiết sản phẩm cà phê'],
+    ['/products/robusta-dak-lak-rang-dam', 'Đang tải chi tiết sản phẩm cà phê'],
+    ['/products/arabica-khe-sanh-rang-vua', 'Đang tải chi tiết sản phẩm cà phê'],
+    ['/products/robusta-arabica-blend-50-50', 'Đang tải chi tiết sản phẩm cà phê'],
+    ['/products/khong-ton-tai-slug', 'Đang tải chi tiết sản phẩm cà phê'],
     ['/cart', 'Giỏ hàng của bạn'],
     ['/checkout', 'Đặt hàng mô phỏng'],
     ['/order-confirmation/TNX-DEMO-INVALID', 'Không tìm thấy đơn hàng mô phỏng'],
@@ -336,12 +428,6 @@ try {
   for (const [url, expectedText] of routeExpectations) {
     const html = renderRouteDirectly(url);
     assert.ok(html.includes(expectedText), `Route ${url} did not render expected text: ${expectedText}`);
-    if (url === '/products') {
-      assert.ok(html.includes('>Xem chi tiết<'), 'Storefront /products cards must retain Xem chi tiết CTA');
-    }
-    if (url === '/products/robusta-buon-ma-thuot-rang-moc') {
-      assert.ok(html.includes('>Xem chi tiết<'), 'Related product cards must retain Xem chi tiết CTA');
-    }
     if (url === '/about') {
       assert.ok(html.includes('Xem cà phê vùng'), 'AboutPage must retain origin links');
     }
@@ -1098,6 +1184,404 @@ try {
     );
     phase5a1Checks += 1;
 
+    // ========================================================================
+    // 7. PHASE 5A.2 — PRODUCT API, TASTE GUIDE & LIVE CART HYDRATION
+    // ========================================================================
+    let phase5a2Checks = 0;
+
+    // Build faithful FastAPI ProductOut[] fixture mirroring PostgreSQL 8 products / 18 variants
+    const mockApiCategories = mockProductsMod.COFFEE_CATEGORIES.map((c, idx) => ({
+      id: idx + 1,
+      slug: c.slug,
+      name: c.name,
+      shortDescription: c.shortDescription,
+      recommendedFor: c.recommendedFor,
+    }));
+
+    const mockApiProducts = allProducts.map((p) => {
+      const grinds = productService.getGrindOptionsForProduct(p).map((g, idx) => ({
+        id: g.id,
+        label: g.label,
+        hint: g.hint,
+        isDefault: idx === 0,
+      }));
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        categorySlug: p.categorySlug,
+        format: p.format,
+        origin: p.origin,
+        originCodes: [...p.originCodes],
+        beanCategory:
+          p.beanType.toLowerCase().includes('phối trộn')
+            ? 'blend'
+            : p.beanType.toLowerCase().includes('arabica')
+              ? 'arabica'
+              : 'robusta',
+        beanType: p.beanType,
+        processMethod: p.processMethod,
+        roastLevel: p.roastLevel,
+        roastLabel: p.roastLabel,
+        acidityScore: p.acidityScore,
+        bitternessScore: p.bitternessScore,
+        bodyScore: p.bodyScore,
+        flavorNotes: [...p.flavorNotes],
+        recommendedBrews: [...p.recommendedBrews],
+        shortDescription: p.shortDescription,
+        imageUrl: p.imageUrl,
+        imageAlt: p.imageAlt,
+        imageCaption: p.imageCaption,
+        imageWidth: p.imageWidth,
+        imageHeight: p.imageHeight,
+        isFeatured: p.isFeatured,
+        badgeText: p.badgeText ?? null,
+        lowestPrice: productService.getLowestPrice(p),
+        isOutOfStock: productService.isProductOutOfStock(p),
+        variants: p.variants.map((v) => ({
+          id: v.id,
+          sku: v.sku,
+          weightGrams: v.weightGrams,
+          price: v.price,
+          stockQuantity: v.stockQuantity,
+        })),
+        grindOptions: grinds,
+      };
+    });
+
+    const seenProductUrls = [];
+    const productApiFetch = async (url, init) => {
+      const parsedUrl = new URL(String(url));
+      seenProductUrls.push(parsedUrl.pathname + parsedUrl.search);
+
+      if (init?.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+
+      if (parsedUrl.pathname === '/api/v1/categories') {
+        return new Response(JSON.stringify(mockApiCategories), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (parsedUrl.pathname === '/api/v1/products') {
+        const sp = parsedUrl.searchParams;
+        const limit = Number(sp.get('limit') ?? '20');
+        const offset = Number(sp.get('offset') ?? '0');
+        let list = [...mockApiProducts];
+
+        const q = (sp.get('q') ?? '').trim().toLowerCase();
+        if (q) {
+          list = list.filter((item) =>
+            [item.name, item.origin, item.beanType, item.shortDescription, ...item.flavorNotes]
+              .join(' ')
+              .toLowerCase()
+              .includes(q),
+          );
+        }
+        const origin = sp.get('origin');
+        if (origin) list = list.filter((item) => item.originCodes.includes(origin));
+        const bean = sp.get('bean');
+        if (bean) list = list.filter((item) => item.beanCategory === bean);
+        const format = sp.get('format');
+        if (format) list = list.filter((item) => item.format === format);
+        const roast = sp.get('roast');
+        if (roast) list = list.filter((item) => item.roastLevel === roast);
+        const brew = sp.get('brew');
+        if (brew) list = list.filter((item) => item.recommendedBrews.includes(brew));
+        if (sp.get('stock') === 'in_stock') {
+          list = list.filter((item) => !item.isOutOfStock);
+        }
+        const category = sp.get('category');
+        if (category) list = list.filter((item) => item.categorySlug === category);
+        const sort = sp.get('sort');
+        if (sort === 'price_asc') list.sort((a, b) => a.lowestPrice - b.lowestPrice || a.id - b.id);
+        if (sort === 'price_desc') list.sort((a, b) => b.lowestPrice - a.lowestPrice || a.id - b.id);
+
+        return new Response(
+          JSON.stringify({
+            items: list.slice(offset, offset + limit),
+            total: list.length,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      const relatedMatch = parsedUrl.pathname.match(/^\/api\/v1\/products\/([^/]+)\/related$/);
+      if (relatedMatch) {
+        const slug = decodeURIComponent(relatedMatch[1]);
+        const exists = mockApiProducts.find((item) => item.slug === slug);
+        if (!exists) {
+          return new Response(JSON.stringify({ detail: 'Không tìm thấy sản phẩm.' }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        const limit = Number(parsedUrl.searchParams.get('limit') ?? '3');
+        const related = mockApiProducts.filter((item) => item.slug !== slug).slice(0, limit);
+        return new Response(JSON.stringify(related), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const detailMatch = parsedUrl.pathname.match(/^\/api\/v1\/products\/([^/]+)$/);
+      if (detailMatch) {
+        const slug = decodeURIComponent(detailMatch[1]);
+        const found = mockApiProducts.find((item) => item.slug === slug);
+        if (!found) {
+          return new Response(JSON.stringify({ detail: 'Không tìm thấy dòng cà phê bạn yêu cầu.' }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify(found), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ detail: 'Not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+
+    const mockApiClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      fetchImpl: productApiFetch,
+    });
+
+    // 7.1 Categories API (4 categories)
+    const apiCategories = await productService.fetchCategories({ client: mockApiClient });
+    assert.equal(apiCategories.length, 4);
+    assert.deepEqual(
+      apiCategories.map((c) => c.slug),
+      ['ca-phe-hat', 'rang-xay-pha-phin', 'rang-xay-pha-may', 'rang-xay-pour-over'],
+    );
+    phase5a2Checks += 1;
+
+    // 7.2 Pagination-safe fetchAllActiveProducts (8 products, 18 variants, static /images/*.webp preserved)
+    const pagedCatalog = await productService.fetchAllActiveProducts({
+      client: mockApiClient,
+      pageSize: 3,
+    });
+    assert.equal(pagedCatalog.total, 8);
+    assert.equal(pagedCatalog.items.length, 8);
+    assert.equal(
+      pagedCatalog.items.reduce((sum, p) => sum + p.variants.length, 0),
+      18,
+    );
+    assert.ok(
+      pagedCatalog.items.every((p) => p.imageUrl.startsWith('/images/') && !p.imageUrl.includes('127.0.0.1')),
+      'Static Frontend /images/*.webp paths must never be prefixed with VITE_API_BASE_URL',
+    );
+    phase5a2Checks += 1;
+
+    // 7.3 Vietnamese search, 6 filters, category, and price sorting via API query params
+    const vnSearch = await productService.fetchProducts(
+      { q: 'Cầu Đất', origin: 'cau-dat', bean: 'arabica', format: 'whole_bean', roast: 'medium', brew: 'pour_over', stock: 'in_stock', sort: 'price_asc' },
+      { client: mockApiClient },
+    );
+    assert.equal(vnSearch.total, 1);
+    assert.equal(vnSearch.items[0].slug, 'arabica-cau-dat-da-lat');
+
+    const sortedDesc = await productService.fetchProducts(
+      { sort: 'price_desc', limit: 50 },
+      { client: mockApiClient },
+    );
+    assert.equal(sortedDesc.total, 8);
+    assert.ok(
+      productService.getLowestPrice(sortedDesc.items[0]) >=
+        productService.getLowestPrice(sortedDesc.items[sortedDesc.items.length - 1]),
+    );
+    phase5a2Checks += 1;
+
+    // 7.4 Product detail + related + 404 vs network error (no mock fallback) + Backend grindOptions direct trust
+    const detail101 = await productService.fetchProductBySlug('robusta-buon-ma-thuot-rang-moc', {
+      client: mockApiClient,
+    });
+    assert.ok(detail101);
+    assert.equal(detail101.id, 101);
+    assert.ok(Array.isArray(detail101.grindOptions) && detail101.grindOptions.length > 0);
+
+    // Custom Backend grindOptions must be returned verbatim without local re-inference
+    const customGrindProduct = {
+      ...detail101,
+      grindOptions: [
+        { id: 'cold_brew', label: 'Xay thô riêng từ Backend', hint: 'Chỉ dùng từ API', isDefault: true },
+      ],
+    };
+    assert.deepEqual(
+      productService.getGrindOptionsForProduct(customGrindProduct).map((g) => g.label),
+      ['Xay thô riêng từ Backend'],
+    );
+
+    const related101 = await productService.fetchRelatedProducts('robusta-buon-ma-thuot-rang-moc', 3, {
+      client: mockApiClient,
+    });
+    assert.equal(related101.length, 3);
+    assert.ok(related101.every((item) => item.slug !== 'robusta-buon-ma-thuot-rang-moc'));
+
+    const notFoundProduct = await productService.fetchProductBySlug('khong-ton-tai-slug', {
+      client: mockApiClient,
+    });
+    assert.equal(notFoundProduct, null, 'HTTP 404 must return null');
+
+    const offlineApiClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      fetchImpl: async () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    await assert.rejects(
+      () => productService.fetchProducts({}, { client: offlineApiClient }),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'network',
+    );
+    await assert.rejects(
+      () => productService.fetchProductBySlug('robusta-buon-ma-thuot-rang-moc', { client: offlineApiClient }),
+      (err) => apiClientMod.isApiError(err) && err.kind === 'network',
+    );
+    phase5a2Checks += 1;
+
+    // 7.5 Race condition guard via AbortController
+    const raceController = new AbortController();
+    const slowRaceClient = apiClientMod.createApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      fetchImpl: (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
+        }),
+    });
+    const staleSearch = productService.fetchProducts({ q: 'old' }, { client: slowRaceClient, signal: raceController.signal });
+    raceController.abort();
+    await assert.rejects(
+      () => staleSearch,
+      (err) => apiClientMod.isApiError(err) && err.isAborted,
+    );
+    phase5a2Checks += 1;
+
+    // 7.6 Taste Guide 500/500 Manhattan verification directly on API-mapped ProductOut[] catalog
+    let apiTasteCombos = 0;
+    for (const brewMethod of allBrewMethods) {
+      for (let acidity = 1; acidity <= 5; acidity += 1) {
+        for (let bitterness = 1; bitterness <= 5; bitterness += 1) {
+          for (let body = 1; body <= 5; body += 1) {
+            apiTasteCombos += 1;
+            const taste = { acidity, bitterness, body };
+            const fromApi = productService.recommendCoffeeByTaste({
+              brewMethod,
+              taste,
+              products: pagedCatalog.items,
+            });
+            const fromBaseline = productService.recommendCoffeeByTaste({
+              brewMethod,
+              taste,
+              products: allProducts,
+            });
+            assert.equal(fromApi.reason, 'matched');
+            assert.equal(fromApi.recommendation?.product.id, fromBaseline.recommendation?.product.id);
+            assert.equal(fromApi.recommendation?.distance, fromBaseline.recommendation?.distance);
+          }
+        }
+      }
+    }
+    assert.equal(apiTasteCombos, 500);
+    phase5a2Checks += 1;
+
+    // 7.7 Live Cart Hydration: persistence, price change, out-of-stock, unavailable, stock cap, offline preservation
+    const liveMem = makeMemoryStorage();
+    const apiCatalog = pagedCatalog.items;
+    const p101 = apiCatalog.find((p) => p.id === 101);
+    const p102 = apiCatalog.find((p) => p.id === 102);
+    assert.ok(p101 && p102);
+
+    const addedA = cartService.addToCartState(
+      [],
+      {
+        productId: p101.id,
+        variantId: p101.variants[0].id,
+        grindId: p101.grindOptions[0].id,
+        quantity: 3,
+      },
+      apiCatalog,
+    );
+    assert.equal(addedA.result.ok, true);
+    const addedB = cartService.addToCartState(
+      addedA.items,
+      {
+        productId: p102.id,
+        variantId: p102.variants[0].id,
+        grindId: p102.grindOptions[0].id,
+        quantity: 2,
+      },
+      apiCatalog,
+    );
+    assert.equal(addedB.result.ok, true);
+    cartService.saveCartToStorage(addedB.items, liveMem);
+
+    // When Backend is offline/loading, readRawCartFromStorage preserves stored items untouched (NEVER wipes cart!)
+    const rawWhileOffline = cartService.readRawCartFromStorage(liveMem);
+    assert.equal(rawWhileOffline.storedItems.length, 2);
+    assert.equal(rawWhileOffline.storedItems[0].quantity, 3);
+    assert.equal(rawWhileOffline.storedItems[1].quantity, 2);
+
+    // Mutated Backend catalog: p101 price +10.000₫ & stock drops to 2; p102 goes out of stock (0)
+    const mutatedBackendCatalog = apiCatalog.map((p) => {
+      if (p.id === 101) {
+        return {
+          ...p,
+          variants: p.variants.map((v, idx) =>
+            idx === 0 ? { ...v, price: v.price + 10000, stockQuantity: 2 } : v,
+          ),
+        };
+      }
+      if (p.id === 102) {
+        return {
+          ...p,
+          isOutOfStock: true,
+          variants: p.variants.map((v) => ({ ...v, stockQuantity: 0 })),
+        };
+      }
+      return p;
+    });
+
+    const hydratedChanged = cartService.hydrateCartItems(
+      [
+        ...rawWhileOffline.storedItems,
+        {
+          productId: 9999,
+          variantId: 99999,
+          grindId: 'phin',
+          weightGrams: 250,
+          quantity: 1,
+        },
+      ],
+      mutatedBackendCatalog,
+    );
+    assert.equal(hydratedChanged.resolvedItems.length, 1);
+    assert.equal(hydratedChanged.resolvedItems[0].quantity, 2, 'Quantity must clamp to new Backend stock');
+    assert.equal(
+      hydratedChanged.resolvedItems[0].unitPrice,
+      p101.variants[0].price + 10000,
+      'Unit price must strictly use latest Backend price',
+    );
+    assert.equal(
+      hydratedChanged.resolvedItems[0].lineTotal,
+      (p101.variants[0].price + 10000) * 2,
+    );
+    const noticeTypes = new Set(hydratedChanged.notices.map((n) => n.type));
+    assert.ok(noticeTypes.has('price_changed'), 'Must emit price_changed notice');
+    assert.ok(noticeTypes.has('adjusted_stock'), 'Must emit adjusted_stock notice');
+    assert.ok(noticeTypes.has('removed_out_of_stock'), 'Must emit removed_out_of_stock notice');
+    assert.ok(noticeTypes.has('removed_unavailable'), 'Must emit removed_unavailable notice');
+    phase5a2Checks += 1;
+
     console.log('TNX_FRONTEND_QA_ALL_SUITES_PASSED');
     console.log(
       JSON.stringify({
@@ -1107,6 +1591,7 @@ try {
           uiJargonCount: jargonMatches.length,
           webglLeftovers: webglMatches.length,
           legacyImgRefs: legacyImgMatches.length,
+          uiMockRefs: uiMockMatches.length,
         },
         architecture: {
           routerFilesCount: routerFiles.length,
@@ -1128,6 +1613,13 @@ try {
         phase5a1: {
           suiteGroupsPassed: phase5a1Checks,
           guestTokenHexLength: tokenA1.length,
+        },
+        phase5a2: {
+          suiteGroupsPassed: phase5a2Checks,
+          apiCatalogProducts: pagedCatalog.items.length,
+          apiCatalogVariants: pagedCatalog.items.reduce((sum, p) => sum + p.variants.length, 0),
+          apiTasteCombinationsVerified: apiTasteCombos,
+          liveHydrationNoticeTypes: Array.from(noticeTypes).sort(),
         },
       }),
     );

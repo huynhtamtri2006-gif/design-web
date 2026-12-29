@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Info,
   Loader2,
+  RotateCcw,
   ShieldAlert,
   ShoppingBag,
   Truck,
@@ -28,7 +29,23 @@ import type {
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { storedItems, items, totalItems, totalAmount, clearCart } = useCart();
+  const {
+    storedItems,
+    items,
+    totalItems,
+    totalAmount,
+    catalogProducts,
+    catalogStatus,
+    catalogError,
+    isCartVerified,
+    refreshCatalog,
+    clearCart,
+  } = useCart();
+
+  const hasStoredItems = storedItems.length > 0;
+  const isVerifyingCart =
+    hasStoredItems && (catalogStatus === 'loading' || catalogStatus === 'idle');
+  const isVerificationError = hasStoredItems && catalogStatus === 'error';
 
   const [form, setForm] = useState<CheckoutFormInput>(EMPTY_CHECKOUT_FORM);
   const [errors, setErrors] = useState<CheckoutFormErrors>({});
@@ -92,7 +109,7 @@ export function CheckoutPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmittingRef.current) return;
+    if (isSubmittingRef.current || !isCartVerified) return;
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -102,6 +119,7 @@ export function CheckoutPage() {
       const outcome = createSimulatedOrder({
         form,
         cartItems: storedItems,
+        catalog: catalogProducts,
       });
 
       if (!outcome.ok) {
@@ -153,8 +171,67 @@ export function CheckoutPage() {
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          {/* Không cho đặt hàng khi giỏ hàng trống */}
-          {items.length === 0 ? (
+          {/* Khóa đặt hàng khi chưa xác minh được giỏ hàng với Backend hoặc giỏ trống */}
+          {isVerifyingCart ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Đang xác minh giỏ hàng trước khi đặt hàng"
+              className="mx-auto max-w-[720px] rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8"
+            >
+              <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                Đang xác minh giá và tồn kho giỏ hàng...
+              </h2>
+              <p className="mt-2 text-[14px] text-[var(--color-text-muted)]">
+                Vui lòng chờ trong giây lát để hệ thống đối chiếu {totalItems} sản phẩm với danh
+                mục máy chủ trước khi đặt hàng.
+              </p>
+              <div className="mt-5 space-y-3">
+                <div className="tnx-skeleton h-14 w-full rounded-[var(--tnx-radius-sm)]" />
+                <div className="tnx-skeleton h-14 w-full rounded-[var(--tnx-radius-sm)]" />
+              </div>
+            </div>
+          ) : isVerificationError ? (
+            <div
+              role="alert"
+              className="tnx-soft-fade mx-auto max-w-[720px] rounded-[var(--card-radius)] border border-[var(--color-error)]/30 bg-[var(--color-error-soft)] p-6 sm:p-8"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-error)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                    Chưa thể đặt hàng do chưa xác minh được giỏ hàng
+                  </h2>
+                  <p className="mt-2 text-[14.5px] leading-[1.65] text-[var(--color-text-muted)]">
+                    {catalogError ??
+                      'Không thể kết nối máy chủ để xác minh giá và tồn kho hiện tại.'}
+                  </p>
+                  <p className="mt-2 text-[13.5px] leading-[1.6] text-[var(--color-text)]">
+                    Giỏ hàng của bạn vẫn được giữ nguyên trên trình duyệt. Hãy nhấn Thử lại để đồng
+                    bộ trước khi tiếp tục.
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      onClick={() => void refreshCatalog()}
+                    >
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Thử lại</span>
+                    </Button>
+                    <ButtonLink to="/cart" variant="outline" size="md">
+                      Quay lại giỏ hàng
+                    </ButtonLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
             <div className="tnx-soft-fade mx-auto flex max-w-[680px] flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center sm:px-10">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
                 <ShoppingBag className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />

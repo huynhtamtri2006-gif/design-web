@@ -7,11 +7,12 @@ import {
   CheckCircle2,
   Minus,
   Plus,
+  RotateCcw,
   ShoppingBag,
   Trash2,
   X,
 } from 'lucide-react';
-import { ButtonLink } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { CoffeeImage } from '../components/ui/CoffeeImage';
 import { PageBanner } from '../components/ui/PageBanner';
 import { useCart } from '../context/CartContext';
@@ -20,16 +21,25 @@ import type { CartActionResult } from '../types/cart';
 
 export function CartPage() {
   const {
+    storedItems,
     items,
     totalItems,
     totalAmount,
     syncNotices,
+    catalogStatus,
+    catalogError,
+    isCartVerified,
+    refreshCatalog,
     updateQuantity,
     removeItem,
     clearCart,
     dismissSyncNotices,
     getVariantQuantityInCart,
   } = useCart();
+
+  const hasStoredItems = storedItems.length > 0;
+  const isVerifyingCart = hasStoredItems && (catalogStatus === 'loading' || catalogStatus === 'idle');
+  const isVerificationError = hasStoredItems && catalogStatus === 'error';
 
   const [actionFeedback, setActionFeedback] = useState<{
     tick: number;
@@ -154,8 +164,70 @@ export function CartPage() {
             </div>
           )}
 
-          {/* Trạng thái Giỏ hàng trống */}
-          {items.length === 0 ? (
+          {/* Trạng thái Đang xác minh / Lỗi xác minh / Giỏ hàng trống / Giỏ hàng đã đồng bộ */}
+          {isVerifyingCart ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Đang đồng bộ giá và tồn kho giỏ hàng từ máy chủ"
+              className="mx-auto max-w-[760px] rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8"
+            >
+              <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                Đang đồng bộ giá và tồn kho giỏ hàng...
+              </h2>
+              <p className="mt-2 text-[14px] text-[var(--color-text-muted)]">
+                Hệ thống đang kiểm tra lại giá bán và tồn kho hiện tại từ máy chủ cho {totalItems}{' '}
+                sản phẩm bạn đã chọn.
+              </p>
+              <div className="mt-6 space-y-4">
+                <div className="tnx-skeleton h-20 w-full rounded-[var(--tnx-radius-sm)]" />
+                <div className="tnx-skeleton h-20 w-full rounded-[var(--tnx-radius-sm)]" />
+              </div>
+            </div>
+          ) : isVerificationError ? (
+            <div
+              role="alert"
+              className="tnx-soft-fade mx-auto max-w-[760px] rounded-[var(--card-radius)] border border-[var(--color-error)]/30 bg-[var(--color-error-soft)] p-6 sm:p-8"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-error)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                    Chưa thể xác minh giá và tồn kho giỏ hàng
+                  </h2>
+                  <p className="mt-2 text-[14.5px] leading-[1.65] text-[var(--color-text-muted)]">
+                    {catalogError ??
+                      'Không thể kết nối máy chủ để kiểm tra danh mục sản phẩm hiện tại.'}
+                  </p>
+                  <p className="mt-2 text-[13.5px] leading-[1.6] text-[var(--color-text)]">
+                    Giỏ hàng gồm <strong className="tabular-nums">{storedItems.length} dòng</strong>{' '}
+                    (<strong className="tabular-nums">{totalItems} gói</strong>) của bạn vẫn được
+                    giữ nguyên trên trình duyệt và chưa bị xóa. Vui lòng thử lại để xác minh trước
+                    khi đặt hàng.
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      onClick={() => void refreshCatalog()}
+                    >
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Thử lại</span>
+                    </Button>
+                    <Button type="button" variant="outline" size="md" disabled>
+                      <span>Tiến hành đặt hàng</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
             <div className="tnx-soft-fade mx-auto flex max-w-[680px] flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center sm:px-10">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
                 <ShoppingBag className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
@@ -416,15 +488,22 @@ export function CartPage() {
                   </div>
 
                   <p className="mt-3 text-[12.5px] leading-[1.6] text-[var(--color-text-muted)]">
-                    Giá tham khảo đồng bộ theo danh mục mẫu. Chưa bao gồm phí vận chuyển và chưa áp
-                    dụng mã giảm giá.
+                    Giá và tồn kho được đồng bộ trực tiếp theo danh mục hiện tại từ máy chủ. Chưa
+                    bao gồm phí vận chuyển và chưa áp dụng mã giảm giá.
                   </p>
 
                   <div className="mt-6 flex flex-col gap-3">
-                    <ButtonLink to="/checkout" variant="primary" size="lg" className="w-full">
-                      <span>Tiến hành đặt hàng</span>
-                      <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                    </ButtonLink>
+                    {isCartVerified ? (
+                      <ButtonLink to="/checkout" variant="primary" size="lg" className="w-full">
+                        <span>Tiến hành đặt hàng</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </ButtonLink>
+                    ) : (
+                      <Button type="button" variant="primary" size="lg" disabled className="w-full">
+                        <span>Tiến hành đặt hàng</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </Button>
+                    )}
                     <ButtonLink to="/products" variant="outline" size="md" className="w-full">
                       Tiếp tục mua sắm
                     </ButtonLink>

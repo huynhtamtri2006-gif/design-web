@@ -1,25 +1,50 @@
 # Theo dõi Tiến độ Dự án — TIỆM NGÀY XƯA (DESIGN WEB COFFEE)
 
-> **Cập nhật lần cuối:** 28/12/2026 *(ĐÃ NGHIỆM THU THỦ CÔNG TOÀN BỘ GIAI ĐOẠN 4D — Sẵn sàng commit tài liệu, push & tạo Pull Request vào `main`)*  
-> **Trạng thái hiện tại:** **ĐÃ HOÀN THÀNH & NGHIỆM THU THỦ CÔNG TOÀN BỘ GIAI ĐOẠN 4D (`4D.0–4D.4`)** trên nhánh `feat/phase-4d-order-rest-api` (3 commit cục bộ sau `main` `4268411`: `a2bb997` → `88bddee` → `5368bd5`):
-> * **Các mốc đã hoàn thành trong Giai đoạn 4D:**
->   * **Phase 4D.0:** Phân tích kiến trúc & chốt 4 quyết định nghiệp vụ (đã nghiệm thu).
->   * **Phase 4D.1 (`a2bb997`):** `security.py`, `rate_limit.py`, `schemas/order.py` + `103` unit tests.
->   * **Phase 4D.2 (`88bddee`):** `order_service.py`, `routers/orders.py`, cập nhật `main.py` + `16` API tests.
->   * **Phase 4D.3 (`5368bd5`):** `test_order_concurrency.py` (`15` tests đa kết nối PostgreSQL, Rollback Fault Injection 4 mốc, Session clean, cleanup khi fail), ASGI chunked `413` không `Content-Length`, OpenAPI `503` & mục `Known Limitations` trong `backend/README.md`.
->   * **Phase 4D.4 (Đã nghiệm thu thủ công 1–10):** Hoàn tất Final Code Review (`0` lỗi mới, `0` secrets, `0` tệp hạn chế bị sửa), `pip check` sạch, Alembic `0001 (head)` `0` drift trên cả 2 DB, **`11/11` Live HTTP Smoke Test PASS** trên Uvicorn cô lập (`127.0.0.1:8001` → `tiem_ngay_xua_test`), chủ dự án đã nghiệm thu trực tiếp **kiểm thử thủ công 1–9** bằng Swagger UI cổng `8001` và pgAdmin 4 trên `tiem_ngay_xua_test`, sau đó hoàn tất **kiểm thử 10** khôi phục sạch `tiem_ngay_xua_test` (`v1011: 16 → 18`, tổng tồn kho `213`, `orders=0`, `order_items=0`) và chạy lại toàn bộ **`215/215` pytest PASS** (`6.10s`).
-> * **Kết quả kiểm thử tổng hợp:**
->   * Frontend SSR: **`22/22` PASS** · Manhattan Taste Recommendation: **`500/500` PASS** · HTTP Smoke Test Phase 4C: **`22/22` PASS**.
->   * Backend pytest: **`215/215` PASS** (`80` hồi quy 4B–4C + `36` Security + `10` Rate Limit + `57` Schemas + `17` Order API + `15` Concurrency/Rollback/Session), `1` cảnh báo upstream (`StarletteDeprecationWarning` từ `fastapi/testclient.py`).
->   * Live HTTP Smoke Test 4D.4 (`127.0.0.1:8001` → `tiem_ngay_xua_test`): **`11/11` PASS** & Nghiệm thu thủ công Swagger UI + pgAdmin 4 (`1–10`): **PASS**.
-> * **Trạng thái Database (`tiem_ngay_xua` & `tiem_ngay_xua_test`):** Khớp 100% baseline — **8 sản phẩm**, **18 biến thể** (`0` sai lệch từng biến thể, `v1011 = 18`), **64 bản ghi danh mục** mỗi database, tổng tồn kho **`213`**, **`orders = 0`**, **`order_items = 0`**, Alembic revision **`0001`** (`0` drift); `frontend/` giữ nguyên `0` tệp thay đổi.
-> * **Các giới hạn kỹ thuật hiện tại (Known Limitations — đồng bộ với `backend/README.md`):**
->   1. **Rate Limiting in-memory:** Lưu trong RAM tiến trình đơn (không chia sẻ giữa nhiều worker, mất trạng thái khi restart); cân nhắc **Redis** khi triển khai nhiều worker.
->   2. **Guest Token (`X-Guest-Token`):** Backend kiểm tra định dạng 256-bit; Frontend sử dụng **`crypto.getRandomValues`** tại **Giai đoạn 5A**.
->   3. **`DELETE /api/v1/orders`:** Giới hạn của bản demo (xóa thật + xóa `idempotency_key` gắn kèm + không hoàn tồn kho); nghiên cứu **Soft Delete**, tách lưu **Idempotency** và **nghiệp vụ hủy đơn** khi chuyển sang thương mại thật.
->   4. **Deadlock:** Khóa `ORDER BY variant_id ASC FOR UPDATE` giúp giảm mạnh nguy cơ deadlock nhưng không loại trừ tuyệt đối; cân nhắc **`lock_timeout`** và **bounded retry** khi mở rộng.
->   5. **`StarletteDeprecationWarning`:** Cảnh báo upstream (`httpx` vs `httpx2` trong `fastapi/testclient.py`), xử lý trong đợt bảo trì dependencies riêng.
-> * **Mốc tiếp tục:** **Chờ chủ dự án xác nhận** để commit cập nhật `docs/progress.md`, push nhánh `feat/phase-4d-order-rest-api` và mở Pull Request vào `main`.
+> **Cập nhật lần cuối:** 29/12/2026 *(FINAL REVIEW & FINAL CHECKPOINT — Hoàn thành nghiệm thu Responsive thủ công và tổng kết toàn bộ Giai đoạn 5A.0–5A.4 trên nhánh `feat/phase-5a-frontend-backend-integration` — chờ chủ dự án xác nhận trước khi commit, push & tạo PR)*
+> **Trạng thái hiện tại:** **SẴN SÀNG FINAL CHECKPOINT & PULL REQUEST CHO GIAI ĐOẠN 5A (`Frontend ↔ Backend Integration`)** trên nhánh `feat/phase-5a-frontend-backend-integration` (`HEAD = 12bc29a`, chỉ còn `docs/progress.md` chưa commit):
+> * **Tổng hợp các bước đã hoàn thành trong Phase 5A (`5A.0 – 5A.4`):**
+>   * **Giai đoạn 1–3E.3 (Frontend Freeze):** Hoàn thành & merge `main` (PR #1–#3).
+>   * **Giai đoạn 4A–4D (PostgreSQL 8 bảng, FastAPI, Product API, Catalog 8 SP / 18 biến thể, Taste Guide Manhattan & Order API):** Hoàn thành & merge `main` (PR #4–#8 — `9c34d04`).
+>   * **Giai đoạn 5A.0:** Commit **`5ce35f6`** (`docs(integration): audit frontend and plan backend API integration`).
+>   * **Giai đoạn 5A.1:** Commit **`932ed43`** (`feat(frontend): add fetch API client, CSPRNG guest session service, and aligned API DTO types`).
+>   * **Giai đoạn 5A.2:** Commit **`3f60e49`** (`feat(frontend): integrate product REST API, live taste guide, and backend cart hydration` — `7/7` kiểm thử thủ công PASS).
+>   * **Giai đoạn 5A.3:** Commit **`12bc29a`** (`feat(frontend): integrate order REST API, persistent idempotency key, and guest order history` — Test `1–10` & kiểm thử bổ sung `A/B/C` PASS).
+>   * **Giai đoạn 5A.4 (đã nghiệm thu Responsive thủ công — chờ xác nhận commit):** Không sửa mã nguồn nghiệp vụ, không thêm dependency, không đổi schema; toàn bộ kiểm thử tự động, kiểm thử môi trường, Live HTTP E2E và **Responsive thủ công `4/4` viewport** đều **PASS**.
+> * **Kết quả nghiệm thu Responsive thủ công (đã được chủ dự án xác nhận, không tạo đơn hàng mới):**
+>   * `1440 × 900` (Desktop): **PASS**
+>   * `768 × 1024` (Tablet): **PASS**
+>   * `375 × 812` (Mobile): **PASS**
+>   * `320 × 640` (Small Mobile): **PASS**
+>   * Phạm vi đã kiểm tra: Trang chủ (`/`), Cửa hàng (`/products`), Giỏ hàng (`/cart`), Đặt hàng (`/checkout`), Tài khoản (`/account`) và thao tác menu/tìm kiếm — không phát hiện lỗi giao diện nghiêm trọng.
+> * **Tổng hợp kết quả kiểm thử toàn diện Phase 5A (không suy diễn sai phạm vi):**
+>   * **Frontend Build (`npm --prefix frontend run build`):** **PASS** (`2.77s`, `0` lỗi; chunk chính `index-Bu8LNPI9.js` = `393.71 kB` / `119.53 kB` gzip).
+>   * **Frontend QA (`npm --prefix frontend run test:qa`):** **PASS** (`tsxHexCount=0`, `tsAnyCount=0`, `uiJargonCount=0`, `webglLeftovers=0`, `legacyImgRefs=0`, `uiMockRefs=0`, **`22/22` route SSR PASS**, `500/500` Manhattan baseline + `500/500` API DTO, `7/7` 5A.1, `7/7` 5A.2, `8/8` 5A.3).
+>   * **Backend `pytest`:** **`215/215` PASS** (`7.83s`, `1` cảnh báo upstream `StarletteDeprecationWarning`).
+>   * **Live HTTP E2E (`127.0.0.1:8001` → `tiem_ngay_xua_test`):** **`31/31` PASS** (CORS `OPTIONS 200`, Health, Catalog 8 SP / 18 biến thể, Taste Guide `500/500`, Cart không tạo order + chặn hết hàng `104`, Order `201` & replay `200`, mất phản hồi sau commit + chặn chéo môi trường `8001 → 8000`, `401/404/409/413/422`, Anti-IDOR `404`, `DELETE /orders` giữ giỏ + không hoàn kho + `GET` sau xóa trả `404`).
+>   * **Môi trường & Schema:** `pip check` **PASS** (`No broken requirements found`); `alembic current` & `alembic check` trên cả `tiem_ngay_xua` & `tiem_ngay_xua_test` **PASS** (`0001 (head)`, `0` drift).
+>   * **Automated Browser E2E:** **`NOT RUN`** *(Chrome cục bộ chưa bật Remote Debugging — lỗi `DevToolsActivePort ENOENT`; giữ nguyên trạng thái `NOT RUN`, không suy diễn kết quả HTTP/thủ công thành Automated Browser E2E PASS).*
+> * **Vị trí & Trạng thái lưu trữ script Live HTTP E2E (ngoài cây Git):**
+>   * `C:\Users\DELL\.gemini\antigravity\brain\fe664558-e881-4b94-8084-70ac25879fa5\scratch\verify_5a4_e2e_http.mjs` & `run_live_5a4.ps1` — lưu bền vững trong thư mục `scratch/` của hội thoại, không nằm trong repository Git.
+> * **Trạng thái hai PostgreSQL Database (xác minh chỉ đọc 29/12/2026 — tuyệt đối không ghi vào DEV):**
+>   * `tiem_ngay_xua` (DEV): **64 bản ghi danh mục (`4/5/8/18/19/10`)**, **18/18** biến thể khớp Seed, variant `1011 = 18`, **213 gói tồn kho**, `orders = 0`, `order_items = 0`, Alembic **`0001`**.
+>   * `tiem_ngay_xua_test` (TEST): **64 bản ghi danh mục (`4/5/8/18/19/10`)**, **18/18** biến thể khớp Seed, variant `1011 = 18`, **213 gói tồn kho**, `orders = 0`, `order_items = 0`, Alembic **`0001`**.
+> * **Trạng thái Git & Bảo mật nhánh `feat/phase-5a-frontend-backend-integration`:**
+>   * `HEAD = 12bc29a` (`4` commit so với `main`: `5ce35f6`, `932ed43`, `3f60e49`, `12bc29a`); working tree hiện chỉ có `M docs/progress.md`; `git diff --check` sạch; `0` tệp `.env` thật được theo dõi; `0` thay đổi trong `backend/`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/index.html`, `frontend/src/styles/`; `0` bí mật thật trong toàn bộ diff nhánh (duy nhất 1 chuỗi test âm tính giả lập redaction lỗi `503` trong `qa-verify.mjs`).
+> * **2 tinh chỉnh UI/UX ghi nhận cho giai đoạn sau (chưa sửa trong 5A):**
+>   1. Rút gọn placeholder ô tìm kiếm tại `320px`.
+>   2. Cải thiện khoảng cách nút menu mobile với mép phải.
+> * **Known Limitations (giữ nguyên toàn bộ — không mở rộng ngoài MVP):**
+>   1. **Rate Limiting in-memory:** Lưu trong bộ nhớ 1 tiến trình; cân nhắc **Redis** khi triển khai nhiều worker.
+>   2. **Guest Token (`X-Guest-Token`):** Sinh bằng **`crypto.getRandomValues`** phía Frontend (`tnx_guest_token_v1`).
+>   3. **`DELETE /api/v1/orders`:** Xóa thật đơn + xóa `idempotency_key` gắn kèm, không hoàn tồn kho, không phải nghiệp vụ hủy đơn thương mại.
+>   4. **Deadlock (`SELECT FOR UPDATE`):** Đã khóa theo `variant_id ASC`; cân nhắc `lock_timeout` và bounded retry khi mở rộng.
+>   5. **`StarletteDeprecationWarning`:** Cảnh báo upstream từ `fastapi/testclient.py`, xử lý trong đợt bảo trì dependencies riêng.
+>   6. **Chống trừ giỏ lặp đa tab (`tnx_deducted_orders_v1`):** Cơ chế đọc-kiểm tra-ghi trên `localStorage` không nguyên tử giữa nhiều tab đồng thời và chỉ giữ vòng 20 `orderCode` gần nhất.
+> * **Chuẩn bị Pull Request cho Phase 5A (chờ xác nhận để commit 5A.4 → push → tạo PR):**
+>   * **Base ← Compare:** `main` ← `feat/phase-5a-frontend-backend-integration`
+>   * **PR Title đề xuất:** `feat(integration): connect storefront frontend to FastAPI product and order REST APIs (Phase 5A)`
+>   * **Nội dung tóm tắt PR:** Hoàn thành toàn bộ `5A.0–5A.4` (API Client + CSPRNG Guest Token 256-bit + aligned DTOs, Product REST API + Live Taste Guide Manhattan + Live Cart Hydration, Order REST API + `PendingOrderIntent` Idempotency bền vững Zero PII + Guest Order History + Reload Ownership Verification, End-to-End Integration Testing `31/31` Live HTTP + `215/215` pytest + Frontend Build/QA `22/22` SSR + Manual Responsive `4/4` viewports; `0` thay đổi Backend/Schema/Dependencies; giữ nguyên 6 Known Limitations & 2 tinh chỉnh UI nhỏ cho giai đoạn sau).
+> * **Bước tiếp theo sau khi bạn xác nhận:** Commit `docs/progress.md` cho 5A.4, push nhánh `feat/phase-5a-frontend-backend-integration` và tạo PR merge vào `main` (chưa triển khai Giai đoạn 5B).
 
 ---
 
@@ -45,8 +70,8 @@
 | **Giai đoạn 4B** | **Khởi tạo Python, FastAPI, PostgreSQL (`4B.1–4B.8`):** `backend/.venv` Python `3.12.10`, 8 SQLAlchemy 2.0 ORM models, Alembic `0001_initial_8_tables.py`, 37 bản ghi Seed idempotent, FastAPI `app/main.py` + CORS + `/docs` + `GET /api/v1/health` (`18/18` pytest PASS & nghiệm thu Swagger UI) | **Hoàn thành & đã merge vào `main` (PR #5 — `1acbc91`)** |
 | **Giai đoạn 4C** | **Xây dựng Product REST API (`4C.1–4C.3`):** 4 endpoint `/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/products/{slug}/related` (`limit` `1–6`), lọc/tìm kiếm tiếng Việt/sắp xếp/phân trang/N9/đa vùng trồng, `selectinload` loại bỏ N+1 trên tập thử nghiệm & `77/77` pytest PASS | **Hoàn thành & đã merge vào `main` (PR #6 — `4723073`)** |
 | **Giai đoạn 4C.4** | **Frontend & Product Catalog Refinement (`4C.4.0–4C.4.5`):** Mở rộng danh mục `8` SP / `18` biến thể / `64` bản ghi mỗi DB / `213` tồn kho mẫu / `0` migration, tinh chỉnh Header/Hero/Card và nâng cấp Chọn gu Manhattan (`500/500` tổ hợp PASS) | **Hoàn thành & đã merge vào `main` (PR #7 — `4268411`)** |
-| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng (`4D.0–4D.4`):** Đã commit `4D.1` (`a2bb997`), `4D.2` (`88bddee`), `4D.3` (`5368bd5`); hoàn tất xác minh cuối `4D.4` & nghiệm thu thủ công `1–10` trên Swagger/pgAdmin 4 (`215/215` pytest, `11/11` Live HTTP Smoke Test) | **Hoàn thành & đã nghiệm thu — Chờ xác nhận push & mở PR** |
-| **Giai đoạn 5A** | **Kết nối Frontend với Backend:** Chuyển `productService` & `orderService` sang gọi FastAPI thật (giữ nguyên toàn bộ UI đã Freeze) | Chưa bắt đầu |
+| **Giai đoạn 4D** | **Xây dựng Order API mô phỏng (`4D.0–4D.4`):** 4 endpoint `/api/v1/orders*`, Transaction `FOR UPDATE`, Idempotency 3 lớp, Rate Limit, `215/215` pytest, `11/11` Live HTTP Smoke Test & nghiệm thu thủ công `10/10` | **Hoàn thành & đã merge vào `main` (PR #8 — `9c34d04`)** |
+| **Giai đoạn 5A** | **Kết nối Frontend với Backend (`5A.0–5A.4`):** Đã commit `5A.0` (`5ce35f6`), `5A.1` (`932ed43`), `5A.2` (`3f60e49`), `5A.3` (`12bc29a`); đã hoàn thành & nghiệm thu `5A.4` (`31/31` Live HTTP E2E + `215/215` pytest + Build/QA `22/22` SSR + `pip check` + `alembic check` 2 DB + **Responsive thủ công `4/4` viewport PASS**; Automated Browser E2E `NOT RUN` do `DevToolsActivePort ENOENT`) | **Hoàn thành & đã nghiệm thu — chờ xác nhận commit 5A.4 & PR** |
 | **Giai đoạn 5B** | **Kiểm thử toàn hệ thống:** Kiểm thử luồng End-to-End Frontend ↔ FastAPI ↔ PostgreSQL, xử lý lỗi mạng, CORS & tính toàn vẹn dữ liệu | Chưa bắt đầu |
 | **Giai đoạn 6** | **Deployment và Portfolio Release V1.0:** Hoàn thiện `README.md`, cấu hình môi trường & triển khai bản Full-stack Portfolio cho bạn bè trải nghiệm | Chưa bắt đầu |
 | **Future Roadmap** | **Tạm hoãn (ngoài phạm vi MVP hiện tại):** Authentication JWT, đăng nhập/đăng ký thật, bảng `users`, Admin Dashboard, RBAC, Email/OTP, thanh toán & vận chuyển thật | Tạm hoãn *(Sau V1.0)* |
@@ -415,5 +440,9 @@ Toàn bộ các hạng mục dưới đây được **tạm hoãn chính thức*
 | **Giai đoạn 4D.1 (Security, Rate Limit & Pydantic Order Schemas)** | Tạo `app/core/security.py`, `app/core/rate_limit.py`, `app/schemas/order.py` và 3 bộ test mới (`36 + 10 + 57 = 103` cases); tổng **`183/183` pytest PASS** | **Hoàn thành & đã nghiệm thu (commit `a2bb997`)** |
 | **Giai đoạn 4D.2 (Order Service, Atomic Transaction & REST Router)** | Tạo `app/services/order_service.py`, `app/routers/orders.py`, cập nhật `app/main.py` & `tests/test_orders_api.py` (`16` tests); tổng **`199/199` pytest PASS** | **Hoàn thành & đã nghiệm thu (commit `88bddee`)** |
 | **Giai đoạn 4D.3 (Order API Concurrency, Atomicity & Security Testing)** | `tests/test_order_concurrency.py` (`15` tests), ASGI chunked `413` không `Content-Length`, củng cố `order_service.py` (Session clean `in_transaction() is False`), OpenAPI `503` & mục `Known Limitations` trong `backend/README.md`; tổng **`215/215` pytest PASS** | **Hoàn thành & đã nghiệm thu (commit `5368bd5`)** |
-| **Giai đoạn 4D.4 (Order API Final Verification & Pull Request)** | Final Code Review (`0` lỗi mới, `0` secrets, `0` thay đổi `frontend/`/schema/models/migration/seed), `pip check` PASS, Alembic `0001 (head)` `0` drift trên cả 2 DB, **`11/11` Live HTTP Smoke Test PASS**, nghiệm thu thủ công **1–10** bằng Swagger UI cổng `8001` & pgAdmin 4 trên `tiem_ngay_xua_test` (khôi phục `v1011: 16 → 18`, tổng tồn kho `213`, `orders=0`, `order_items=0`) và chạy lại **`215/215` pytest PASS** | **Hoàn thành & đã nghiệm thu — Chờ xác nhận commit/push/PR** |
-| **Tiếp theo: Giai đoạn 5A (Frontend ↔ Backend API Integration)** | Kết nối `productService` & `orderService` sang `/api/v1` thật, sinh `X-Guest-Token` bằng `crypto.getRandomValues`, giữ nguyên 100% UI đã Freeze | **Chờ nghiệm thu & merge PR Giai đoạn 4D** |
+| **Giai đoạn 4D.4 (Order API Final Verification & Pull Request)** | Final Code Review, `pip check`, Alembic `0001` parity, `11/11` Live HTTP Smoke Test, nghiệm thu thủ công `10/10` Swagger/pgAdmin 4, `215/215` pytest & merge PR #8 vào `main` (`9c34d04`) | **Hoàn thành & đã merge vào `main` (PR #8 — `9c34d04`)** |
+| **Giai đoạn 5A.0 (Frontend & Backend Integration Audit & Planning)** | Đồng bộ `main` (`9c34d04`), tạo nhánh `feat/phase-5a-frontend-backend-integration`, kiểm toán toàn bộ tệp Frontend, đối chiếu 9 API Contract, chạy baseline & chốt lộ trình `5A.1–5A.4` | **Hoàn thành & đã phê duyệt (commit `5ce35f6`)** |
+| **Giai đoạn 5A.1 (API Client, Guest Token CSPRNG & Type Synchronization)** | Tạo `frontend/.env.example`, `vite-env.d.ts`, `apiClient.ts`, `guestSessionService.ts`, `editorialContent.ts`, đồng bộ DTO chặt `types/coffee.ts` & `types/order.ts` và `7/7` nhóm kiểm thử mới trong `qa-verify.mjs`; Frontend Build + `22/22` SSR + `500/500` Manhattan + `215/215` pytest PASS, 2 DB nguyên vẹn (`64/213/0/0`) | **Hoàn thành & đã nghiệm thu (commit `932ed43`)** |
+| **Giai đoạn 5A.2 (Product API, Taste Guide & Live Cart Hydration)** | Nối Product REST API cho `SiteHeader`, `HomePage`, `ProductsPage`, `ProductDetailPage`, `TasteGuideSection`, `UpcomingPage` và Live Cart Hydration trong `CartContext`/`cartService`/`CartPage`/`CheckoutPage` (giữ giỏ khi Backend lỗi, khóa Checkout khi `!isCartVerified`, đủ 4 loại thông báo đổi giá/hết hàng/tồn kho, `uiMockRefs=0`, `7/7` QA 5A.2 + Live HTTP Uvicorn exit 0 + `215/215` pytest + `7/7` kiểm thử thủ công PASS) | **Hoàn thành & đã nghiệm thu (commit `3f60e49`)** |
+| **Giai đoạn 5A.3 (Order REST API, Idempotency & Guest Order History)** | Nối `orderService.ts`, `CheckoutPage.tsx`, `OrderConfirmationPage.tsx`, `AccountPage.tsx`, `CartContext.tsx`, `cartService.ts` sang `POST/GET/DELETE /api/v1/orders*` với `X-Guest-Token`, `Idempotency-Key` bền vững (`tnx_pending_order_v1`, 0 PII, gắn `apiBaseUrl` + `guestTokenFingerprint`), trừ giỏ idempotent theo `orderCode`, bỏ cache `history.state` trên trang xác nhận để luôn xác thực `GET /orders/{code}` khi reload; hoàn thành Manual Acceptance 1–9 + bổ sung A/B/C + restore `18/18` biến thể + `8/8` QA 5A.3 + `215/215` pytest PASS | **Hoàn thành & đã nghiệm thu (commit `12bc29a`)** |
+| **Giai đoạn 5A.4 (End-to-End Integration Testing)** | Kiểm thử tích hợp toàn hệ thống Frontend ↔ FastAPI ↔ PostgreSQL (`31/31` Live HTTP E2E trên Testing DB `8001`, `215/215` pytest, Build & QA `22/22` SSR / `8/8` 5A.3, `pip check`, `alembic check` 2 DB `0` drift, kiểm toán `transientConfirmedOrder` & giới hạn đa tab `tnx_deducted_orders_v1`, **nghiệm thu Responsive thủ công `4/4` viewport `1440×900 / 768×1024 / 375×812 / 320×640` PASS**, 2 DB nguyên vẹn `64/213/0/0`; Automated Browser E2E `NOT RUN` do `DevToolsActivePort ENOENT`) | **Hoàn thành & đã nghiệm thu — chờ xác nhận commit 5A.4 & PR** |

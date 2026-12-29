@@ -11,12 +11,13 @@ import {
 import { ProductCard, ProductCardSkeleton } from '../components/product/ProductCard';
 import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { Button } from '../components/ui/Button';
+import { useCart } from '../context/CartContext';
 import { useRipple } from '../hooks/useRipple';
+import { isApiError } from '../services/apiClient';
 import {
-  getAllProducts,
+  fetchProducts,
   getBeanTypeLabel,
   getBrewMethodLabel,
-  getFilteredCatalogProducts,
   getFormatLabel,
   getOriginFilterOptions,
   getOriginRegionLabel,
@@ -110,38 +111,29 @@ function FilterOptionChip({
   );
 }
 
-function executeCatalogQuery(filters: CatalogFilters): {
-  items: CoffeeProduct[];
-  error: string | null;
-} {
-  try {
-    return {
-      items: getFilteredCatalogProducts(filters),
-      error: null,
-    };
-  } catch {
-    return {
-      items: [],
-      error: 'Chưa thể nạp danh sách cà phê lúc này. Vui lòng nhấn Thử lại hoặc tải lại trang.',
-    };
-  }
-}
+const CATALOG_SEARCH_DEBOUNCE_MS = 200;
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { catalogTotal, catalogVersion, refreshCatalog } = useCart();
+
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [products, setProducts] = useState<CoffeeProduct[]>([]);
+  const [productsTotal, setProductsTotal] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const drawerPanelRef = useRef<HTMLDivElement>(null);
   const drawerCloseBtnRef = useRef<HTMLButtonElement>(null);
   const hasInteractedFilterRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const prevQueryRef = useRef<string | null>(null);
 
   const parsed = useMemo(() => parseCatalogSearchParams(searchParams), [searchParams]);
   const { filters, invalidParams } = parsed;
 
-  const totalCatalogCount = useMemo(() => getAllProducts().length, []);
   const originOptions = useMemo(() => getOriginFilterOptions(), []);
   const activeFilterCount = useMemo(() => countActiveCatalogFilters(filters), [filters]);
 
@@ -160,13 +152,62 @@ export function ProductsPage() {
     [filters],
   );
 
-  const queryOutcome = useMemo(() => {
-    void retryTick;
-    return executeCatalogQuery(filters);
-  }, [filters, retryTick]);
+  // Gọi Product REST API (`GET /api/v1/products`) với AbortController + requestId + debounce 200ms khi gõ từ khóa
+  useEffect(() => {
+    const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
 
-  const products = queryOutcome.items;
-  const loadError = queryOutcome.error;
+    const isQueryTypingChange =
+      prevQueryRef.current !== null && prevQueryRef.current !== filters.query;
+    prevQueryRef.current = filters.query;
+    const delayMs = isQueryTypingChange ? CATALOG_SEARCH_DEBOUNCE_MS : 0;
+
+    setIsLoading(true);
+    setLoadError(null);
+
+    const timer = window.setTimeout(() => {
+      void fetchProducts(
+        {
+          q: filters.query.trim() || undefined,
+          origin: filters.origin,
+          bean: filters.beanType,
+          format: filters.format,
+          roast: filters.roast,
+          brew: filters.brew,
+          stock: filters.stock,
+          sort: filters.sort,
+          limit: 50,
+        },
+        { signal: controller.signal },
+      )
+        .then((result) => {
+          if (requestId !== requestIdRef.current) return;
+          setProducts(result.items);
+          setProductsTotal(result.total);
+          setLoadError(null);
+          setIsLoading(false);
+        })
+        .catch((err: unknown) => {
+          if (requestId !== requestIdRef.current) return;
+          if (isApiError(err) && err.isAborted) return;
+          setProducts([]);
+          setProductsTotal(0);
+          setLoadError(
+            isApiError(err)
+              ? err.message
+              : 'Chưa thể nạp danh sách cà phê lúc này. Vui lòng nhấn Thử lại hoặc tải lại trang.',
+          );
+          setIsLoading(false);
+        });
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filters, catalogVersion, retryTick]);
+
+  const totalCatalogCount = catalogTotal > 0 ? catalogTotal : productsTotal;
 
   /* Đóng ngăn kéo bộ lọc mobile bằng Escape, quản lý focus trap (Tab/Shift+Tab) và khóa cuộn nền */
   useEffect(() => {
@@ -239,9 +280,10 @@ export function ProductsPage() {
   }
 
   function handleRetry() {
-    setIsLoading(true);
     setRetryTick((prev) => prev + 1);
-    setIsLoading(false);
+    if (catalogTotal === 0) {
+      void refreshCatalog();
+    }
   }
 
   function closeMobileDrawer() {
@@ -432,11 +474,19 @@ export function ProductsPage() {
               aria-live="polite"
               className="text-[14px] text-[var(--color-text-on-dark-muted)] tabular-nums"
             >
-              Hiển thị{' '}
-              <strong className="font-semibold text-[var(--color-highlight-on-dark)]">
-                {products.length}
-              </strong>{' '}
-              / {totalCatalogCount} dòng cà phê
+              {isLoading ? (
+                'Đang tải danh mục cà phê...'
+              ) : loadError ? (
+                'Chưa thể tải số lượng sản phẩm'
+              ) : (
+                <>
+                  Hiển thị{' '}
+                  <strong className="font-semibold text-[var(--color-highlight-on-dark)]">
+                    {productsTotal}
+                  </strong>{' '}
+                  / {totalCatalogCount} dòng cà phê
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -555,7 +605,9 @@ export function ProductsPage() {
               <div>
                 <p className="font-display text-[19px] font-medium">Lọc theo tiêu chí</p>
                 <p className="text-[12px] text-[var(--color-text-on-dark-muted)] tabular-nums">
-                  {products.length} / {totalCatalogCount} sản phẩm phù hợp
+                  {isLoading
+                    ? 'Đang cập nhật kết quả...'
+                    : `${productsTotal} / ${totalCatalogCount} sản phẩm phù hợp`}
                 </p>
               </div>
               <button
@@ -573,7 +625,7 @@ export function ProductsPage() {
 
             <div className="flex flex-wrap gap-2.5 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4">
               <Button variant="primary" size="md" onClick={closeMobileDrawer} className="flex-1">
-                Xem {products.length} sản phẩm
+                {isLoading ? 'Đang tải...' : `Xem ${productsTotal} sản phẩm`}
               </Button>
               {hasAnyActiveCondition && (
                 <Button variant="outline" size="md" onClick={handleResetAll}>

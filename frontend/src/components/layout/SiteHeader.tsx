@@ -2,13 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { isApiError } from '../../services/apiClient';
 import {
+  fetchProducts,
   formatVnd,
-  getFeaturedProducts,
   getLowestPrice,
 } from '../../services/productService';
+import type { CoffeeProduct } from '../../types/coffee';
 import { scrollToSectionById } from '../../utils/scroll';
 import { BrandLogo } from '../ui/BrandLogo';
+
+const HEADER_SEARCH_DEBOUNCE_MS = 200;
 
 interface SiteHeaderProps {
   searchQuery?: string;
@@ -35,6 +39,9 @@ export function SiteHeader({
   const [isScrolled, setIsScrolled] = useState(false);
   const [localQuery, setLocalQuery] = useState(searchQuery);
   const [bouncingHref, setBouncingHref] = useState<string | null>(null);
+  const [quickResults, setQuickResults] = useState<CoffeeProduct[]>([]);
+  const [quickSearchLoading, setQuickSearchLoading] = useState(false);
+  const [quickSearchError, setQuickSearchError] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -42,11 +49,57 @@ export function SiteHeader({
   const searchToggleRef = useRef<HTMLButtonElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const navLabelRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const quickSearchRequestIdRef = useRef(0);
 
   const activeQuery = onSearchChange ? searchQuery : localQuery;
-  const hasActiveSearch = activeQuery.trim() !== '';
+  const trimmedQuery = activeQuery.trim();
+  const hasActiveSearch = trimmedQuery !== '';
 
-  const quickResults = hasActiveSearch ? getFeaturedProducts({ query: activeQuery }) : [];
+  /* Tìm kiếm nhanh trực tiếp từ Product REST API (`GET /api/v1/products?q=...`) với debounce + AbortController */
+  useEffect(() => {
+    if (!searchOpen || !hasActiveSearch) {
+      quickSearchRequestIdRef.current += 1;
+      setQuickResults([]);
+      setQuickSearchLoading(false);
+      setQuickSearchError(null);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const requestId = ++quickSearchRequestIdRef.current;
+
+    setQuickSearchLoading(true);
+    setQuickSearchError(null);
+
+    const timer = window.setTimeout(() => {
+      void fetchProducts(
+        { q: trimmedQuery, limit: 6 },
+        { signal: controller.signal },
+      )
+        .then((result) => {
+          if (requestId !== quickSearchRequestIdRef.current) return;
+          setQuickResults(result.items);
+          setQuickSearchError(null);
+          setQuickSearchLoading(false);
+        })
+        .catch((err: unknown) => {
+          if (requestId !== quickSearchRequestIdRef.current) return;
+          if (isApiError(err) && err.isAborted) return;
+          setQuickResults([]);
+          setQuickSearchError(
+            isApiError(err)
+              ? err.message
+              : 'Chưa thể tìm kiếm lúc này. Vui lòng thử lại.',
+          );
+          setQuickSearchLoading(false);
+        });
+    }, HEADER_SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchOpen, hasActiveSearch, trimmedQuery]);
 
   /* Header Scroll Morph: đậm nền và thêm bóng nhẹ tinh tế khi cuộn qua 28px */
   useEffect(() => {
@@ -355,11 +408,19 @@ export function SiteHeader({
             <div aria-live="polite" aria-atomic="true">
               {hasActiveSearch && (
                 <div className="mt-3 border-t border-[var(--color-border-dark)] pt-3">
-                  {quickResults.length > 0 ? (
+                  {quickSearchLoading ? (
+                    <p className="text-[14px] text-[var(--color-text-on-dark-muted)]">
+                      Đang tìm kiếm &ldquo;{trimmedQuery}&rdquo;...
+                    </p>
+                  ) : quickSearchError ? (
+                    <p className="text-[14px] text-[var(--color-highlight-on-dark)]">
+                      {quickSearchError}
+                    </p>
+                  ) : quickResults.length > 0 ? (
                     <>
                       <p className="sr-only">
                         Tìm thấy {quickResults.length} sản phẩm phù hợp với từ khóa{' '}
-                        {activeQuery.trim()}.
+                        {trimmedQuery}.
                       </p>
                       <ul className="divide-y divide-[var(--color-border-dark)]">
                         {quickResults.map((product) => (
@@ -385,7 +446,7 @@ export function SiteHeader({
                     </>
                   ) : (
                     <p className="text-[14px] text-[var(--color-text-on-dark-muted)]">
-                      Chưa có dòng cà phê nào khớp với từ khóa &ldquo;{activeQuery.trim()}&rdquo;.
+                      Chưa có dòng cà phê nào khớp với từ khóa &ldquo;{trimmedQuery}&rdquo;.
                     </p>
                   )}
                 </div>

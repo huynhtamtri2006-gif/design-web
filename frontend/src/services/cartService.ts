@@ -5,13 +5,28 @@ import type {
   ResolvedCartItem,
   StoredCartItem,
 } from '../types/cart';
-import type { GrindOptionId } from '../types/coffee';
+import type { CoffeeProduct, GrindOptionId } from '../types/coffee';
+import type { OrderCreateItemIn } from '../types/order';
 import {
+  findProductAndVariantInCatalog,
+  formatVnd,
+  getAllProducts,
   getGrindOptionsForProduct,
-  getProductAndVariantByIds,
 } from './productService';
 
 export const CART_STORAGE_KEY = 'tnx_cart_v1';
+export const DEDUCTED_ORDER_CODES_STORAGE_KEY = 'tnx_deducted_orders_v1';
+const MAX_TRACKED_DEDUCTED_ORDERS = 20;
+
+const VALID_GRIND_IDS: ReadonlySet<string> = new Set([
+  'whole_bean',
+  'phin',
+  'espresso',
+  'pour_over',
+  'cold_brew',
+]);
+
+const VALID_WEIGHTS: ReadonlySet<number> = new Set([250, 500, 1000]);
 
 export interface StorageAdapter {
   getItem: (key: string) => string | null;
@@ -39,6 +54,12 @@ function getVariantTotalQuantity(
   }, 0);
 }
 
+export interface RawStoredCartResult {
+  storedItems: StoredCartItem[];
+  notices: CartSyncNotice[];
+  wasSanitized: boolean;
+}
+
 export interface HydratedCartState {
   storedItems: StoredCartItem[];
   resolvedItems: ResolvedCartItem[];
@@ -47,11 +68,162 @@ export interface HydratedCartState {
 }
 
 /**
- * Kiểm tra tính hợp lệ của dữ liệu giỏ hàng và đồng bộ giá + tồn kho thực tế từ productService.
- * - Loại bỏ mục hỏng cấu trúc, biến thể không còn tồn tại hoặc đã tạm hết hàng.
- * - Gộp dòng trùng (cùng variantId + grindId) và điều chỉnh số lượng không vượt tồn kho mẫu.
+ * Đọc & kiểm tra cú pháp thuần túy của dữ liệu giỏ hàng lưu trong localStorage
+ * mà KHÔNG phụ thuộc danh mục Backend.
+ * - Bảo đảm KHÔNG BAO GIỜ xóa nhầm giỏ hàng chỉ vì Backend chưa tải xong hoặc tạm lỗi.
+ * - Chỉ dọn các mục hỏng JSON / sai kiểu dữ liệu cơ bản.
  */
-export function hydrateCartItems(rawData: unknown): HydratedCartState {
+export function readRawCartFromStorage(
+  storage: StorageAdapter | null = getDefaultStorage(),
+): RawStoredCartResult {
+  if (!storage) {
+    return { storedItems: [], notices: [], wasSanitized: false };
+  }
+
+  let rawText: string | null = null;
+  try {
+    rawText = storage.getItem(CART_STORAGE_KEY);
+  } catch {
+    return { storedItems: [], notices: [], wasSanitized: false };
+  }
+
+  if (!rawText) {
+    return { storedItems: [], notices: [], wasSanitized: false };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    saveCartToStorage([], storage);
+    return {
+      storedItems: [],
+      notices: [
+        {
+          type: 'corrupted_storage',
+          message:
+            'Dữ liệu giỏ hàng lưu trên trình duyệt bị lỗi định dạng và đã được đặt lại an toàn.',
+        },
+      ],
+      wasSanitized: true,
+    };
+  }
+
+  if (!Array.isArray(parsed)) {
+    saveCartToStorage([], storage);
+    return {
+      storedItems: [],
+      notices: [
+        {
+          type: 'corrupted_storage',
+          message:
+            'Dữ liệu giỏ hàng lưu trước đó không hợp lệ và đã được đặt lại an toàn.',
+        },
+      ],
+      wasSanitized: true,
+    };
+  }
+
+  const storedItems: StoredCartItem[] = [];
+  const indexByKey = new Map<string, number>();
+  let hadInvalidEntry = false;
+
+  for (const entry of parsed) {
+    if (!isPlainRecord(entry)) {
+      hadInvalidEntry = true;
+      continue;
+    }
+
+    const productId = entry.productId;
+    const variantId = entry.variantId;
+    const grindId = entry.grindId;
+    const rawWeight = entry.weightGrams;
+    const rawQuantity = entry.quantity;
+    const rawObservedPrice = entry.lastObservedUnitPrice;
+
+    if (
+      typeof productId !== 'number' ||
+      !Number.isInteger(productId) ||
+      productId <= 0 ||
+      typeof variantId !== 'number' ||
+      !Number.isInteger(variantId) ||
+      variantId <= 0 ||
+      typeof grindId !== 'string' ||
+      !VALID_GRIND_IDS.has(grindId) ||
+      typeof rawQuantity !== 'number' ||
+      !Number.isInteger(rawQuantity) ||
+      rawQuantity <= 0
+    ) {
+      hadInvalidEntry = true;
+      continue;
+    }
+
+    const weightGrams: 250 | 500 | 1000 =
+      typeof rawWeight === 'number' && VALID_WEIGHTS.has(rawWeight)
+        ? (rawWeight as 250 | 500 | 1000)
+        : 250;
+    if (weightGrams !== rawWeight) {
+      hadInvalidEntry = true;
+    }
+
+    const lastObservedUnitPrice =
+      typeof rawObservedPrice === 'number' &&
+      Number.isFinite(rawObservedPrice) &&
+      rawObservedPrice > 0
+        ? Math.trunc(rawObservedPrice)
+        : undefined;
+
+    const typedGrindId = grindId as GrindOptionId;
+    const key = getCartItemKey(variantId, typedGrindId);
+    const existingIndex = indexByKey.get(key);
+
+    if (existingIndex !== undefined) {
+      storedItems[existingIndex] = {
+        ...storedItems[existingIndex],
+        quantity: storedItems[existingIndex].quantity + rawQuantity,
+      };
+      hadInvalidEntry = true;
+      continue;
+    }
+
+    indexByKey.set(key, storedItems.length);
+    storedItems.push({
+      productId,
+      variantId,
+      grindId: typedGrindId,
+      weightGrams,
+      quantity: rawQuantity,
+      ...(lastObservedUnitPrice !== undefined ? { lastObservedUnitPrice } : {}),
+    });
+  }
+
+  const notices: CartSyncNotice[] = [];
+  if (hadInvalidEntry) {
+    saveCartToStorage(storedItems, storage);
+    notices.push({
+      type: 'corrupted_storage',
+      message: 'Một số dữ liệu giỏ hàng không hợp lệ đã được tự động làm sạch.',
+    });
+  }
+
+  return {
+    storedItems,
+    notices,
+    wasSanitized: hadInvalidEntry,
+  };
+}
+
+/**
+ * Đối chiếu & hydrate giỏ hàng từ dữ liệu lưu cục bộ với danh mục sản phẩm THẬT từ Product API.
+ * - Chỉ chạy SAU KHI tải thành công danh mục từ Backend.
+ * - Không bao giờ tin giá hay tồn kho cũ lưu trong trình duyệt.
+ * - Phát sinh thông báo cụ thể khi: sản phẩm ngừng bán/không còn tồn tại, tạm hết hàng,
+ *   đổi đơn giá so với lần xem trước, hoặc số lượng vượt tồn kho hiện tại.
+ */
+export function hydrateCartItems(
+  rawData: unknown,
+  catalog: readonly CoffeeProduct[] = getAllProducts(),
+): HydratedCartState {
   if (!Array.isArray(rawData)) {
     return {
       storedItems: [],
@@ -73,6 +245,8 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
   const indexByKey = new Map<string, number>();
 
   let removedUnavailable = false;
+  const outOfStockNames: string[] = [];
+  const priceChangeMessages: string[] = [];
   let adjustedStock = false;
   let hadInvalidEntry = false;
 
@@ -86,6 +260,12 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
     const variantId = entry.variantId;
     const grindId = entry.grindId;
     const rawQuantity = entry.quantity;
+    const lastObservedUnitPrice =
+      typeof entry.lastObservedUnitPrice === 'number' &&
+      Number.isFinite(entry.lastObservedUnitPrice) &&
+      entry.lastObservedUnitPrice > 0
+        ? Math.trunc(entry.lastObservedUnitPrice)
+        : undefined;
 
     if (
       typeof productId !== 'number' ||
@@ -101,8 +281,8 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
       continue;
     }
 
-    const matched = getProductAndVariantByIds(productId, variantId);
-    if (!matched) {
+    const matched = findProductAndVariantInCatalog(catalog, productId, variantId);
+    if (!matched || matched.product.isActive === false || matched.variant.isActive === false) {
       removedUnavailable = true;
       continue;
     }
@@ -116,8 +296,17 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
     }
 
     if (variant.stockQuantity <= 0) {
-      removedUnavailable = true;
+      const label = `${product.name} (${variant.weightGrams}g)`;
+      if (!outOfStockNames.includes(label)) {
+        outOfStockNames.push(label);
+      }
       continue;
+    }
+
+    if (lastObservedUnitPrice !== undefined && lastObservedUnitPrice !== variant.price) {
+      priceChangeMessages.push(
+        `Đơn giá của ${product.name} (${variant.weightGrams}g) đã cập nhật từ ${formatVnd(lastObservedUnitPrice)} thành ${formatVnd(variant.price)} theo danh mục hiện tại.`,
+      );
     }
 
     const alreadyUsed = usedByVariant.get(variant.id) ?? 0;
@@ -140,6 +329,7 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
       storedItems[existingIndex] = {
         ...storedItems[existingIndex],
         quantity: mergedQuantity,
+        lastObservedUnitPrice: variant.price,
       };
       resolvedItems[existingIndex] = {
         ...resolvedItems[existingIndex],
@@ -157,6 +347,7 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
       grindId: matchedGrind.id,
       weightGrams: variant.weightGrams,
       quantity: safeQuantity,
+      lastObservedUnitPrice: variant.price,
     };
 
     const nextResolved: ResolvedCartItem = {
@@ -201,21 +392,44 @@ export function hydrateCartItems(rawData: unknown): HydratedCartState {
     notices.push({
       type: 'removed_unavailable',
       message:
-        'Một số biến thể trong giỏ không còn tồn tại hoặc đã tạm hết hàng nên đã được gỡ khỏi giỏ.',
+        'Một số sản phẩm hoặc quy cách trong giỏ không còn mở bán trong danh mục nên đã được gỡ khỏi giỏ.',
+    });
+  }
+  if (outOfStockNames.length > 0) {
+    notices.push({
+      type: 'removed_out_of_stock',
+      message: `Sản phẩm đã tạm hết hàng và được gỡ khỏi giỏ: ${outOfStockNames.join(', ')}.`,
+    });
+  }
+  for (const priceMsg of priceChangeMessages) {
+    notices.push({
+      type: 'price_changed',
+      message: priceMsg,
     });
   }
   if (adjustedStock) {
     notices.push({
       type: 'adjusted_stock',
-      message: 'Số lượng sản phẩm trong giỏ đã được điều chỉnh khớp với tồn kho mẫu hiện có.',
+      message: 'Số lượng sản phẩm trong giỏ đã được điều chỉnh khớp với tồn kho hiện có trên máy chủ.',
     });
   }
+
+  const priceMetadataChanged =
+    priceChangeMessages.length > 0 ||
+    rawData.some(
+      (entry) => isPlainRecord(entry) && entry.lastObservedUnitPrice === undefined,
+    );
 
   return {
     storedItems,
     resolvedItems,
     notices,
-    wasSanitized: hadInvalidEntry || removedUnavailable || adjustedStock,
+    wasSanitized:
+      hadInvalidEntry ||
+      removedUnavailable ||
+      outOfStockNames.length > 0 ||
+      adjustedStock ||
+      priceMetadataChanged,
   };
 }
 
@@ -240,6 +454,9 @@ export function saveCartToStorage(
       grindId: item.grindId,
       weightGrams: item.weightGrams,
       quantity: item.quantity,
+      ...(item.lastObservedUnitPrice !== undefined
+        ? { lastObservedUnitPrice: item.lastObservedUnitPrice }
+        : {}),
     }));
     storage.setItem(CART_STORAGE_KEY, JSON.stringify(cleanPayload));
     return true;
@@ -250,6 +467,7 @@ export function saveCartToStorage(
 
 export function loadCartFromStorage(
   storage: StorageAdapter | null = getDefaultStorage(),
+  catalog: readonly CoffeeProduct[] = getAllProducts(),
 ): HydratedCartState {
   if (!storage) {
     return { storedItems: [], resolvedItems: [], notices: [], wasSanitized: false };
@@ -285,7 +503,7 @@ export function loadCartFromStorage(
     };
   }
 
-  const hydrated = hydrateCartItems(parsed);
+  const hydrated = hydrateCartItems(parsed, catalog);
   if (hydrated.wasSanitized) {
     saveCartToStorage(hydrated.storedItems, storage);
   }
@@ -296,6 +514,7 @@ export function loadCartFromStorage(
 export function addToCartState(
   currentItems: readonly StoredCartItem[],
   input: AddToCartInput,
+  catalog: readonly CoffeeProduct[] = getAllProducts(),
 ): { items: StoredCartItem[]; result: CartActionResult } {
   const { productId, variantId, grindId, quantity } = input;
 
@@ -310,14 +529,14 @@ export function addToCartState(
     };
   }
 
-  const matched = getProductAndVariantByIds(productId, variantId);
-  if (!matched) {
+  const matched = findProductAndVariantInCatalog(catalog, productId, variantId);
+  if (!matched || matched.product.isActive === false || matched.variant.isActive === false) {
     return {
       items: [...currentItems],
       result: {
         ok: false,
         status: 'rejected',
-        message: 'Sản phẩm hoặc quy cách này không còn tồn tại trong danh mục.',
+        message: 'Sản phẩm hoặc quy cách này không còn mở bán trong danh mục.',
       },
     };
   }
@@ -356,7 +575,7 @@ export function addToCartState(
       result: {
         ok: false,
         status: 'rejected',
-        message: `Giỏ hàng đã có đủ tối đa ${variant.stockQuantity} gói ${product.name} (${variant.weightGrams}g) theo tồn kho mẫu.`,
+        message: `Giỏ hàng đã có đủ tối đa ${variant.stockQuantity} gói ${product.name} (${variant.weightGrams}g) theo tồn kho hiện có.`,
       },
     };
   }
@@ -367,7 +586,7 @@ export function addToCartState(
       result: {
         ok: false,
         status: 'rejected',
-        message: `Bạn đã có ${usedByVariant} gói quy cách ${variant.weightGrams}g trong giỏ — chỉ có thể thêm tối đa ${availableToAdd} gói nữa theo tồn kho mẫu (${variant.stockQuantity} gói).`,
+        message: `Bạn đã có ${usedByVariant} gói quy cách ${variant.weightGrams}g trong giỏ — chỉ có thể thêm tối đa ${availableToAdd} gói nữa theo tồn kho hiện có (${variant.stockQuantity} gói).`,
       },
     };
   }
@@ -378,7 +597,13 @@ export function addToCartState(
 
   if (existingIndex >= 0) {
     const nextItems = currentItems.map((item, idx) =>
-      idx === existingIndex ? { ...item, quantity: item.quantity + quantity } : item,
+      idx === existingIndex
+        ? {
+            ...item,
+            quantity: item.quantity + quantity,
+            lastObservedUnitPrice: variant.price,
+          }
+        : item,
     );
     const updatedQty = nextItems[existingIndex].quantity;
     return {
@@ -399,6 +624,7 @@ export function addToCartState(
     grindId: grindOption.id,
     weightGrams: variant.weightGrams,
     quantity,
+    lastObservedUnitPrice: variant.price,
   };
 
   return {
@@ -417,6 +643,7 @@ export function updateCartItemQuantityState(
   currentItems: readonly StoredCartItem[],
   itemKey: string,
   nextQuantity: number,
+  catalog: readonly CoffeeProduct[] = getAllProducts(),
 ): { items: StoredCartItem[]; result: CartActionResult } {
   const targetIndex = currentItems.findIndex(
     (item) => getCartItemKey(item.variantId, item.grindId) === itemKey,
@@ -446,10 +673,10 @@ export function updateCartItemQuantityState(
   }
 
   if (nextQuantity <= 0) {
-    return removeCartItemState(currentItems, itemKey);
+    return removeCartItemState(currentItems, itemKey, catalog);
   }
 
-  const matched = getProductAndVariantByIds(target.productId, target.variantId);
+  const matched = findProductAndVariantInCatalog(catalog, target.productId, target.variantId);
   if (!matched || matched.variant.stockQuantity <= 0) {
     const cleaned = currentItems.filter((_, idx) => idx !== targetIndex);
     return {
@@ -478,13 +705,15 @@ export function updateCartItemQuantityState(
         message:
           usedByOtherLines > 0
             ? `Quy cách ${variant.weightGrams}g chỉ còn tối đa ${maxForThisLine} gói cho dòng này (vì có ${usedByOtherLines} gói ở độ xay khác trong giỏ).`
-            : `Tồn kho mẫu cho ${product.name} (${variant.weightGrams}g) chỉ còn tối đa ${maxForThisLine} gói.`,
+            : `Tồn kho hiện có cho ${product.name} (${variant.weightGrams}g) chỉ còn tối đa ${maxForThisLine} gói.`,
       },
     };
   }
 
   const nextItems = currentItems.map((item, idx) =>
-    idx === targetIndex ? { ...item, quantity: nextQuantity } : item,
+    idx === targetIndex
+      ? { ...item, quantity: nextQuantity, lastObservedUnitPrice: variant.price }
+      : item,
   );
 
   return {
@@ -502,6 +731,7 @@ export function updateCartItemQuantityState(
 export function removeCartItemState(
   currentItems: readonly StoredCartItem[],
   itemKey: string,
+  catalog: readonly CoffeeProduct[] = getAllProducts(),
 ): { items: StoredCartItem[]; result: CartActionResult } {
   const target = currentItems.find(
     (item) => getCartItemKey(item.variantId, item.grindId) === itemKey,
@@ -518,7 +748,7 @@ export function removeCartItemState(
     };
   }
 
-  const matched = getProductAndVariantByIds(target.productId, target.variantId);
+  const matched = findProductAndVariantInCatalog(catalog, target.productId, target.variantId);
   const nextItems = currentItems.filter(
     (item) => getCartItemKey(item.variantId, item.grindId) !== itemKey,
   );
@@ -547,4 +777,97 @@ export function getCartTotals(items: readonly ResolvedCartItem[]): {
     }),
     { totalItems: 0, totalAmount: 0 },
   );
+}
+
+/**
+ * Chỉ trừ các dòng hàng / số lượng thuộc đơn đã được Backend xác nhận thành công.
+ * Bảo toàn toàn bộ sản phẩm mới được người dùng thêm vào giỏ trong lúc chờ xử lý đơn.
+ */
+export function subtractOrderedItemsFromCartState(
+  currentItems: readonly StoredCartItem[],
+  orderedItems: readonly OrderCreateItemIn[],
+): StoredCartItem[] {
+  const remainingToSubtract = new Map<string, number>();
+
+  for (const ordered of orderedItems) {
+    if (!Number.isInteger(ordered.quantity) || ordered.quantity <= 0) continue;
+    const key = getCartItemKey(ordered.variantId, ordered.grindCode);
+    remainingToSubtract.set(key, (remainingToSubtract.get(key) ?? 0) + ordered.quantity);
+  }
+
+  if (remainingToSubtract.size === 0) {
+    return [...currentItems];
+  }
+
+  const nextItems: StoredCartItem[] = [];
+  for (const item of currentItems) {
+    const key = getCartItemKey(item.variantId, item.grindId);
+    const toDeduct = remainingToSubtract.get(key) ?? 0;
+    if (toDeduct <= 0) {
+      nextItems.push(item);
+      continue;
+    }
+
+    const leftover = item.quantity - toDeduct;
+    if (leftover > 0) {
+      nextItems.push({ ...item, quantity: leftover });
+      remainingToSubtract.set(key, 0);
+    } else {
+      remainingToSubtract.set(key, toDeduct - item.quantity);
+    }
+  }
+
+  return nextItems;
+}
+
+function readDeductedOrderCodes(storage: StorageAdapter | null): string[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(DEDUCTED_ORDER_CODES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Trừ giỏ hàng mang tính idempotent theo `orderCode`:
+ * mỗi `orderCode` đã xác nhận chỉ được phép trừ khỏi giỏ hàng tối đa MỘT lần duy nhất,
+ * ngăn trừ lặp nhiều lần khi phục hồi hoặc khi nhiều tab cùng nhận replay 200 OK.
+ */
+export function deductOrderedItemsOnce(params: {
+  currentItems: readonly StoredCartItem[];
+  orderedItems: readonly OrderCreateItemIn[];
+  orderCode: string;
+  storage?: StorageAdapter | null;
+}): { items: StoredCartItem[]; deducted: boolean } {
+  const { currentItems, orderedItems, orderCode, storage = getDefaultStorage() } = params;
+  const trimmedCode = orderCode.trim();
+
+  if (trimmedCode) {
+    const seen = readDeductedOrderCodes(storage);
+    if (seen.includes(trimmedCode)) {
+      return { items: [...currentItems], deducted: false };
+    }
+
+    const nextItems = subtractOrderedItemsFromCartState(currentItems, orderedItems);
+    saveCartToStorage(nextItems, storage);
+
+    if (storage) {
+      try {
+        const updatedSeen = [trimmedCode, ...seen].slice(0, MAX_TRACKED_DEDUCTED_ORDERS);
+        storage.setItem(DEDUCTED_ORDER_CODES_STORAGE_KEY, JSON.stringify(updatedSeen));
+      } catch {
+        // Không làm hỏng luồng xác nhận đơn nếu bộ nhớ lưu dấu bị hạn chế
+      }
+    }
+    return { items: nextItems, deducted: true };
+  }
+
+  const nextItems = subtractOrderedItemsFromCartState(currentItems, orderedItems);
+  saveCartToStorage(nextItems, storage);
+  return { items: nextItems, deducted: true };
 }

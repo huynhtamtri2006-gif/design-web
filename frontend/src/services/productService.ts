@@ -1,13 +1,11 @@
-import {
-  COFFEE_CATEGORIES,
-  COFFEE_ORIGIN_REGIONS,
-  MOCK_PRODUCTS,
-  TASTE_GUIDE_PROFILES,
-} from '../data/mockProducts';
+import { COFFEE_ORIGIN_REGIONS, TASTE_GUIDE_PROFILES } from '../data/editorialContent';
+import { COFFEE_CATEGORIES, MOCK_PRODUCTS } from '../data/mockProducts';
 import type {
   BeanTypeFilter,
   BrewMethodId,
   CatalogFilters,
+  CatalogSortOption,
+  CategoryOut,
   CategorySlug,
   CoffeeCategory,
   CoffeeFormat,
@@ -15,14 +13,18 @@ import type {
   CoffeeProduct,
   GrindOption,
   OriginCode,
+  ProductListOut,
+  ProductOut,
   ProductVariant,
   RoastLevel,
   SensoryScore,
+  StockFilter,
   TasteGuideProfile,
   TastePreferenceVector,
   TasteRecommendationCandidate,
   TasteRecommendationResult,
 } from '../types/coffee';
+import { apiClient, isApiError, type ApiClient, type QueryParams } from './apiClient';
 
 const BREW_METHOD_LABELS: Record<BrewMethodId, string> = {
   phin: 'Phin',
@@ -75,10 +77,8 @@ const GRIND_DETAIL_BY_BREW: Record<BrewMethodId, { label: string; hint: string }
   },
 };
 
-/**
- * Số lượng sản phẩm hiện có trong giỏ hàng (Giai đoạn 2.2A chưa triển khai giỏ hàng nên luôn là 0).
- */
 export const INITIAL_CART_ITEM_COUNT = 0;
+export const DEFAULT_CATALOG_PAGE_SIZE = 50;
 
 export function getFormatLabel(format: CoffeeFormat): string {
   return FORMAT_LABELS[format];
@@ -113,174 +113,254 @@ export function getOriginIdForProduct(product: CoffeeProduct): OriginCode | null
   return product.originCodes[0] ?? null;
 }
 
-function classifyProductBeanType(product: CoffeeProduct): BeanTypeFilter {
-  const normalized = product.beanType.toLowerCase();
-  const hasRobusta = normalized.includes('robusta');
-  const hasArabica = normalized.includes('arabica');
-  if (hasRobusta && hasArabica) return 'blend';
-  if (hasRobusta) return 'robusta';
-  return 'arabica';
+export function getOriginRegions(): CoffeeOriginRegion[] {
+  return COFFEE_ORIGIN_REGIONS;
 }
 
-function matchesSearchQuery(product: CoffeeProduct, normalizedQuery: string): boolean {
-  if (!normalizedQuery) return true;
-
-  const searchableText = [
-    product.name,
-    product.origin,
-    product.beanType,
-    product.processMethod,
-    product.roastLabel,
-    getFormatLabel(product.format),
-    ...getBrewMethodLabels(product.recommendedBrews),
-    ...product.recommendedBrews.map((method) => method.replace('_', ' ')),
-    ...product.recommendedBrews.map((method) => method.replace('_', '-')),
-    product.shortDescription,
-    ...product.flavorNotes,
-  ]
-    .join(' ')
-    .toLowerCase();
-
-  return searchableText.includes(normalizedQuery);
+export function getTasteGuides(): TasteGuideProfile[] {
+  return TASTE_GUIDE_PROFILES;
 }
 
 /**
- * Lớp dịch vụ dữ liệu (Service Layer) cho Frontend.
- * Giai đoạn 2: đọc từ Mock Data chuẩn TypeScript.
- * Giai đoạn 5: chỉ cần thay phần thân các hàm này bằng lời gọi API FastAPI,
- * không phải sửa cấu trúc component UI.
+ * Ánh xạ DTO `ProductOut` từ FastAPI sang `CoffeeProduct` (giữ nguyên đường dẫn ảnh tĩnh `/images/...`,
+ * `grindOptions`, `lowestPrice`, `isOutOfStock`, `beanCategory` và toàn bộ quy cách từ PostgreSQL).
  */
-
-export function getCategories(): CoffeeCategory[] {
-  return COFFEE_CATEGORIES;
+export function mapProductOutToCoffeeProduct(dto: ProductOut): CoffeeProduct {
+  return {
+    id: dto.id,
+    slug: dto.slug,
+    name: dto.name,
+    categorySlug: dto.categorySlug,
+    format: dto.format,
+    origin: dto.origin,
+    originCodes: [...dto.originCodes],
+    beanCategory: dto.beanCategory,
+    beanType: dto.beanType,
+    processMethod: dto.processMethod,
+    roastLevel: dto.roastLevel,
+    roastLabel: dto.roastLabel,
+    acidityScore: dto.acidityScore,
+    bitternessScore: dto.bitternessScore,
+    bodyScore: dto.bodyScore,
+    flavorNotes: [...dto.flavorNotes],
+    recommendedBrews: [...dto.recommendedBrews],
+    shortDescription: dto.shortDescription,
+    imageUrl: dto.imageUrl,
+    imageAlt: dto.imageAlt,
+    imageCaption: dto.imageCaption,
+    imageWidth: dto.imageWidth,
+    imageHeight: dto.imageHeight,
+    isFeatured: dto.isFeatured,
+    isActive: true,
+    badgeText: dto.badgeText,
+    lowestPrice: dto.lowestPrice,
+    isOutOfStock: dto.isOutOfStock,
+    variants: dto.variants.map((variant) => ({
+      id: variant.id,
+      sku: variant.sku,
+      weightGrams: variant.weightGrams,
+      price: variant.price,
+      stockQuantity: variant.stockQuantity,
+      isActive: true,
+    })),
+    grindOptions: dto.grindOptions.map((grind) => ({
+      id: grind.id,
+      label: grind.label,
+      hint: grind.hint,
+      isDefault: grind.isDefault,
+    })),
+  };
 }
 
-export function getAllProducts(): CoffeeProduct[] {
-  return MOCK_PRODUCTS;
+export interface ProductApiRequestOptions {
+  signal?: AbortSignal;
+  client?: ApiClient;
 }
 
-export function getFeaturedProducts(options?: {
+export interface FetchProductsParams {
+  q?: string;
+  origin?: OriginCode | 'all';
+  bean?: BeanTypeFilter | 'all';
+  format?: CoffeeFormat | 'all';
+  roast?: RoastLevel | 'all';
+  brew?: BrewMethodId | 'all';
+  stock?: StockFilter;
+  sort?: CatalogSortOption;
+  featured?: boolean;
   category?: CategorySlug | 'all';
-  query?: string;
-}): CoffeeProduct[] {
-  const category = options?.category ?? 'all';
-  const normalizedQuery = options?.query?.trim().toLowerCase() ?? '';
-
-  return MOCK_PRODUCTS.filter((product) => {
-    if (category === 'all' && !normalizedQuery && !product.isFeatured) return false;
-
-    // N9: Không lọc cứng theo 1 categorySlug duy nhất khi sản phẩm phù hợp nhiều kiểu pha
-    if (category === 'ca-phe-hat' && product.format !== 'whole_bean') return false;
-    if (category === 'rang-xay-pha-phin' && !product.recommendedBrews.includes('phin')) {
-      return false;
-    }
-    if (category === 'rang-xay-pha-may' && !product.recommendedBrews.includes('espresso')) {
-      return false;
-    }
-    if (
-      category === 'rang-xay-pour-over' &&
-      !product.recommendedBrews.includes('pour_over') &&
-      !product.recommendedBrews.includes('cold_brew')
-    ) {
-      return false;
-    }
-
-    return matchesSearchQuery(product, normalizedQuery);
-  });
+  limit?: number;
+  offset?: number;
 }
 
-export function getFilteredCatalogProducts(filters: CatalogFilters): CoffeeProduct[] {
-  const normalizedQuery = filters.query.trim().toLowerCase();
+export interface ProductListResult {
+  items: CoffeeProduct[];
+  total: number;
+}
 
-  const filtered = MOCK_PRODUCTS.filter((product) => {
-    if (!matchesSearchQuery(product, normalizedQuery)) return false;
+function buildProductsQueryParams(params: FetchProductsParams): QueryParams {
+  const query: QueryParams = {};
+  const trimmedQ = params.q?.trim();
 
-    if (filters.origin !== 'all') {
-      if (!product.originCodes.includes(filters.origin)) return false;
-    }
+  if (trimmedQ) query.q = trimmedQ;
+  if (params.origin && params.origin !== 'all') query.origin = params.origin;
+  if (params.bean && params.bean !== 'all') query.bean = params.bean;
+  if (params.format && params.format !== 'all') query.format = params.format;
+  if (params.roast && params.roast !== 'all') query.roast = params.roast;
+  if (params.brew && params.brew !== 'all') query.brew = params.brew;
+  if (params.stock === 'in_stock') query.stock = 'in_stock';
+  if (params.sort && params.sort !== 'default') query.sort = params.sort;
+  if (typeof params.featured === 'boolean') query.featured = params.featured;
+  if (params.category && params.category !== 'all') query.category = params.category;
+  if (typeof params.limit === 'number') query.limit = params.limit;
+  if (typeof params.offset === 'number' && params.offset > 0) query.offset = params.offset;
 
-    if (filters.beanType !== 'all' && classifyProductBeanType(product) !== filters.beanType) {
-      return false;
-    }
+  return query;
+}
 
-    if (filters.format !== 'all' && product.format !== filters.format) {
-      return false;
-    }
-
-    if (filters.roast !== 'all' && product.roastLevel !== filters.roast) {
-      return false;
-    }
-
-    if (filters.brew !== 'all' && !product.recommendedBrews.includes(filters.brew)) {
-      return false;
-    }
-
-    if (filters.stock === 'in_stock' && isProductOutOfStock(product)) {
-      return false;
-    }
-
-    return true;
+/**
+ * Lấy danh sách 4 danh mục trưng bày từ `GET /api/v1/categories` (không fallback mock).
+ */
+export async function fetchCategories(
+  options: ProductApiRequestOptions = {},
+): Promise<CoffeeCategory[]> {
+  const activeClient = options.client ?? apiClient;
+  const response = await activeClient.get<CategoryOut[]>('/categories', {
+    signal: options.signal,
   });
+  return response.data;
+}
 
-  if (filters.sort === 'price_asc') {
-    return [...filtered].sort((a, b) => getLowestPrice(a) - getLowestPrice(b) || a.id - b.id);
+/**
+ * Truy vấn danh sách sản phẩm từ `GET /api/v1/products` theo đúng bộ lọc/tìm kiếm/sắp xếp.
+ * Không fallback về Mock Data khi máy chủ gặp lỗi.
+ */
+export async function fetchProducts(
+  params: FetchProductsParams = {},
+  options: ProductApiRequestOptions = {},
+): Promise<ProductListResult> {
+  const activeClient = options.client ?? apiClient;
+  const response = await activeClient.get<ProductListOut>('/products', {
+    query: buildProductsQueryParams(params),
+    signal: options.signal,
+  });
+  return {
+    items: response.data.items.map(mapProductOutToCoffeeProduct),
+    total: response.data.total,
+  };
+}
+
+/**
+ * Tải đầy đủ toàn bộ danh mục sản phẩm đang hoạt động từ `GET /api/v1/products`,
+ * tự động lặp phân trang (`limit`/`offset`) nếu tổng `total` lớn hơn kích thước mỗi trang.
+ */
+export async function fetchAllActiveProducts(
+  options: ProductApiRequestOptions & { pageSize?: number } = {},
+): Promise<ProductListResult> {
+  const pageSize = Math.min(50, Math.max(1, options.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE));
+  const collected: CoffeeProduct[] = [];
+  const seenIds = new Set<number>();
+  let offset = 0;
+  let total = 0;
+
+  // Chặn vòng lặp vô hạn phòng ngừa trường hợp dữ liệu bất thường
+  for (let page = 0; page < 50; page += 1) {
+    const batch = await fetchProducts({ limit: pageSize, offset }, options);
+    total = batch.total;
+
+    for (const product of batch.items) {
+      if (!seenIds.has(product.id)) {
+        seenIds.add(product.id);
+        collected.push(product);
+      }
+    }
+
+    if (batch.items.length === 0 || collected.length >= total || batch.items.length < pageSize) {
+      break;
+    }
+
+    offset += batch.items.length;
   }
 
-  if (filters.sort === 'price_desc') {
-    return [...filtered].sort((a, b) => getLowestPrice(b) - getLowestPrice(a) || a.id - b.id);
+  return {
+    items: collected,
+    total,
+  };
+}
+
+/**
+ * Lấy chi tiết sản phẩm theo `slug` từ `GET /api/v1/products/{slug}`.
+ * Trả `null` CHỈ khi máy chủ phản hồi HTTP 404; mọi lỗi mạng/timeout/5xx được ném ra để UI hiện nút Thử lại.
+ */
+export async function fetchProductBySlug(
+  slug: string,
+  options: ProductApiRequestOptions = {},
+): Promise<CoffeeProduct | null> {
+  const trimmedSlug = slug.trim();
+  if (!trimmedSlug) return null;
+
+  const activeClient = options.client ?? apiClient;
+  try {
+    const response = await activeClient.get<ProductOut>(
+      `/products/${encodeURIComponent(trimmedSlug)}`,
+      { signal: options.signal },
+    );
+    return mapProductOutToCoffeeProduct(response.data);
+  } catch (err) {
+    if (isApiError(err) && err.kind === 'http' && err.status === 404) {
+      return null;
+    }
+    throw err;
   }
-
-  return filtered;
 }
 
-export function getProductBySlug(slug: string): CoffeeProduct | undefined {
-  return MOCK_PRODUCTS.find((product) => product.slug === slug);
+/**
+ * Lấy danh sách sản phẩm liên quan từ `GET /api/v1/products/{slug}/related?limit=...` (`1..6`).
+ */
+export async function fetchRelatedProducts(
+  slug: string,
+  limit = 3,
+  options: ProductApiRequestOptions = {},
+): Promise<CoffeeProduct[]> {
+  const trimmedSlug = slug.trim();
+  if (!trimmedSlug) return [];
+
+  const safeLimit = Math.min(6, Math.max(1, Math.trunc(limit)));
+  const activeClient = options.client ?? apiClient;
+  const response = await activeClient.get<ProductOut[]>(
+    `/products/${encodeURIComponent(trimmedSlug)}/related`,
+    {
+      query: { limit: safeLimit },
+      signal: options.signal,
+    },
+  );
+  return response.data.map(mapProductOutToCoffeeProduct);
 }
 
-export function getProductById(productId: number): CoffeeProduct | undefined {
-  return MOCK_PRODUCTS.find((product) => product.id === productId);
-}
-
-export function getProductAndVariantByIds(
+/**
+ * Tìm cặp sản phẩm và biến thể trong danh mục sản phẩm truyền vào (dùng cho Live Cart Hydration).
+ */
+export function findProductAndVariantInCatalog(
+  catalog: readonly CoffeeProduct[],
   productId: number,
   variantId: number,
 ): { product: CoffeeProduct; variant: ProductVariant } | undefined {
-  const product = getProductById(productId);
+  const product = catalog.find((item) => item.id === productId);
   if (!product) return undefined;
   const variant = product.variants.find((item) => item.id === variantId);
   if (!variant) return undefined;
   return { product, variant };
 }
 
-export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
-  const current = getProductBySlug(slug);
-  if (!current) return MOCK_PRODUCTS.slice(0, limit);
-
-  const currentOrigins = new Set(current.originCodes);
-
-  return MOCK_PRODUCTS.filter((item) => item.slug !== slug)
-    .map((candidate) => {
-      let score = 0;
-      const sharedBrews = candidate.recommendedBrews.filter((brew) =>
-        current.recommendedBrews.includes(brew),
-      ).length;
-      score += sharedBrews * 2;
-      if (candidate.originCodes.some((code) => currentOrigins.has(code))) score += 2;
-      if (candidate.roastLevel === current.roastLevel) score += 1;
-      if (!isProductOutOfStock(candidate)) score += 1;
-      return { candidate, score };
-    })
-    .sort((a, b) => b.score - a.score || a.candidate.id - b.candidate.id)
-    .slice(0, limit)
-    .map((entry) => entry.candidate);
-}
-
 /**
- * Trả về các lựa chọn dạng hạt / độ xay phù hợp dựa trên dữ liệu thực tế của sản phẩm.
- * - Sản phẩm nguyên hạt: mặc định Nguyên hạt, kèm tùy chọn xay theo đúng kiểu pha phù hợp.
- * - Sản phẩm rang xay sẵn: các cỡ xay khớp trực tiếp với recommendedBrews của sản phẩm.
+ * Trả về các lựa chọn dạng hạt / độ xay của sản phẩm:
+ * - Ưu tiên sử dụng TRỰC TIẾP `product.grindOptions` do Backend PostgreSQL trả về (không tự suy luận).
+ * - Chỉ suy luận dự phòng khi dữ liệu kiểm thử cục bộ chưa có `grindOptions`.
  */
 export function getGrindOptionsForProduct(product: CoffeeProduct): GrindOption[] {
+  if (Array.isArray(product.grindOptions) && product.grindOptions.length > 0) {
+    return product.grindOptions;
+  }
+
   const brewOptions: GrindOption[] = product.recommendedBrews.map((brew) => ({
     id: brew,
     label: GRIND_DETAIL_BY_BREW[brew].label,
@@ -299,14 +379,6 @@ export function getGrindOptionsForProduct(product: CoffeeProduct): GrindOption[]
   }
 
   return brewOptions;
-}
-
-export function getOriginRegions(): CoffeeOriginRegion[] {
-  return COFFEE_ORIGIN_REGIONS;
-}
-
-export function getTasteGuides(): TasteGuideProfile[] {
-  return TASTE_GUIDE_PROFILES;
 }
 
 export function isValidSensoryScore(value: unknown): value is SensoryScore {
@@ -357,13 +429,8 @@ function isProductActiveAndValidForTaste(product: CoffeeProduct): boolean {
 
 /**
  * Hàm thuần gợi ý sản phẩm theo đặc trưng cảm quan (Content-based + Manhattan Distance)
- * và phương pháp pha phù hợp.
- *
- * Quy trình xác định thứ hạng ổn định (không phụ thuộc thứ tự mảng đầu vào):
- * 1. Lọc sản phẩm đang hoạt động (isActive !== false), có >= 1 biến thể active và điểm cảm quan hợp lệ.
- * 2. Lọc đúng sản phẩm hỗ trợ phương pháp pha đang chọn (nếu không có -> báo rõ `no_brew_match`).
- * 3. Tính khoảng cách Manhattan d1 ∈ [0, 12].
- * 4. Sắp xếp: distance ASC → còn hàng trước hết hàng → product.id ASC.
+ * và phương pháp pha phù hợp — bảo toàn 100% thuật toán và thứ tự tie-break đã nghiệm thu:
+ * distance ASC → còn hàng trước hết hàng → product.id ASC.
  */
 export function recommendCoffeeByTaste(options: {
   brewMethod: BrewMethodId;
@@ -436,12 +503,18 @@ export function recommendCoffeeByTaste(options: {
 }
 
 export function getLowestPrice(product: CoffeeProduct): number {
+  if (typeof product.lowestPrice === 'number' && Number.isFinite(product.lowestPrice)) {
+    return product.lowestPrice;
+  }
   const activeVariants = getActiveVariants(product);
   const pool = activeVariants.length > 0 ? activeVariants : product.variants;
   return Math.min(...pool.map((variant) => variant.price));
 }
 
 export function isProductOutOfStock(product: CoffeeProduct): boolean {
+  if (typeof product.isOutOfStock === 'boolean') {
+    return product.isOutOfStock;
+  }
   const activeVariants = getActiveVariants(product);
   if (activeVariants.length === 0) return true;
   return activeVariants.every((variant) => variant.stockQuantity <= 0);
@@ -449,4 +522,137 @@ export function isProductOutOfStock(product: CoffeeProduct): boolean {
 
 export function formatVnd(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)}₫`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Các hàm đồng bộ chỉ giữ cho giai đoạn chuyển tiếp 5A.2 (Order API chuyển ở 5A.3)
+ * và kiểm thử đơn vị thuần trong `qa-verify.mjs`. Mọi trang Product UI đã gọi API thật.
+ * ------------------------------------------------------------------------- */
+
+function classifyProductBeanType(product: CoffeeProduct): BeanTypeFilter {
+  if (product.beanCategory) return product.beanCategory;
+  const normalized = product.beanType.toLowerCase();
+  const hasRobusta = normalized.includes('robusta');
+  const hasArabica = normalized.includes('arabica');
+  if (hasRobusta && hasArabica) return 'blend';
+  if (hasRobusta) return 'robusta';
+  return 'arabica';
+}
+
+function matchesSearchQuery(product: CoffeeProduct, normalizedQuery: string): boolean {
+  if (!normalizedQuery) return true;
+
+  const searchableText = [
+    product.name,
+    product.origin,
+    product.beanType,
+    product.processMethod,
+    product.roastLabel,
+    getFormatLabel(product.format),
+    ...getBrewMethodLabels(product.recommendedBrews),
+    ...product.recommendedBrews.map((method) => method.replace('_', ' ')),
+    ...product.recommendedBrews.map((method) => method.replace('_', '-')),
+    product.shortDescription,
+    ...product.flavorNotes,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return searchableText.includes(normalizedQuery);
+}
+
+export function getCategories(): CoffeeCategory[] {
+  return COFFEE_CATEGORIES;
+}
+
+export function getAllProducts(): CoffeeProduct[] {
+  return MOCK_PRODUCTS;
+}
+
+export function getFeaturedProducts(options?: {
+  category?: CategorySlug | 'all';
+  query?: string;
+}): CoffeeProduct[] {
+  const category = options?.category ?? 'all';
+  const normalizedQuery = options?.query?.trim().toLowerCase() ?? '';
+
+  return MOCK_PRODUCTS.filter((product) => {
+    if (category === 'all' && !normalizedQuery && !product.isFeatured) return false;
+    if (category === 'ca-phe-hat' && product.format !== 'whole_bean') return false;
+    if (category === 'rang-xay-pha-phin' && !product.recommendedBrews.includes('phin')) {
+      return false;
+    }
+    if (category === 'rang-xay-pha-may' && !product.recommendedBrews.includes('espresso')) {
+      return false;
+    }
+    if (
+      category === 'rang-xay-pour-over' &&
+      !product.recommendedBrews.includes('pour_over') &&
+      !product.recommendedBrews.includes('cold_brew')
+    ) {
+      return false;
+    }
+    return matchesSearchQuery(product, normalizedQuery);
+  });
+}
+
+export function getFilteredCatalogProducts(filters: CatalogFilters): CoffeeProduct[] {
+  const normalizedQuery = filters.query.trim().toLowerCase();
+  const filtered = MOCK_PRODUCTS.filter((product) => {
+    if (!matchesSearchQuery(product, normalizedQuery)) return false;
+    if (filters.origin !== 'all' && !product.originCodes.includes(filters.origin)) return false;
+    if (filters.beanType !== 'all' && classifyProductBeanType(product) !== filters.beanType) {
+      return false;
+    }
+    if (filters.format !== 'all' && product.format !== filters.format) return false;
+    if (filters.roast !== 'all' && product.roastLevel !== filters.roast) return false;
+    if (filters.brew !== 'all' && !product.recommendedBrews.includes(filters.brew)) return false;
+    if (filters.stock === 'in_stock' && isProductOutOfStock(product)) return false;
+    return true;
+  });
+
+  if (filters.sort === 'price_asc') {
+    return [...filtered].sort((a, b) => getLowestPrice(a) - getLowestPrice(b) || a.id - b.id);
+  }
+  if (filters.sort === 'price_desc') {
+    return [...filtered].sort((a, b) => getLowestPrice(b) - getLowestPrice(a) || a.id - b.id);
+  }
+  return filtered;
+}
+
+export function getProductBySlug(slug: string): CoffeeProduct | undefined {
+  return MOCK_PRODUCTS.find((product) => product.slug === slug);
+}
+
+export function getProductById(productId: number): CoffeeProduct | undefined {
+  return MOCK_PRODUCTS.find((product) => product.id === productId);
+}
+
+export function getProductAndVariantByIds(
+  productId: number,
+  variantId: number,
+): { product: CoffeeProduct; variant: ProductVariant } | undefined {
+  return findProductAndVariantInCatalog(MOCK_PRODUCTS, productId, variantId);
+}
+
+export function getRelatedProducts(slug: string, limit = 3): CoffeeProduct[] {
+  const current = getProductBySlug(slug);
+  if (!current) return MOCK_PRODUCTS.slice(0, limit);
+  const currentOrigins = new Set(current.originCodes);
+
+  return MOCK_PRODUCTS.filter((item) => item.slug !== slug)
+    .map((candidate) => {
+      let score = 0;
+      const sharedBrews = candidate.recommendedBrews.filter((brew) =>
+        current.recommendedBrews.includes(brew),
+      ).length;
+      score += sharedBrews * 2;
+      if (candidate.originCodes.some((code) => currentOrigins.has(code))) score += 2;
+      if (candidate.roastLevel === current.roastLevel) score += 1;
+      if (!isProductOutOfStock(candidate)) score += 1;
+      return { candidate, score };
+    })
+    .sort((a, b) => b.score - a.score || a.candidate.id - b.candidate.id)
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
 }

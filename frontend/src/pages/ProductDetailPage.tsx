@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -8,6 +8,7 @@ import {
   MapPin,
   Minus,
   Plus,
+  RotateCcw,
   ShoppingBag,
 } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
@@ -17,14 +18,15 @@ import { CoffeeImage } from '../components/ui/CoffeeImage';
 import { FlavorProfileBar } from '../components/ui/FlavorProfileBar';
 import { useCart } from '../context/CartContext';
 import { useRipple } from '../hooks/useRipple';
+import { isApiError } from '../services/apiClient';
 import {
+  fetchProductBySlug,
+  fetchRelatedProducts,
   formatVnd,
   getBrewMethodLabel,
   getFormatLabel,
   getGrindOptionsForProduct,
   getOriginIdForProduct,
-  getProductBySlug,
-  getRelatedProducts,
   isProductOutOfStock,
 } from '../services/productService';
 import type { CartActionResult } from '../types/cart';
@@ -140,21 +142,150 @@ function ProductNotFound({ slug }: { slug?: string }) {
   );
 }
 
-function ProductDetailContent({ product }: { product: CoffeeProduct }) {
+function ProductDetailSkeleton() {
+  return (
+    <div
+      className="flex flex-1 flex-col bg-[var(--color-bg)]"
+      role="status"
+      aria-busy="true"
+      aria-label="Đang tải chi tiết sản phẩm cà phê"
+    >
+      <div
+        data-surface="dark"
+        className="border-b border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)] py-3.5 lg:py-4"
+      >
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <Breadcrumb
+            surface="dark"
+            items={[
+              { label: 'Trang chủ', to: '/' },
+              { label: 'Cửa hàng cà phê', to: '/products' },
+              { label: 'Đang tải...' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <section className="py-10 lg:py-16">
+        <div className="mx-auto grid max-w-[1280px] items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
+          <div className="lg:col-span-5">
+            <div className="tnx-skeleton aspect-[4/5] w-full rounded-[var(--card-radius)]" />
+            <div className="tnx-skeleton mt-4 h-3.5 w-3/4 rounded-[2px]" />
+            <div className="mt-9 space-y-3 border-t border-[var(--color-border)] pt-6">
+              <div className="tnx-skeleton h-5 w-44 rounded-[2px]" />
+              <div className="tnx-skeleton h-10 w-full rounded-[2px]" />
+              <div className="tnx-skeleton h-10 w-full rounded-[2px]" />
+              <div className="tnx-skeleton h-10 w-full rounded-[2px]" />
+            </div>
+          </div>
+
+          <div className="space-y-5 lg:col-span-7">
+            <div className="flex gap-2">
+              <div className="tnx-skeleton h-6 w-24 rounded-[3px]" />
+              <div className="tnx-skeleton h-6 w-36 rounded-[3px]" />
+            </div>
+            <div className="tnx-skeleton h-4 w-48 rounded-[2px]" />
+            <div className="tnx-skeleton h-11 w-4/5 rounded-[2px]" />
+            <div className="tnx-skeleton h-9 w-44 rounded-[2px]" />
+            <div className="space-y-2 pt-2">
+              <div className="tnx-skeleton h-4 w-full rounded-[2px]" />
+              <div className="tnx-skeleton h-4 w-11/12 rounded-[2px]" />
+            </div>
+            <div className="grid gap-2.5 pt-4 sm:grid-cols-3">
+              <div className="tnx-skeleton h-16 rounded-[var(--btn-radius)]" />
+              <div className="tnx-skeleton h-16 rounded-[var(--btn-radius)]" />
+              <div className="tnx-skeleton h-16 rounded-[var(--btn-radius)]" />
+            </div>
+            <div className="tnx-skeleton mt-4 h-12 w-full max-w-[260px] rounded-[var(--btn-radius)]" />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ProductLoadError({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="flex flex-1 flex-col bg-[var(--color-bg)]">
+      <div
+        data-surface="dark"
+        className="border-b border-[var(--color-border-dark)] bg-[var(--color-surface-dark-deep)] py-5"
+      >
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <Breadcrumb
+            surface="dark"
+            items={[
+              { label: 'Trang chủ', to: '/' },
+              { label: 'Cửa hàng cà phê', to: '/products' },
+              { label: 'Chưa thể tải sản phẩm' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-1 items-center py-14 lg:py-20">
+        <div className="mx-auto w-full max-w-[760px] px-4 sm:px-6 lg:px-8">
+          <div
+            role="alert"
+            className="tnx-soft-fade rounded-[var(--card-radius)] border border-[var(--color-error)]/30 bg-[var(--color-error-soft)] p-6 sm:p-10"
+          >
+            <div className="inline-flex items-center gap-2 rounded-[var(--badge-radius)] bg-[var(--color-bg)] px-3 py-1 text-[12px] font-medium text-[var(--color-error)]">
+              <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span>Chưa thể kết nối máy chủ</span>
+            </div>
+
+            <h1 className="mt-4 font-display text-[28px] leading-[1.22] font-medium text-[var(--color-text)] sm:text-[34px]">
+              Chưa thể tải thông tin dòng cà phê này
+            </h1>
+
+            <p className="mt-3 max-w-[56ch] text-[15px] leading-[1.7] text-[var(--color-text-muted)]">
+              {message}
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button type="button" variant="primary" size="md" onClick={onRetry}>
+                <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                <span>Thử lại</span>
+              </Button>
+              <ButtonLink to="/products" variant="outline" size="md">
+                Quay lại cửa hàng
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductDetailContent({
+  product,
+  relatedProducts,
+}: {
+  product: CoffeeProduct;
+  relatedProducts: readonly CoffeeProduct[];
+}) {
   const { addItem, getVariantQuantityInCart, totalItems } = useCart();
   const outOfStock = isProductOutOfStock(product);
   const grindOptions = useMemo(() => getGrindOptionsForProduct(product), [product]);
   const originId = useMemo(() => getOriginIdForProduct(product), [product]);
-  const relatedProducts = useMemo(() => getRelatedProducts(product.slug, 3), [product.slug]);
 
   const initialVariant = useMemo<ProductVariant>(() => {
     return product.variants.find((v) => v.stockQuantity > 0) ?? product.variants[0];
   }, [product.variants]);
 
+  const defaultGrindId = useMemo<GrindOptionId>(() => {
+    return grindOptions.find((option) => option.isDefault)?.id ?? grindOptions[0]?.id ?? 'whole_bean';
+  }, [grindOptions]);
+
   const [selectedVariantId, setSelectedVariantId] = useState<number>(initialVariant.id);
-  const [selectedGrindId, setSelectedGrindId] = useState<GrindOptionId>(
-    grindOptions[0]?.id ?? 'whole_bean',
-  );
+  const [selectedGrindId, setSelectedGrindId] = useState<GrindOptionId>(defaultGrindId);
   const [quantity, setQuantity] = useState<number>(1);
   const [cartFeedback, setCartFeedback] = useState<{
     tick: number;
@@ -203,12 +334,15 @@ function ProductDetailContent({ product }: { product: CoffeeProduct }) {
   function handleAddToCart() {
     if (outOfStock || variantOutOfStock || !activeGrind) return;
     const requestedQty = effectiveQuantity > 0 ? effectiveQuantity : 1;
-    const result = addItem({
-      productId: product.id,
-      variantId: selectedVariant.id,
-      grindId: activeGrind.id,
-      quantity: requestedQty,
-    });
+    const result = addItem(
+      {
+        productId: product.id,
+        variantId: selectedVariant.id,
+        grindId: activeGrind.id,
+        quantity: requestedQty,
+      },
+      product,
+    );
     setCartFeedback((prev) => ({ tick: (prev?.tick ?? 0) + 1, result }));
     if (result.ok) {
       setQuantity(1);
@@ -712,13 +846,104 @@ function ProductDetailContent({ product }: { product: CoffeeProduct }) {
   );
 }
 
+type ProductDetailStatus = 'loading' | 'ready' | 'not_found' | 'error';
+
 export function ProductDetailPage() {
   const { slug } = useParams();
-  const product = slug ? getProductBySlug(slug) : undefined;
+  const { catalogVersion, refreshCatalog } = useCart();
 
-  if (!product) {
+  const [status, setStatus] = useState<ProductDetailStatus>(slug ? 'loading' : 'not_found');
+  const [product, setProduct] = useState<CoffeeProduct | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<CoffeeProduct[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    if (!slug) {
+      setStatus('not_found');
+      setProduct(null);
+      setRelatedProducts([]);
+      setErrorMessage(null);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
+
+    setStatus('loading');
+    setErrorMessage(null);
+
+    void Promise.allSettled([
+      fetchProductBySlug(slug, { signal: controller.signal }),
+      fetchRelatedProducts(slug, 3, { signal: controller.signal }),
+    ]).then(([productOutcome, relatedOutcome]) => {
+      if (requestId !== requestIdRef.current) return;
+
+      if (productOutcome.status === 'rejected') {
+        const err = productOutcome.reason;
+        if (isApiError(err) && err.isAborted) return;
+        setProduct(null);
+        setRelatedProducts([]);
+        setErrorMessage(
+          isApiError(err)
+            ? err.message
+            : 'Chưa thể tải thông tin sản phẩm lúc này. Vui lòng nhấn Thử lại.',
+        );
+        setStatus('error');
+        return;
+      }
+
+      const loadedProduct = productOutcome.value;
+      if (!loadedProduct || loadedProduct.variants.length === 0) {
+        setProduct(null);
+        setRelatedProducts([]);
+        setErrorMessage(null);
+        setStatus('not_found');
+        return;
+      }
+
+      setProduct(loadedProduct);
+      setRelatedProducts(relatedOutcome.status === 'fulfilled' ? relatedOutcome.value : []);
+      setErrorMessage(null);
+      setStatus('ready');
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [slug, catalogVersion, retryTick]);
+
+  function handleRetry() {
+    setRetryTick((prev) => prev + 1);
+    void refreshCatalog();
+  }
+
+  if (status === 'loading') {
+    return <ProductDetailSkeleton />;
+  }
+
+  if (status === 'error') {
+    return (
+      <ProductLoadError
+        message={
+          errorMessage ?? 'Chưa thể tải thông tin sản phẩm lúc này. Vui lòng nhấn Thử lại.'
+        }
+        onRetry={handleRetry}
+      />
+    );
+  }
+
+  if (status === 'not_found' || !product) {
     return <ProductNotFound slug={slug} />;
   }
 
-  return <ProductDetailContent key={product.slug} product={product} />;
+  return (
+    <ProductDetailContent
+      key={`${product.slug}-${catalogVersion}`}
+      product={product}
+      relatedProducts={relatedProducts}
+    />
+  );
 }

@@ -1,10 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
   Info,
   Loader2,
+  RotateCcw,
   ShieldAlert,
   ShoppingBag,
   Truck,
@@ -15,8 +16,16 @@ import { PageBanner } from '../components/ui/PageBanner';
 import { useCart } from '../context/CartContext';
 import {
   EMPTY_CHECKOUT_FORM,
+  PENDING_ORDER_STORAGE_KEY,
   SAMPLE_DEMO_CHECKOUT_FORM,
-  createSimulatedOrder,
+  buildOrderCreatePayload,
+  clearPendingOrderIntent,
+  computeOrderPayloadSignature,
+  getActiveOrderApiBaseUrl,
+  readPendingOrderIntent,
+  retryPendingOrder,
+  stashTransientConfirmedOrder,
+  submitOrder,
   validateCheckoutForm,
 } from '../services/orderService';
 import { formatVnd } from '../services/productService';
@@ -24,18 +33,35 @@ import type {
   CheckoutFieldName,
   CheckoutFormErrors,
   CheckoutFormInput,
+  OrderCreateItemIn,
+  OrderOut,
+  PendingOrderIntent,
 } from '../types/order';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { storedItems, items, totalItems, totalAmount, clearCart } = useCart();
+  const {
+    storedItems,
+    items,
+    totalItems,
+    totalAmount,
+    catalogStatus,
+    catalogError,
+    isCartVerified,
+    refreshCatalog,
+    removeOrderedItems,
+  } = useCart();
 
   const [form, setForm] = useState<CheckoutFormInput>(EMPTY_CHECKOUT_FORM);
   const [errors, setErrors] = useState<CheckoutFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState<PendingOrderIntent | null>(() =>
+    readPendingOrderIntent(),
+  );
+  const [confirmAbandonPending, setConfirmAbandonPending] = useState(false);
 
-  // Khóa đồng bộ ngăn chặn tạo đơn trùng khi người dùng click liên tiếp nhiều lần
+  // Khóa đồng bộ ngăn double-click gửi trùng POST /api/v1/orders
   const isSubmittingRef = useRef(false);
 
   const fullNameRef = useRef<HTMLInputElement>(null);
@@ -44,6 +70,53 @@ export function CheckoutPage() {
   const provinceRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
+
+  // Đồng bộ trạng thái pending order nếu có thay đổi từ tab khác
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== null && event.key !== PENDING_ORDER_STORAGE_KEY) return;
+      setPendingOrder(readPendingOrderIntent());
+    }
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  const hasStoredItems = storedItems.length > 0;
+  const isVerifyingCart =
+    hasStoredItems && (catalogStatus === 'loading' || catalogStatus === 'idle');
+  const isVerificationError = hasStoredItems && catalogStatus === 'error';
+
+  const currentCartSignature = useMemo(
+    () => computeOrderPayloadSignature(buildOrderCreatePayload(storedItems)),
+    [storedItems],
+  );
+
+  const activeApiBaseUrl = useMemo(() => getActiveOrderApiBaseUrl(), []);
+
+  const hasUncertainPending =
+    pendingOrder !== null &&
+    (pendingOrder.status === 'in_flight' || pendingOrder.status === 'uncertain');
+
+  const isPendingEnvironmentMismatch =
+    hasUncertainPending &&
+    pendingOrder !== null &&
+    pendingOrder.apiBaseUrl !== activeApiBaseUrl;
+
+  const isPendingDifferentFromCart =
+    hasUncertainPending &&
+    pendingOrder !== null &&
+    pendingOrder.payloadSignature !== currentCartSignature;
+
+  const pendingTotalPacks = useMemo(
+    () =>
+      pendingOrder
+        ? pendingOrder.payload.items.reduce((sum, line) => sum + line.quantity, 0)
+        : 0,
+    [pendingOrder],
+  );
 
   function focusField(field: CheckoutFieldName | null | undefined) {
     if (!field) return;
@@ -90,43 +163,111 @@ export function CheckoutPage() {
     setSubmitError(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function finalizeOrderSuccess(outcome: {
+    order: OrderOut;
+    replayed: boolean;
+    submittedItems: OrderCreateItemIn[];
+  }) {
+    // 1. Trừ giỏ hàng idempotent theo orderCode — không bao giờ trừ lặp khi phục hồi hoặc nhận replay 2 lần
+    removeOrderedItems(outcome.submittedItems, outcome.order.orderCode);
+    setPendingOrder(null);
+    setConfirmAbandonPending(false);
+
+    // 2. Đồng bộ tồn kho danh mục sống ở nền — nếu refreshCatalog lỗi, tuyệt đối KHÔNG báo đơn thất bại
+    void refreshCatalog().catch(() => undefined);
+
+    // 3. Truyền bản xem trước 1 lần qua bộ nhớ RAM (không lưu vào history.state) và chuyển sang trang xác nhận
+    stashTransientConfirmedOrder(outcome.order, outcome.replayed);
+    navigate(`/order-confirmation/${encodeURIComponent(outcome.order.orderCode)}`, {
+      replace: true,
+    });
+  }
+
+  async function handleRetryPendingOrder() {
+    if (isSubmittingRef.current || !pendingOrder) return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setConfirmAbandonPending(false);
+
+    try {
+      const outcome = await retryPendingOrder();
+      if (outcome.ok) {
+        finalizeOrderSuccess(outcome);
+        return;
+      }
+
+      setPendingOrder(readPendingOrderIntent());
+      setSubmitError(outcome.message);
+      if (outcome.shouldRefreshCatalog) {
+        void refreshCatalog().catch(() => undefined);
+      }
+    } catch {
+      setPendingOrder(readPendingOrderIntent());
+      setSubmitError(
+        'Chưa thể xác minh đơn hàng đang chờ lúc này. Giỏ hàng và mã chống trùng lặp vẫn được giữ nguyên để bạn thử lại an toàn.',
+      );
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleAbandonPendingOrder() {
+    clearPendingOrderIntent();
+    setPendingOrder(null);
+    setConfirmAbandonPending(false);
+    setSubmitError(null);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmittingRef.current) return;
+    if (isSubmittingRef.current || !isCartVerified) return;
+
+    if (isPendingDifferentFromCart) {
+      setSubmitError(
+        'Bạn đang có một đơn hàng trước đó chưa rõ kết quả trên máy chủ. Vui lòng nhấn "Kiểm tra & hoàn tất đơn đang chờ" ở khung phía trên trước khi đặt đơn mới.',
+      );
+      return;
+    }
+
+    const validation = validateCheckoutForm(form);
+    if (!validation.valid) {
+      setErrors(validation.errors);
+      setSubmitError(
+        'Vui lòng kiểm tra lại các trường thông tin còn thiếu hoặc chưa đúng định dạng.',
+      );
+      focusField(validation.firstErrorField);
+      return;
+    }
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
-      const outcome = createSimulatedOrder({
-        form,
+      // Tuyệt đối không gửi PII từ biểu mẫu hoặc giá Frontend lên Backend — chỉ gửi variantId, grindCode, quantity
+      const outcome = await submitOrder({
         cartItems: storedItems,
       });
 
-      if (!outcome.ok) {
-        if (outcome.fieldErrors) {
-          setErrors(outcome.fieldErrors);
-        }
-        setSubmitError(outcome.message);
-        if (outcome.firstErrorField) {
-          focusField(outcome.firstErrorField);
-        }
-        isSubmittingRef.current = false;
-        setIsSubmitting(false);
+      if (outcome.ok) {
+        finalizeOrderSuccess(outcome);
         return;
       }
 
-      // Chỉ làm trống giỏ hàng SAU KHI bản ghi đơn hàng mô phỏng đã được tạo thành công
-      clearCart();
-      navigate(`/order-confirmation/${encodeURIComponent(outcome.order.orderCode)}`, {
-        replace: true,
-        state: { order: outcome.order },
-      });
+      setPendingOrder(readPendingOrderIntent());
+      setSubmitError(outcome.message);
+      if (outcome.shouldRefreshCatalog) {
+        void refreshCatalog().catch(() => undefined);
+      }
     } catch {
+      setPendingOrder(readPendingOrderIntent());
       setSubmitError(
-        'Có sự cố khi tạo đơn hàng mô phỏng. Vui lòng thử lại hoặc kiểm tra lại giỏ hàng.',
+        'Có sự cố khi gửi yêu cầu đặt hàng. Giỏ hàng và mã chống trùng lặp vẫn được giữ nguyên để bạn thử lại an toàn.',
       );
+    } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
@@ -142,7 +283,7 @@ export function CheckoutPage() {
           { label: 'Đặt hàng mô phỏng' },
         ]}
         title="Đặt hàng mô phỏng"
-        description="Hoàn tất thông tin nhận hàng giả lập và kiểm tra tóm tắt đơn để tạo mã đơn hàng demo."
+        description="Hoàn tất thông tin nhận hàng giả lập và xác nhận đơn COD mô phỏng trực tiếp với máy chủ."
         aside={
           <ButtonLink to="/cart" variant="outline-dark" size="sm">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -153,8 +294,165 @@ export function CheckoutPage() {
 
       <section className="py-10 lg:py-14">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          {/* Không cho đặt hàng khi giỏ hàng trống */}
-          {items.length === 0 ? (
+          {/* Khung phục hồi đơn hàng đang chờ xác minh sau reload / timeout / mất mạng */}
+          {hasUncertainPending && pendingOrder && (
+            <div
+              role="alert"
+              className="tnx-soft-fade mb-8 rounded-[var(--card-radius)] border border-[var(--color-warning)]/45 bg-[var(--color-warning-soft)] p-5 sm:p-6"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-warning)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <h2 className="font-display text-[20px] font-medium text-[var(--color-text)]">
+                    Đang có một đơn hàng chờ xác minh kết quả ({pendingTotalPacks} gói)
+                  </h2>
+                  <p className="mt-1.5 text-[14px] leading-[1.65] text-[var(--color-text-muted)]">
+                    Yêu cầu đặt hàng trước đó bị gián đoạn trước khi nhận phản hồi (do tải lại
+                    trang, hết thời gian chờ hoặc mất mạng). Hệ thống vẫn giữ nguyên mã chống trùng
+                    lặp để bạn kiểm tra và hoàn tất an toàn mà <strong>không tạo đơn trùng</strong>.
+                  </p>
+                  {isPendingEnvironmentMismatch ? (
+                    <p className="mt-1.5 text-[13.5px] font-medium text-[var(--color-error)]">
+                      Đơn đang chờ thuộc máy chủ API {pendingOrder.apiBaseUrl}, không khớp với máy
+                      chủ hiện tại ({activeApiBaseUrl}). Hệ thống đã khóa gửi lại để tránh ghi nhầm
+                      sang cơ sở dữ liệu khác.
+                    </p>
+                  ) : isPendingDifferentFromCart ? (
+                    <p className="mt-1.5 text-[13.5px] font-medium text-[var(--color-text)]">
+                      Giỏ hàng hiện tại khác với nội dung đơn đang chờ — vui lòng xác minh đơn cũ
+                      trước khi đặt đơn mới.
+                    </p>
+                  ) : null}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      disabled={isSubmitting || isPendingEnvironmentMismatch}
+                      onClick={() => void handleRetryPendingOrder()}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2
+                            className="h-4 w-4 motion-safe:animate-spin"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>Đang xác minh đơn hàng...</span>
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          <span>Kiểm tra &amp; hoàn tất đơn đang chờ</span>
+                        </>
+                      )}
+                    </Button>
+
+                    {!confirmAbandonPending ? (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => setConfirmAbandonPending(true)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center text-[13px] font-medium text-[var(--color-text-muted)] underline underline-offset-4 hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0"
+                      >
+                        Bỏ theo dõi phiên chờ này
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2 rounded-[var(--tnx-radius-sm)] border border-[var(--color-error)]/30 bg-[var(--color-bg)] px-3 py-2 text-[13px]">
+                        <span className="text-[var(--color-text)]">
+                          Nếu đơn trước đã lưu trên máy chủ, bạn vẫn có thể xem trong mục Tài
+                          khoản. Xác nhận bỏ theo dõi?
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAbandonPendingOrder}
+                        >
+                          Xác nhận bỏ
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmAbandonPending(false)}
+                        >
+                          Giữ lại
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Khóa đặt hàng khi chưa xác minh được giỏ hàng với Backend hoặc giỏ trống */}
+          {isVerifyingCart ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Đang xác minh giỏ hàng trước khi đặt hàng"
+              className="mx-auto max-w-[720px] rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8"
+            >
+              <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                Đang xác minh giá và tồn kho giỏ hàng...
+              </h2>
+              <p className="mt-2 text-[14px] text-[var(--color-text-muted)]">
+                Vui lòng chờ trong giây lát để hệ thống đối chiếu {totalItems} sản phẩm với danh
+                mục máy chủ trước khi đặt hàng.
+              </p>
+              <div className="mt-5 space-y-3">
+                <div className="tnx-skeleton h-14 w-full rounded-[var(--tnx-radius-sm)]" />
+                <div className="tnx-skeleton h-14 w-full rounded-[var(--tnx-radius-sm)]" />
+              </div>
+            </div>
+          ) : isVerificationError ? (
+            <div
+              role="alert"
+              className="tnx-soft-fade mx-auto max-w-[720px] rounded-[var(--card-radius)] border border-[var(--color-error)]/30 bg-[var(--color-error-soft)] p-6 sm:p-8"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-error)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <h2 className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                    Chưa thể đặt hàng do chưa xác minh được giỏ hàng
+                  </h2>
+                  <p className="mt-2 text-[14.5px] leading-[1.65] text-[var(--color-text-muted)]">
+                    {catalogError ??
+                      'Không thể kết nối máy chủ để xác minh giá và tồn kho hiện tại.'}
+                  </p>
+                  <p className="mt-2 text-[13.5px] leading-[1.6] text-[var(--color-text)]">
+                    Giỏ hàng của bạn vẫn được giữ nguyên trên trình duyệt. Hãy nhấn Thử lại để đồng
+                    bộ trước khi tiếp tục.
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      onClick={() => void refreshCatalog()}
+                    >
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Thử lại</span>
+                    </Button>
+                    <ButtonLink to="/cart" variant="outline" size="md">
+                      Quay lại giỏ hàng
+                    </ButtonLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
             <div className="tnx-soft-fade mx-auto flex max-w-[680px] flex-col items-center rounded-[var(--card-radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center sm:px-10">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-bg)] text-[var(--color-primary)]">
                 <ShoppingBag className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
@@ -178,7 +476,7 @@ export function CheckoutPage() {
           ) : (
             <form
               id="checkout-form"
-              onSubmit={handleSubmit}
+              onSubmit={(e) => void handleSubmit(e)}
               noValidate
               className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12"
             >
@@ -196,9 +494,10 @@ export function CheckoutPage() {
                       Lưu ý bảo mật bản demo — vui lòng dùng thông tin giả lập
                     </p>
                     <p className="mt-1 text-[var(--color-text-muted)]">
-                      Đây là phiên bản đặt hàng mô phỏng trên Frontend, chưa kết nối máy chủ hay
-                      giao hàng thật. Không nhập số điện thoại, email hoặc địa chỉ cá nhân thật —
-                      hệ thống cũng không lưu thông tin cá nhân vào trình duyệt.
+                      Đơn hàng mô phỏng được lưu trên máy chủ với giá và tồn kho từ PostgreSQL,
+                      nhưng không thanh toán hay giao hàng thật. Không nhập số điện thoại, email hay
+                      địa chỉ cá nhân thật — các trường thông tin cá nhân trên biểu mẫu không được
+                      gửi lên máy chủ và không lưu vào trình duyệt.
                     </p>
                   </div>
                 </div>
@@ -232,7 +531,7 @@ export function CheckoutPage() {
                       <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
                         Các mục có dấu{' '}
                         <span className="font-semibold text-[var(--color-error)]">*</span> là bắt
-                        buộc.
+                        buộc (chỉ kiểm tra trên trình duyệt, không gửi lên máy chủ).
                       </p>
                     </div>
                     <Button
@@ -615,14 +914,14 @@ export function CheckoutPage() {
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-[var(--color-text-muted)]">Phí giao hàng</dt>
                       <dd className="text-[13px] text-[var(--color-text-muted)]">
-                        Chưa tính trong bản mô phỏng
+                        0₫ (chưa tính trong bản mô phỏng)
                       </dd>
                     </div>
                   </dl>
 
                   <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-[var(--color-border)] pt-4">
                     <span className="text-[15px] font-semibold text-[var(--color-text)]">
-                      Tổng tiền hàng
+                      Tổng tiền dự kiến
                     </span>
                     <span className="font-display text-[26px] font-semibold text-[var(--color-primary)] tabular-nums">
                       {formatVnd(totalAmount)}
@@ -636,8 +935,8 @@ export function CheckoutPage() {
                       aria-hidden="true"
                     />
                     <span>
-                      Đơn hàng được tính theo giá tham khảo mẫu, chưa bao gồm phí vận chuyển và
-                      không áp dụng mã giảm giá.
+                      Tổng tiền chính thức và tồn kho sẽ được máy chủ xác minh lại từ PostgreSQL khi
+                      bạn bấm xác nhận đặt hàng.
                     </span>
                   </p>
 
@@ -646,7 +945,13 @@ export function CheckoutPage() {
                       type="submit"
                       variant="primary"
                       size="lg"
-                      disabled={isSubmitting || items.length === 0}
+                      disabled={
+                        isSubmitting ||
+                        !isCartVerified ||
+                        items.length === 0 ||
+                        isPendingDifferentFromCart ||
+                        isPendingEnvironmentMismatch
+                      }
                       className="w-full"
                     >
                       {isSubmitting ? (
@@ -656,7 +961,7 @@ export function CheckoutPage() {
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                          <span>Đang tạo đơn mô phỏng...</span>
+                          <span>Đang đặt hàng...</span>
                         </>
                       ) : (
                         <span>Xác nhận đặt hàng (mô phỏng)</span>
